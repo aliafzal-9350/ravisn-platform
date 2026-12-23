@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     BookOpen,
+    Bot,
     Calendar,
     FileText,
     LayoutDashboard,
@@ -77,6 +78,12 @@ const navItems: WorkspaceNavItem[] = [
         adminOnly: true,
         href: '/dashboard/bookings',
         icon: Calendar,
+    },
+    {
+        title: 'AI Actions',
+        adminOnly: true,
+        href: '/dashboard/ai-actions',
+        icon: Bot,
     },
     {
         title: 'Knowledge Base',

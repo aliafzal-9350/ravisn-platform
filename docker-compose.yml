@@ -30,6 +30,7 @@ x-agent-env: &agent-env
   DATABASE_ASYNC_URL: ${DATABASE_ASYNC_URL}
   REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
   INTERNAL_API_TOKEN: ${AGENT_INTERNAL_TOKEN}
+  CORE_INTERNAL_URL: http://core
   # The agent is internal-only; browsers never call it directly.
   CORS_ORIGINS: ${CORS_ORIGINS:-}
 

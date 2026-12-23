@@ -24,3 +24,5 @@ class AgentState(TypedDict):
     telemetry: Dict[str, Any]
     # Per-tenant AI behaviour set on the Prompt Tuning page (may be empty).
     ai_config: Optional[Dict[str, Any]]
+    # Open proposal and latest records of this customer (see action_nodes).
+    action_context: Optional[Dict[str, Any]]

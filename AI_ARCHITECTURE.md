@@ -48,3 +48,23 @@ In `apps/agent/src/scoring/lead_scorer.py`:
   - **`hot` ($60 - 79$ pts):** High purchase intent.
   - **`warm` ($30 - 59$ pts):** Engaged customer inquiring about features.
   - **`cold` ($< 30$ pts):** General inquiry or non-buying question.
+
+---
+
+## 4. AI Actions: Bookings, Orders and Follow-ups
+
+The AI can act for a customer, but it can only *propose*. Off by default; a client switches it on under **AI Actions**, where it also sets its price list, hours and approval limit.
+
+```
+transcribe -> settle_proposal -> route_intent -> retrieve_rag -> check_guardrails -> act -> generate_response -> score_lead
+                   |                                                                  |
+                   +-- customer answered an open proposal: reply and stop             +-- unsure: human_handoff
+```
+
+1. `act_node` (`apps/agent/src/graph/nodes/action_nodes.py`) gives the model four tools: `propose_booking`, `propose_order`, `propose_follow_up` and `handoff_to_human`. There is no tool to confirm.
+2. A proposal goes to Laravel (`POST /api/internal/ai-actions/*`, `X-Internal-Token`). `ActionService` checks that the conversation belongs to the tenant, takes prices and hours from the client's settings, and returns the exact text the customer must confirm.
+3. `CustomerAnswer` reads the customer's next message. Only a clear yes, written after the details were delivered, creates the record. "haan lekin address change karo" does not. A voice note never confirms; the AI asks for a typed answer.
+4. Orders above the approval limit are saved as `needs_approval` and go to staff.
+5. Every step is added to `ai_action_events`, which the app never updates or deletes.
+
+Follow-ups are sent by `follow-ups:send-due` (every minute). Outside Meta's 24-hour window, after a staff takeover, or if Meta refuses the message, staff get a notification instead. Customers who opted out are never messaged.

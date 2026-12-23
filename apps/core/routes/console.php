@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('campaigns:dispatch-scheduled')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+Schedule::command('follow-ups:send-due')
+    ->everyMinute()
+    ->withoutOverlapping(5);
