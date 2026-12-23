@@ -51,23 +51,18 @@ class LeadScoringEngine:
         # 4. Categorization
         if final_score >= 85:
             category = "qualified"
-            confidence = 0.95
         elif final_score >= 60:
             category = "hot"
-            confidence = 0.88
         elif final_score >= 35:
             category = "warm"
-            confidence = 0.80
         else:
             category = "cold"
-            confidence = 0.75
 
-        logger.info(f"[LeadScoringEngine] Evaluated Lead: Score={final_score} | Category={category} (Confidence: {confidence})")
+        logger.info(f"[LeadScoringEngine] Evaluated Lead: Score={final_score} | Category={category}")
 
         return {
             "lead_score": final_score,
             "lead_category": category,
-            "confidence": confidence,
             "features": {
                 "pricing_signal": pricing_matches > 0,
                 "demo_signal": demo_matches > 0,

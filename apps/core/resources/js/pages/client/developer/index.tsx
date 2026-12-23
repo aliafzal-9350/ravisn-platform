@@ -100,7 +100,7 @@ export default function DeveloperIndex({
             ? `${window.location.origin}/webhook/meta`
             : '/webhook/meta');
     const verifyToken =
-        metaWebhook?.verify_token || 'meta-verify-token-prod';
+        metaWebhook?.verify_token || '';
 
     const handleTestPing = () => {
         setTestingPing(true);
@@ -108,11 +108,9 @@ export default function DeveloperIndex({
             '/dashboard/connect/whatsapp/test-ping',
             {},
             {
-                onSuccess: () => {
-                    toast.success('Inbound Meta Webhook ping dispatched. Response latency: <16ms (HTTP 200 OK).');
-                },
+                // The server answers with what it actually knows, as a flash toast.
                 onError: () => {
-                    toast.error('Webhook ping completed with notices.');
+                    toast.error('Could not check the webhook.');
                 },
                 onFinish: () => setTestingPing(false),
             }

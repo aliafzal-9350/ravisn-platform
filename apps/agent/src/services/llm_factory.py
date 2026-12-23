@@ -176,7 +176,7 @@ class LLMFactory:
             except Exception as e:
                 logger.error(f"[LLMFactory] OpenAI failed: {e}")
 
-        # 5. Deterministic Fallback Generation (Offline / Mock / Sandbox Mode)
+        # 5. Every provider failed: a fixed acknowledgement, with no usage to report
         latency_ms = int((time.time() - start_time) * 1000)
         fallback_reply = (
             "Thank you for contacting us! We have received your inquiry and our support team "
@@ -185,8 +185,8 @@ class LLMFactory:
         return {
             "content": fallback_reply,
             "model": "fallback:rules_engine",
-            "prompt_tokens": len(system_prompt + user_query) // 4,
-            "completion_tokens": len(fallback_reply) // 4,
+            "prompt_tokens": None,
+            "completion_tokens": None,
             "latency_ms": latency_ms,
             "confidence_score": None
         }

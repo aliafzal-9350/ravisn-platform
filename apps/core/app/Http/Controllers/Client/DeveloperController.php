@@ -42,7 +42,7 @@ class DeveloperController extends Controller
 
         $appUrl = config('app.url', url('/'));
         $webhookUrl = config('services.meta.webhook_url', rtrim($appUrl, '/') . '/webhook/meta');
-        $verifyToken = $tenant->webhook_token ?? config('services.meta.verify_token', env('META_VERIFY_TOKEN', 'meta-verify-token-prod'));
+        $verifyToken = $tenant->webhook_token ?? config('services.meta.verify_token', env('META_VERIFY_TOKEN', ''));
 
         $metaWebhook = [
             'ingress_url' => $webhookUrl,

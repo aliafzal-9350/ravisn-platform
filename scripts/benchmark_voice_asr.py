@@ -70,6 +70,9 @@ async def run_asr_benchmark():
         provider = metrics.get('asr_provider')
         print(f"  [Run {i+1}] Provider: {provider} | Latency: {duration_ms:.2f}ms | Conf: {conf}")
 
+        if provider == "none":
+            sys.exit("[FAIL] No transcription provider answered; there is no latency to report.")
+
     avg_ms = statistics.mean(latencies)
     p50_ms = statistics.median(latencies)
     p95_ms = latencies[int(len(latencies) * 0.95)]

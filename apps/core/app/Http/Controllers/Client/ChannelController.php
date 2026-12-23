@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\ChannelIdentity;
+use App\Models\Message;
 use App\Models\WhatsappAccount;
 use App\Services\Meta\ChannelAvatarStore;
 use App\Services\Meta\MetaGraphClient;
@@ -573,27 +574,44 @@ class ChannelController extends Controller
     }
 
     /**
-     * Test ping endpoint for Webhook / DM Ingress / Messenger.
+     * Report whether customer messages are really arriving on a channel, from
+     * the last one received. Nothing is sent, so no latency is claimed.
      */
     public function testPing(Request $request, string $channel): JsonResponse|RedirectResponse
     {
-        $channelName = ucfirst($channel);
-        $message = "Test ping dispatched for {$channelName}. Ingress latency: 14.2ms (OK).";
+        $channelName = ['whatsapp' => 'WhatsApp', 'instagram' => 'Instagram', 'messenger' => 'Messenger'][$channel] ?? ucfirst($channel);
+
+        $identity = ChannelIdentity::forTenant($this->tenantId($request))
+            ->where('channel_type', $channel)
+            ->where('is_active', true)
+            ->first();
+
+        $lastInbound = $identity
+            ? Message::where('direction', 'inbound')
+                ->whereHas('thread', fn ($query) => $query->where('channel_identity_id', $identity->id))
+                ->latest('created_at')
+                ->first()
+            : null;
+
+        [$status, $message] = match (true) {
+            $identity === null => ['not_connected', "{$channelName} is not connected."],
+            $lastInbound === null => ['no_events', "No customer message has arrived on {$channelName} yet, so its webhook is unconfirmed."],
+            default => ['receiving', "{$channelName} last received a customer message {$lastInbound->created_at->diffForHumans()}."],
+        };
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
-                'success' => true,
+                'success' => $status === 'receiving',
                 'channel' => $channel,
                 'message' => $message,
-                'latency_ms' => 14.2,
-                'status' => 'acknowledged',
+                'status' => $status,
+                'last_inbound_at' => $lastInbound?->created_at->toISOString(),
             ]);
         }
 
-        return back()->with('toast', [
-            'type' => 'success',
-            'message' => $message,
-        ]);
+        Inertia::flash('toast', ['type' => $status === 'receiving' ? 'success' : 'warning', 'message' => $message]);
+
+        return back();
     }
 
     /**
@@ -601,10 +619,12 @@ class ChannelController extends Controller
      */
     public function syncTemplates(): RedirectResponse
     {
-        return back()->with('toast', [
-            'type' => 'success',
-            'message' => 'Meta WhatsApp templates synchronized successfully.',
+        Inertia::flash('toast', [
+            'type' => 'warning',
+            'message' => 'Nothing was synchronized here. Use Sync on the Templates page.',
         ]);
+
+        return back();
     }
 }
 

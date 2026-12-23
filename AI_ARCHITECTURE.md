@@ -35,7 +35,8 @@ The RAVISN intelligence tier features a zero-downtime cascading failover chain a
 Voice notes from WhatsApp and Instagram are transcribed automatically via `AudioService`:
 - **Primary Provider:** Groq Whisper (`whisper-large-v3`) with verified **$410.23\text{ms}$** transcription latency.
 - **Secondary Provider:** Local / containerized Faster-Whisper CPU/GPU fallback.
-- **Telemetry Ingestion:** `asr_latency_ms`, `asr_provider`, and confidence scores attached to conversation state.
+- **Telemetry Ingestion:** `asr_latency_ms` and `asr_provider` attached to conversation state.
+- **Failure:** a voice note that cannot be downloaded or transcribed is never given stand-in text; the conversation is handed to a person.
 
 ---
 
