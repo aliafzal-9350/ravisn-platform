@@ -4,6 +4,7 @@ use App\Broadcasting\KnowledgeIngestionChannel;
 use App\Broadcasting\TenantInboxChannel;
 use App\Broadcasting\ThreadChannel;
 use App\Jobs\PushInboundToAiJob;
+use App\Models\AutomationFlow;
 use App\Models\Campaign;
 use App\Models\ChannelIdentity;
 use App\Models\Contact;
@@ -16,11 +17,12 @@ use App\Models\Thread;
 use App\Models\User;
 use App\Models\WhatsappAccount;
 use App\Services\AI\AiJobQueue;
+use App\Services\Automation\ActionExecutor;
 use App\Services\Inbox\InboundChannelResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Redis;
 use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
@@ -482,4 +484,148 @@ test('the dashboard counts only the tenant\'s own conversations', function () {
             ->where('telemetry.open_threads', 1)
             ->has('liveQueue', 1)
             ->where('liveQueue.0.last_message', 'Secret of Alpha'));
+});
+
+// ------------------------------------------------------------ bookings isolation
+
+test('the bookings page only lists the tenant\'s own contacts', function () {
+    $this->actingAs($this->a->user)->get(route('client.bookings.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('client/bookings/index')
+            ->has('leads', 1)
+            ->where('leads.0.id', (string) $this->a->contact->id)
+            ->where('summaryStats.total_leads', 1));
+});
+
+test('a tenant cannot open another tenant\'s booking summary', function () {
+    $this->actingAs($this->a->user)
+        ->getJson(route('client.bookings.summary', ['contact' => $this->b->contact->id]))
+        ->assertNotFound();
+});
+
+test('a tenant can open its own booking summary', function () {
+    $this->actingAs($this->a->user)
+        ->getJson(route('client.bookings.summary', ['contact' => $this->a->contact->id]))
+        ->assertOk()
+        ->assertJsonPath('contact.id', (string) $this->a->contact->id)
+        ->assertJsonPath('transcript.0.content', 'Secret of Alpha');
+});
+
+test('a user without a workspace is denied the bookings page', function () {
+    $orphan = User::create([
+        'name' => 'Orphan', 'email' => 'orphan-bookings@example.com', 'password' => bcrypt('password'), 'role' => 'client',
+    ]);
+
+    $this->actingAs($orphan)->get(route('client.bookings.index'))->assertForbidden();
+    $this->actingAs($orphan)
+        ->getJson(route('client.bookings.summary', ['contact' => $this->a->contact->id]))
+        ->assertForbidden();
+});
+
+test('a workspace admin sees no other tenant\'s contacts or chats in bookings', function () {
+    $this->a->user->forceFill(['role' => User::ROLE_ADMIN])->save();
+
+    $this->actingAs($this->a->user)->get(route('client.bookings.index'))
+        ->assertOk()
+        ->assertDontSee('Bravo Customer');
+
+    $this->actingAs($this->a->user)
+        ->getJson(route('client.bookings.summary', ['contact' => $this->b->contact->id]))
+        ->assertNotFound()
+        ->assertDontSee('Secret of Bravo');
+});
+
+// ------------------------------------------------------------ contact group isolation
+
+test('a contact cannot be put into another tenant\'s group', function () {
+    $bravoGroup = $this->b->tenant->contactGroups()->create(['name' => 'Bravo VIPs']);
+    $payload = ['name' => 'Alpha Customer', 'phone' => '+14440000001', 'email' => null, 'notes' => null, 'group_ids' => [(string) $bravoGroup->id]];
+
+    $this->actingAs($this->a->user)
+        ->post(route('client.contacts.store'), $payload)
+        ->assertSessionHasErrors('group_ids.0');
+    $this->actingAs($this->a->user)
+        ->put(route('client.contacts.update', $this->a->contact), $payload)
+        ->assertSessionHasErrors('group_ids.0');
+    $this->actingAs($this->a->user)
+        ->post(route('client.contacts.import'), [
+            'file' => UploadedFile::fake()->createWithContent('contacts.csv', "name,phone\nImported,+14440000002\n"),
+            'group_ids' => [(string) $bravoGroup->id],
+        ])
+        ->assertSessionHasErrors('group_ids.0');
+
+    expect($bravoGroup->contacts()->count())->toBe(0);
+});
+
+test('a contact can be put into the tenant\'s own group', function () {
+    $group = $this->a->tenant->contactGroups()->create(['name' => 'Alpha VIPs']);
+
+    $this->actingAs($this->a->user)
+        ->put(route('client.contacts.update', $this->a->contact), [
+            'name' => 'Alpha Customer', 'phone' => '+14440000001', 'email' => null, 'notes' => null, 'group_ids' => [(string) $group->id],
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($group->contacts()->pluck('contacts.id')->all())->toBe([$this->a->contact->id]);
+});
+
+test('an automation cannot target another tenant\'s group', function () {
+    $bravoGroup = $this->b->tenant->contactGroups()->create(['name' => 'Bravo VIPs']);
+
+    $this->actingAs($this->a->user)
+        ->post(route('client.automations.store'), [
+            'name' => 'Sneaky',
+            'actions' => [['type' => 'add_to_group', 'group_id' => (string) $bravoGroup->id]],
+        ])
+        ->assertSessionHasErrors('actions.0.group_id');
+
+    expect(AutomationFlow::count())->toBe(0);
+});
+
+test('an automation saved before the check still cannot touch another tenant\'s group', function () {
+    $bravoGroup = $this->b->tenant->contactGroups()->create(['name' => 'Bravo VIPs']);
+    $bravoGroup->contacts()->attach($this->b->contact->id);
+    $account = WhatsappAccount::where('tenant_id', $this->a->tenant->id)->first();
+
+    foreach (['add_to_group', 'remove_from_group'] as $type) {
+        $result = (new ActionExecutor)->execute(
+            ['type' => $type, 'group_id' => (string) $bravoGroup->id],
+            $this->a->tenant, $this->b->contact->phone, 'hi', $account, fn ($text) => $text,
+        );
+        expect($result['status'])->toBe('skipped');
+    }
+
+    expect($bravoGroup->contacts()->pluck('contacts.id')->all())->toBe([$this->b->contact->id]);
+});
+
+// ------------------------------------------------------------ WhatsApp number ownership
+
+test('a tenant cannot link or edit its way onto another tenant\'s WhatsApp number', function () {
+    Http::fake(['graph.facebook.com/*' => Http::response([], 200)]);
+    $payload = ['phone_number_id' => '2000000002', 'waba_id' => 'waba-x'];
+    $own = WhatsappAccount::where('tenant_id', $this->a->tenant->id)->first();
+
+    $this->actingAs($this->a->user)
+        ->post(route('client.whatsapp-accounts.request-code'), $payload)
+        ->assertStatus(422);
+    $this->actingAs($this->a->user)
+        ->put(route('client.whatsapp-accounts.update', $own), $payload)
+        ->assertStatus(422);
+
+    expect(WhatsappAccount::where('phone_number_id', '2000000002')->pluck('tenant_id')->all())
+        ->toBe([(string) $this->b->tenant->id]);
+});
+
+test('syncing from Meta skips numbers another tenant already owns', function () {
+    Http::fake(['graph.facebook.com/*' => Http::response(['data' => [
+        ['id' => '2000000002', 'display_phone_number' => '+1 555 000 0002', 'status' => 'CONNECTED'],
+        ['id' => '5000000005', 'display_phone_number' => '+1 555 000 0005', 'status' => 'CONNECTED'],
+    ]], 200)]);
+
+    $this->actingAs($this->a->user)->post(route('client.whatsapp-accounts.sync'), ['waba_id' => 'waba-x'])->assertRedirect();
+    $this->actingAs($this->a->user)->post(route('client.whatsapp-accounts.embedded-signup'), ['access_token' => 'token'])->assertRedirect();
+
+    expect(WhatsappAccount::where('phone_number_id', '2000000002')->pluck('tenant_id')->all())->toBe([(string) $this->b->tenant->id])
+        ->and(WhatsappAccount::where('phone_number_id', '5000000005')->where('tenant_id', $this->a->tenant->id)->exists())->toBeTrue();
 });

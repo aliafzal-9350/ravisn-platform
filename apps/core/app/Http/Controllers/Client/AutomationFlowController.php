@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -17,7 +18,7 @@ class AutomationFlowController extends Controller
     /**
      * @return array<string, array<int, string>>
      */
-    private function flowValidationRules(): array
+    private function flowValidationRules(Request $request): array
     {
         $actionTypes = implode(',', [
             'send_message',
@@ -54,7 +55,7 @@ class AutomationFlowController extends Controller
             'actions.*.conditions.*.value' => ['required_with:actions.*.conditions', 'string', 'max:255'],
             'actions.*.conditions_relation' => ['nullable', 'in:AND,OR'],
             'actions.*.delay_seconds' => ['nullable', 'integer', 'min:1', 'max:86400'],
-            'actions.*.group_id' => ['required_if:actions.*.type,add_to_group,remove_from_group', 'nullable', 'string', 'exists:contact_groups,id'],
+            'actions.*.group_id' => ['required_if:actions.*.type,add_to_group,remove_from_group', 'nullable', 'string', Rule::exists('contact_groups', 'id')->where('tenant_id', (string) $request->user()->tenant_id)],
             'visual_graph' => ['nullable', 'array'],
         ];
     }
@@ -127,7 +128,7 @@ class AutomationFlowController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate($this->flowValidationRules());
+        $validated = $request->validate($this->flowValidationRules($request));
 
         $tenant = $request->user()->tenant;
 
@@ -166,7 +167,7 @@ class AutomationFlowController extends Controller
     {
         $this->authorizeTenantFlow($request, $automation);
 
-        $validated = $request->validate($this->flowValidationRules());
+        $validated = $request->validate($this->flowValidationRules($request));
 
         $automation->update([
             'name' => $validated['name'],
@@ -273,7 +274,7 @@ class AutomationFlowController extends Controller
             'visual_graph' => Arr::get($flow, 'visual_graph'),
         ]);
 
-        $validator = validator($importRequest->all(), $this->flowValidationRules());
+        $validator = validator($importRequest->all(), $this->flowValidationRules($request));
 
         if ($validator->fails()) {
             return back()->withErrors(['flow_file' => __('The selected flow file has unsupported or missing flow data.')]);

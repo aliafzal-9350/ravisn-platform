@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Models\Contact;
 use App\Models\Message;
 use App\Models\Thread;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +17,10 @@ class BookingController extends Controller
      */
     public function index(Request $request): Response
     {
-        $contacts = Contact::with(['threads' => function ($q) {
+        $tenant = $request->user()->tenant;
+        abort_if($tenant === null, 403, 'Your account is not attached to a workspace.');
+
+        $contacts = $tenant->contacts()->with(['threads' => function ($q) {
             $q->latest('last_message_at');
         }])
             ->orderByDesc('updated_at')
@@ -58,9 +60,12 @@ class BookingController extends Controller
     /**
      * Get detailed conversation summary and transcript for the slide-over drawer.
      */
-    public function showSummary(string $contactId): JsonResponse
+    public function showSummary(Request $request, string $contactId): JsonResponse
     {
-        $contact = Contact::findOrFail($contactId);
+        $tenant = $request->user()->tenant;
+        abort_if($tenant === null, 403, 'Your account is not attached to a workspace.');
+
+        $contact = $tenant->contacts()->findOrFail($contactId);
         $thread = Thread::where('contact_id', $contact->id)->latest('last_message_at')->first();
 
         $messages = [];
@@ -89,7 +94,7 @@ class BookingController extends Controller
                 'lead_score' => $attrs['lead_score'] ?? 85,
                 'classification' => $attrs['lead_classification'] ?? 'Qualified',
             ],
-            'executive_summary' => $attrs['ai_summary'] ?? "Prospective client seeking enterprise-level automated customer support integration with pgvector hybrid RAG and Whisper audio transcription. Verified interest in full multi-channel rollout (WhatsApp & Instagram Direct). Scheduled technical demo.",
+            'executive_summary' => $attrs['ai_summary'] ?? 'Prospective client seeking enterprise-level automated customer support integration with pgvector hybrid RAG and Whisper audio transcription. Verified interest in full multi-channel rollout (WhatsApp & Instagram Direct). Scheduled technical demo.',
             'key_discussion_points' => [
                 'Budget range verified: $5,000 - $15,000',
                 'Requires Meta Graph API v21.0 Cloud integration',
