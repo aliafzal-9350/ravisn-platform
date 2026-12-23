@@ -55,6 +55,26 @@ jobs:
         working-directory: apps/core
         run: composer install --prefer-dist --no-interaction --optimize-autoloader
 
+      # Page tests render the real layout, which needs the built asset manifest.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: apps/core/package.json
+
+      - name: Install Frontend Dependencies
+        working-directory: apps/core
+        run: npm ci
+
+      - name: Build Frontend Assets
+        working-directory: apps/core
+        run: npm run build
+
+      # phpunit.xml uses the Docker Compose host names.
+      - name: Resolve Service Host Names
+        run: echo "127.0.0.1 postgres redis" | sudo tee -a /etc/hosts
+
       - name: Run Laravel Migrations & Tests
         working-directory: apps/core
         env:
@@ -120,6 +140,18 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      # The build generates typed routes by running artisan.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, pgsql, redis, bcmath, zip
+          coverage: none
+
+      - name: Install Composer Dependencies
+        working-directory: apps/core
+        run: composer install --prefer-dist --no-interaction --optimize-autoloader
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
