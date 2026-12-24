@@ -1,3 +1,5 @@
+> Historical planning document from September 2026. For the current state see PROJECT_STATUS.md.
+
 # ==============================================================================
 # RAVISN Platform: Comprehensive Repository & Architecture Audit (Phase 0)
 # ==============================================================================

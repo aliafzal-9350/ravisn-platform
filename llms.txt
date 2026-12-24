@@ -29,10 +29,10 @@
 2. Fallback 1: Google Gemini (`gemini-2.5-flash`)
 3. Fallback 2: xAI Grok (`grok-3-mini`)
 4. Fallback 3: OpenAI (`gpt-4o-mini` / `gpt-4o`)
-5. Safety Net: Deterministic Offline Responder
+5. None available: the conversation is handed to a person
 
 ## Hybrid RAG Architecture
 - Dense: pgvector cosine distance (`1 - (embedding <=> chunk_vector)`)
-- Sparse: PostgreSQL Full-Text Search (`ts_rank_cd(to_tsvector('english', content), query)`)
-- Fusion: Reciprocal rank score ($0.7 \times \text{dense} + 0.3 \times \text{sparse}$)
-- CRAG Quality Grading: HIGH ($\ge 0.70$), MEDIUM ($0.45-0.70$), LOW ($<0.45$)
+- Words: BM25 in SQL over a tsvector column
+- Fusion: Reciprocal Rank Fusion (k = 60), then the BAAI/bge-reranker-base cross-encoder
+- Evidence: use from 0.70; below, rewrite once and search again; under 0.45 say it is not known and offer a person
