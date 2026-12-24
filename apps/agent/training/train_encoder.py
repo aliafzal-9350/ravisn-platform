@@ -32,6 +32,14 @@ BASE = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622
 ALLOWED = {"calm": ["calm"], "negative": ["unhappy", "abusive"], "abusive": ["abusive"], "not_abusive": ["calm", "unhappy"]}
 
 
+def allowed_tones(row: Dict[str, Any]) -> List[str]:
+    """Messages with an intent are ordinary requests and complaints: unhappy at most. Without this the
+    model takes every complaint for abuse, because only the abusive messages have an exact label."""
+    if row.get("intent"):
+        return {"calm": ["calm"], "negative": ["unhappy"]}.get(row.get("tone"), ["calm", "unhappy"])
+    return ALLOWED.get(row.get("tone"), [])
+
+
 def small_tokenizer(folder: Path, texts: List[str]) -> tuple[Tokenizer, List[int]]:
     """Keeps the pieces for text in Latin letters: 250,000 pieces would make the file four times as large."""
     data = json.loads((folder / "tokenizer.json").read_text(encoding="utf-8"))
@@ -151,6 +159,7 @@ def main() -> None:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--output", type=Path, default=Path("training/output/encoder"))
     parser.add_argument("--base", type=Path, default=Path("training/output/e5-small"))
+    parser.add_argument("--start", type=Path, help="best.pt of an earlier training on the same messages, to go on from")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--learning-rate", type=float, default=5e-5)
@@ -163,12 +172,14 @@ def main() -> None:
     # The test set is not read here.
     splits = {split: read_jsonl(args.folder / f"{split}.jsonl") for split in ("train", "validation")}
     model, tokenizer = pretrained(args.base, [normalise(row["text"]) for row in splits["train"]])
+    if args.start:
+        model.load_state_dict(torch.load(args.start))
     tokenizer.enable_truncation(MAX_TOKENS)
     for rows in splits.values():
         for row, encoding in zip(rows, tokenizer.encode_batch([normalise(row["text"]) for row in rows])):
             row["ids"] = encoding.ids
             row["intent_id"] = INTENTS.index(row["intent"]) if row.get("intent") else -1
-            row["allowed"] = [tone in ALLOWED.get(row.get("tone"), ()) for tone in TONES]
+            row["allowed"] = [tone in allowed_tones(row) for tone in TONES]
     print({split: len(rows) for split, rows in splits.items()})
 
     counts = Counter(row["intent"] for row in splits["train"] if row.get("intent"))
@@ -205,7 +216,7 @@ def main() -> None:
     model.load_state_dict(torch.load(args.output / "best.pt"))
     export(model, tokenizer, args.output)
     (args.output / "training.json").write_text(json.dumps({
-        "base": BASE, "seed": args.seed, "epochs": args.epochs, "batch_size": args.batch_size, "learning_rate": args.learning_rate,
+        "base": BASE, "start": args.start and str(args.start), "seed": args.seed, "epochs": args.epochs, "batch_size": args.batch_size, "learning_rate": args.learning_rate,
         "messages": {split: len(rows) for split, rows in splits.items()}, "validation": history, "minutes": round((time.time() - start) / 60, 1)}, indent=2) + "\n")
     print(f"Saved in {args.output}: {(args.output / 'model.onnx').stat().st_size / 1e6:.0f} MB")
 

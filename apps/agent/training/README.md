@@ -1,13 +1,15 @@
 # Training and evaluation
 
-Everything needed to train the team's intent model and to measure the AI, following the evaluation plan in the project report. **No result is included**, because the labelled data does not exist yet. The figures marked † in the report are targets and must be replaced by the output of these scripts.
+Everything needed to train the team's intent model and to measure the AI, following the evaluation plan in the project report. The team's own labelled data does not exist yet, so the only results so far are those of our small model on public messages: see [MODEL_CARD.md](MODEL_CARD.md). The figures marked † in the report are targets and must be replaced by the output of these scripts.
 
 Run all commands from `apps/agent`.
 
 | Step | Command | Needs |
 | :--- | :--- | :--- |
+| Build the public data and train the small model | see [MODEL_CARD.md](MODEL_CARD.md) | A CPU, a Gemini key |
+| Check the quality checker of the Insights page | `python -m training.evaluate_quality` | An API key |
 | Check the dataset | `python -m training.dataset training/data` | Labelled messages |
-| Train | `python -m training.train_lora training/data` | A GPU |
+| Train Qwen (optional) | `python -m training.train_lora training/data` | A GPU |
 | Compare classifiers (Table 37) | `python -m training.evaluate_intents training/data` | API keys, the served model |
 | Compare search methods (Table 36) | `python -m training.evaluate_retrieval training/data/questions.jsonl --tenant 1` | Uploaded documents, Gemini or OpenAI key |
 | Judge the answers (Table 38) | `python -m training.evaluate_answers training/data/questions.jsonl --tenant 1` | Same, and `pip install -r training/requirements.txt` |
