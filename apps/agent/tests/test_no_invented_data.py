@@ -119,10 +119,14 @@ async def test_a_scoring_error_leaves_the_lead_unscored(monkeypatch):
     assert state["telemetry"]["lead_scoring"] is None
 
 
-async def test_the_fixed_reply_reports_no_token_usage():
-    result = await LLMFactory.generate_response("system", "hello")
-    assert result["model"] == "fallback:rules_engine"
-    assert result["prompt_tokens"] is None and result["completion_tokens"] is None
+async def test_when_no_provider_answers_a_person_does(monkeypatch):
+    async def publish(*_args):
+        pass
+
+    monkeypatch.setattr(handoff_module, "request_takeover", publish)
+    final = await graph_module.compiled_agent_graph.ainvoke(voice_state(message_type="text", raw_content="Hello there"))
+    assert final["decision"] == "handoff" and "human support team" in final["final_response"]
+    assert final["telemetry"]["model"] == "fallback:no_provider"
 
 
 async def test_copilot_offers_nothing_when_the_ai_is_unavailable():

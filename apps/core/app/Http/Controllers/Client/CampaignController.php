@@ -268,6 +268,7 @@ class CampaignController extends Controller
                 'sent_at' => $recipient->sent_at?->format('H:i:s'),
                 'delivered_at' => $recipient->delivered_at?->format('H:i:s'),
                 'read_at' => $recipient->read_at?->format('H:i:s'),
+                'replied_at' => $recipient->replied_at?->format('H:i:s'),
             ]);
 
         return Inertia::render('client/campaigns/show', [
@@ -287,6 +288,7 @@ class CampaignController extends Controller
                 'delivered_count' => $campaign->delivered_count,
                 'failed_count' => $campaign->failed_count,
                 'read_count' => $campaign->read_count,
+                'replied_count' => $campaign->recipients()->whereNotNull('replied_at')->count(),
                 'total_cost' => number_format((float) $campaign->total_cost, 4),
                 'progress' => $campaign->progressPercentage(),
                 'scheduled_at' => $this->formatScheduledAt($campaign),

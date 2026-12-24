@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\DB;
  */
 class ActionService
 {
+    /** Stages the AI may set, in order. Also in apps/agent action_nodes.py. */
+    public const LEAD_STAGES = ['New Lead', 'Qualified Opportunity', 'Enterprise Lead (High Priority)', 'Discovery Call Booked'];
+
     private const PENDING_HOURS = 24;
 
     /** Proposals in one hour without a yes before a person should take over. */
@@ -150,6 +153,25 @@ class ActionService
         }
         AiActionEvent::record($thread, 'handed_over', 'ai', ['reason' => $reason], $message->id);
         $this->escalate($thread, $reason);
+    }
+
+    /**
+     * Note how far the AI thinks this lead is. Only forward, and only up to a
+     * booked call: contracts and won deals are for staff to record.
+     */
+    public function setLeadStage(Tenant $tenant, Thread $thread, Message $message, string $stage, string $reason): string
+    {
+        $contact = $thread->contact;
+        $from = $contact->lead_stage;
+        $position = array_search($from, self::LEAD_STAGES, true);
+        if ($position === false || array_search($stage, self::LEAD_STAGES, true) <= $position) {
+            return $from;
+        }
+
+        $contact->update(['lead_stage' => $stage]);
+        AiActionEvent::record($thread, 'lead_stage_changed', 'ai', ['from' => $from, 'to' => $stage, 'reason' => $reason], $message->id);
+
+        return $stage;
     }
 
     private function escalate(Thread $thread, string $reason): void

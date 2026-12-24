@@ -19,17 +19,18 @@ import os
 import socket
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from redis.asyncio import Redis
 from redis.exceptions import ResponseError
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from src.config import settings
 from src.db.models import ChannelIdentity, Message, Thread
 from src.db.session import async_session_factory
 from src.graph.graph import compiled_agent_graph
+from src.graph.nodes.human_handoff_node import request_takeover
 from src.services.laravel_crypt import decrypt_or_none
 from src.observability import init_error_tracking
 from src.services.meta_client import MetaGraphClient, MetaTransientError
@@ -41,21 +42,8 @@ logger = logging.getLogger("redis_consumer")
 _RELEASE_LOCK = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end"
 
 
-async def _bot_is_active(thread_id) -> bool:
-    """Whether autonomous replies are still allowed for this thread right now.
-
-    A human agent can take over while a job is already queued or the graph is
-    running; the enqueue-time check alone cannot see that.
-    """
-    try:
-        async with async_session_factory() as session:
-            active = await session.scalar(
-                select(Thread.bot_active).where(Thread.id == uuid.UUID(str(thread_id)))
-            )
-            return bool(active) if active is not None else True
-    except Exception as e:
-        logger.warning(f"[RedisConsumer] bot_active re-check failed, assuming active: {e}")
-        return True
+# How long a finished answer is kept for a retry of its delivery.
+OUTCOME_TTL = 3600
 
 
 async def _channel_credentials(channel_identity_id) -> Tuple[str, Optional[str]]:
@@ -90,11 +78,6 @@ async def _channel_credentials(channel_identity_id) -> Tuple[str, Optional[str]]
     return token or "", row.external_id
 
 
-async def _channel_access_token(channel_identity_id) -> str:
-    token, _ = await _channel_credentials(channel_identity_id)
-    return token
-
-
 async def _latest_inbound_message_id(thread_id) -> Optional[str]:
     """Id of the customer's most recent message in the thread, if any."""
     try:
@@ -111,39 +94,29 @@ async def _latest_inbound_message_id(thread_id) -> Optional[str]:
         return None
 
 
-async def process_job(job_data: Dict[str, Any], redis_client: Redis, meta_client: MetaGraphClient) -> None:
-    """Run the agent for one inbound message and deliver the reply.
+async def _answer(job: Dict[str, Any], access_token: str, redis_client: Redis) -> Dict[str, Any]:
+    """Run the agent for one message, once: a retry of a failed delivery reuses its answer.
 
-    Raises on failures worth retrying (the graph failing, Meta unreachable).
-    A reply Meta refuses for good (invalid token, closed 24h window) is stored
-    as failed instead, because retrying cannot fix it.
+    Running it again could contradict what it already did (it may have paused
+    the AI, or settled an order) and would cost a second model call.
     """
-    thread_id = job_data.get("thread_id")
-    contact_id = job_data.get("contact_id")
-    channel = job_data.get("channel", "whatsapp")
-    sender_id = job_data.get("sender_id")
-    message_type = job_data.get("message_type", "text")
-    message_id = job_data.get("message_id")
+    message_id = job.get("message_id")
+    key = f"ai:outcome:{message_id}"
+    if message_id and (saved := await redis_client.get(key)):
+        return json.loads(saved)
 
-    access_token, external_id = await _channel_credentials(job_data.get("channel_identity_id"))
-    # Jobs queued before the token moved out of Redis still carry it.
-    access_token = access_token or job_data.get("access_token", "")
-
-    logger.info(f"📥 Processing AI Task for Thread: {thread_id} | Type: {message_type}")
-
-    # 1. Execute LangGraph State Machine
-    initial_state = {
-        "tenant_id": job_data.get("tenant_id"),
-        "thread_id": str(thread_id),
+    final = await compiled_agent_graph.ainvoke({
+        "tenant_id": job.get("tenant_id"),
+        "thread_id": str(job.get("thread_id")),
         "message_id": str(message_id) if message_id else None,
-        "contact_id": str(contact_id),
-        "channel": channel,
-        "channel_identity_id": str(job_data.get("channel_identity_id", "")),
-        "sender_id": str(sender_id),
-        "message_type": message_type,
-        "raw_content": job_data.get("content"),
-        "media_id": job_data.get("media_id"),
-        "mime_type": job_data.get("mime_type"),
+        "contact_id": str(job.get("contact_id")),
+        "channel": job.get("channel", "whatsapp"),
+        "channel_identity_id": str(job.get("channel_identity_id", "")),
+        "sender_id": str(job.get("sender_id")),
+        "message_type": job.get("message_type", "text"),
+        "raw_content": job.get("content"),
+        "media_id": job.get("media_id"),
+        "mime_type": job.get("mime_type"),
         "access_token": access_token,
         "messages": [],
         "rag_context": "",
@@ -151,118 +124,176 @@ async def process_job(job_data: Dict[str, Any], redis_client: Redis, meta_client
         "final_response": "",
         "decision": "reply",
         "telemetry": {},
-        "ai_config": job_data.get("ai_config") or {},
+        "ai_config": job.get("ai_config") or {},
+    })
+    outcome = {
+        "reply": final.get("final_response") or "",
+        "decision": final.get("decision", "reply"),
+        "intent": final.get("intent") or None,
+        "telemetry": final.get("telemetry", {}),
+        "transcript": final.get("raw_content") if final.get("telemetry", {}).get("transcribed") else None,
     }
+    if message_id:
+        await redis_client.set(key, json.dumps(outcome, default=str), ex=OUTCOME_TTL)
+    return outcome
 
-    final_state = await compiled_agent_graph.ainvoke(initial_state)
 
-    final_response = final_state.get("final_response")
-    decision = final_state.get("decision", "reply")
-    telemetry = final_state.get("telemetry", {})
+async def _save_analysis(job: Dict[str, Any], outcome: Dict[str, Any]) -> None:
+    """Store what the customer said (voice notes), wanted and felt on their own message."""
+    telemetry = outcome["telemetry"]
+    values = {
+        "transcript": outcome["transcript"],
+        # Before escalation: "wants a refund, furious" says more than "escalated".
+        "detected_intent": telemetry.get("intent_before_escalation") or outcome["intent"],
+        "frustration_score": telemetry.get("frustration"),
+    }
+    values = {key: value for key, value in values.items() if value is not None}
+    if not job.get("message_id") or not values:
+        return
+    async with async_session_factory() as session:
+        await session.execute(update(Message).where(Message.id == uuid.UUID(str(job["message_id"]))).values(**values))
+        await session.commit()
 
-    # 1b. A human may have taken over while the graph was running — never
-    # send an autonomous reply into a conversation an agent now owns.
-    if decision == "reply" and not await _bot_is_active(thread_id):
-        logger.info(f"⏸️  Skipping AI reply for Thread {thread_id}: human takeover is active")
+
+async def process_job(job_data: Dict[str, Any], redis_client: Redis, meta_client: MetaGraphClient) -> None:
+    """Run the agent for one inbound message and deliver the reply.
+
+    Raises on failures worth retrying (the graph, the database or Meta being
+    unreachable). A reply Meta refuses for good (invalid token, closed 24h
+    window) is stored as failed instead, because retrying cannot fix it.
+    """
+    thread_id = job_data.get("thread_id")
+    contact_id = job_data.get("contact_id")
+    channel = job_data.get("channel", "whatsapp")
+    message_id = job_data.get("message_id")
+
+    access_token, external_id = await _channel_credentials(job_data.get("channel_identity_id"))
+    # Jobs queued before the token moved out of Redis still carry it.
+    access_token = access_token or job_data.get("access_token", "")
+
+    logger.info(f"📥 Processing AI Task for Thread: {thread_id} | Type: {job_data.get('message_type', 'text')}")
+    outcome = await _answer(job_data, access_token, redis_client)
+    await _save_analysis(job_data, outcome)
+
+    reply, telemetry = outcome["reply"], outcome["telemetry"]
+    if not reply or outcome["decision"] == "ignore":
         return
 
-    # A retried job must never send the same reply twice.
-    replied_key = f"ai:replied:{message_id}" if message_id else None
-    if replied_key and await redis_client.exists(replied_key):
-        logger.info(f"[RedisConsumer] Reply for message {message_id} was already sent; skipping duplicate.")
-        return
+    async with async_session_factory() as session:
+        # Held until the reply is sent and saved. A member of staff who clicks
+        # "Take over" meanwhile waits a moment and then sees the reply; one who
+        # clicked before this line is never talked over. If the database cannot
+        # tell us, the error sends nothing and the job is retried.
+        thread = (await session.execute(
+            select(Thread.id, Thread.bot_active).where(Thread.id == uuid.UUID(str(thread_id))).with_for_update(key_share=True)
+        )).first()
+        if thread is None:
+            logger.info(f"[RedisConsumer] Thread {thread_id} no longer exists; nothing sent.")
+            return
+        if outcome["decision"] == "reply" and not thread.bot_active:
+            logger.info(f"⏸️  AI reply for thread {thread_id} not sent: a person has taken over")
+            return
 
-    # 2. Dispatch Reply via Meta Graph API, from this channel's own number/page.
-    external_msg_id = None
-    send_error = None
-    if final_response and access_token and sender_id:
-        reply_result = await meta_client.send_message(
-            channel=channel,
-            recipient_id=sender_id,
-            text=final_response,
-            access_token=access_token,
-            phone_number_id=external_id if channel == "whatsapp" else None,
-        )
-        if reply_result.get("error"):
-            send_error = {"status_code": reply_result.get("status_code"), "error": str(reply_result.get("error"))[:1000]}
-        else:
-            external_msg_id = (reply_result.get("messages") or [{}])[0].get("id") or reply_result.get("message_id")
-            if replied_key:
-                await redis_client.set(replied_key, external_msg_id or "1", ex=86400)
-
-    status = "sent" if external_msg_id else ("failed" if send_error else "queued")
-
-    # 3. Store Outbound Message & AI Telemetry in PostgreSQL
-    outbound_msg_id = str(uuid.uuid4())
-    raw_payload = {"telemetry": telemetry}
-    if send_error:
-        raw_payload["send_error"] = send_error
-    try:
-        async with async_session_factory() as session:
-            outbound_msg = Message(
-                id=uuid.UUID(outbound_msg_id),
-                thread_id=uuid.UUID(thread_id) if isinstance(thread_id, str) else thread_id,
-                contact_id=uuid.UUID(contact_id) if isinstance(contact_id, str) else contact_id,
-                direction="outbound",
-                channel_type=channel,
-                external_message_id=external_msg_id,
-                message_type="text",
-                content=final_response,
-                status=status,
-                is_ai_generated=True,
-                ai_model=telemetry.get("model"),
-                detected_intent=final_state.get("intent"),
-                prompt_tokens=telemetry.get("prompt_tokens"),
-                completion_tokens=telemetry.get("completion_tokens"),
-                latency_ms=telemetry.get("latency_ms"),
-                confidence_score=telemetry.get("confidence_score"),
-                raw_payload=raw_payload,
-            )
-            session.add(outbound_msg)
-            if thread_id:
-                await session.execute(
-                    update(Thread).where(Thread.id == uuid.UUID(str(thread_id))).values(last_message_at=datetime.utcnow())
-                )
+        # Two bots answering each other would go on forever.
+        recent = await session.scalar(select(func.count()).select_from(Message).where(
+            Message.contact_id == uuid.UUID(str(contact_id)), Message.is_ai_generated.is_(True),
+            Message.direction == "outbound", Message.created_at > datetime.utcnow() - timedelta(minutes=1),
+        ))
+        if outcome["decision"] == "reply" and recent >= settings.MAX_REPLIES_PER_MINUTE:
+            await session.execute(update(Thread).where(Thread.id == thread.id).values(bot_active=False, status="human_takeover"))
             await session.commit()
-    except Exception as db_err:
-        logger.error(f"[RedisConsumer] Failed to write Message to DB: {db_err}")
+            logger.warning(f"[RedisConsumer] {recent} AI replies to one contact in a minute; thread {thread_id} paused")
+            await request_takeover(thread_id, contact_id, channel, f"The AI was paused after {recent} replies in one minute. This may be another bot.")
+            return
 
-    # 4. Notify CRM via Redis Pub/Sub for Live UI Refresh
-    try:
-        await redis_client.publish(
-            settings.CRM_BROADCAST_CHANNEL,
-            json.dumps({
-                "event": "MessageCreated",
-                "thread_id": str(thread_id),
-                "message_id": outbound_msg_id,
-                "direction": "outbound",
-                "content": final_response,
-                "is_ai_generated": True,
-                "intent": final_state.get("intent"),
-                "message": {
-                    "id": outbound_msg_id,
-                    "thread_id": str(thread_id),
-                    "contact_id": str(contact_id),
-                    "direction": "outbound",
-                    "channel_type": channel,
-                    "message_type": "text",
-                    "content": final_response,
-                    "status": status,
-                    "is_ai_generated": True,
-                    "ai_model": telemetry.get("model"),
-                    "detected_intent": final_state.get("intent"),
-                    "latency_ms": telemetry.get("latency_ms"),
-                    "prompt_tokens": telemetry.get("prompt_tokens"),
-                    "completion_tokens": telemetry.get("completion_tokens"),
-                    "confidence_score": telemetry.get("confidence_score"),
-                    "telemetry": telemetry,
-                    "rag_chunk": telemetry.get("cited_chunk"),
-                    "created_at": datetime.utcnow().isoformat(),
-                }
-            })
+        # A retried job must never send the same reply twice.
+        replied_key = f"ai:replied:{message_id}" if message_id else None
+        if replied_key and not await redis_client.set(replied_key, "1", nx=True, ex=86400):
+            logger.info(f"[RedisConsumer] Reply for message {message_id} was already sent; skipping duplicate.")
+            return
+
+        external_msg_id, send_error = None, None
+        if access_token:
+            try:
+                result = await meta_client.send_message(
+                    channel=channel,
+                    recipient_id=job_data.get("sender_id"),
+                    text=reply,
+                    access_token=access_token,
+                    phone_number_id=external_id if channel == "whatsapp" else None,
+                )
+            except MetaTransientError:
+                # Not sent: the retry must be allowed to try.
+                if replied_key:
+                    await redis_client.delete(replied_key)
+                raise
+            if result.get("error"):
+                send_error = {"status_code": result.get("status_code"), "error": str(result["error"])[:1000]}
+            else:
+                external_msg_id = (result.get("messages") or [{}])[0].get("id") or result.get("message_id")
+        else:
+            send_error = {"error": "This channel has no usable access token. Reconnect it on the Channels page."}
+
+        now = datetime.utcnow()
+        message = Message(
+            id=uuid.uuid4(),
+            thread_id=thread.id,
+            contact_id=uuid.UUID(str(contact_id)),
+            direction="outbound",
+            channel_type=channel,
+            external_message_id=external_msg_id,
+            message_type="text",
+            content=reply,
+            status="failed" if send_error else "sent",
+            is_ai_generated=True,
+            ai_model=telemetry.get("model"),
+            detected_intent=outcome["intent"],
+            prompt_tokens=telemetry.get("prompt_tokens"),
+            completion_tokens=telemetry.get("completion_tokens"),
+            latency_ms=telemetry.get("latency_ms"),
+            raw_payload={"telemetry": telemetry, **({"send_error": send_error} if send_error else {})},
+            created_at=now,
         )
-    except Exception as pub_err:
-        logger.warning(f"[RedisConsumer] Pub/Sub broadcast skipped: {pub_err}")
+        try:
+            session.add(message)
+            await session.execute(update(Thread).where(Thread.id == thread.id).values(last_message_at=now))
+            await session.commit()
+        except Exception as e:
+            # The customer has it, so a retry would not help.
+            logger.error(f"[RedisConsumer] The reply to {thread_id} was sent but could not be saved: {e}")
+
+    await _announce(redis_client, message)
+
+
+async def _announce(redis_client: Redis, message: Message) -> None:
+    """Show the reply in open inboxes right away."""
+    telemetry = message.raw_payload["telemetry"]
+    try:
+        await redis_client.publish(settings.CRM_BROADCAST_CHANNEL, json.dumps({
+            "event": "MessageCreated",
+            "thread_id": str(message.thread_id),
+            "message": {
+                "id": str(message.id),
+                "thread_id": str(message.thread_id),
+                "contact_id": str(message.contact_id),
+                "direction": message.direction,
+                "channel_type": message.channel_type,
+                "message_type": message.message_type,
+                "content": message.content,
+                "status": message.status,
+                "is_ai_generated": True,
+                "ai_model": message.ai_model,
+                "detected_intent": message.detected_intent,
+                "latency_ms": message.latency_ms,
+                "prompt_tokens": message.prompt_tokens,
+                "completion_tokens": message.completion_tokens,
+                "telemetry": telemetry,
+                "rag_chunk": telemetry.get("cited_chunk"),
+                "created_at": f"{message.created_at.isoformat()}Z",
+            },
+        }))
+    except Exception as e:
+        logger.warning(f"[RedisConsumer] Pub/Sub broadcast skipped: {e}")
 
 
 class InboundWorker:

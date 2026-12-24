@@ -8,7 +8,7 @@ use App\Models\Tenant;
 final readonly class ActionSettings
 {
     /**
-     * @param  list<array{name: string, price: int|float}>  $products
+     * @param  list<array{name: string, price: int|float, available?: bool}>  $products
      * @param  list<int>  $days  ISO weekdays the client takes bookings on (1 = Monday)
      */
     private function __construct(

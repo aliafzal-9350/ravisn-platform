@@ -81,7 +81,7 @@ class ChatController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Thread::forTenant($this->tenantId($request))->with([
+        $query = Thread::forTenant($this->tenantId($request))->withConversation()->with([
             'contact',
             'channelIdentity',
             'messages' => function ($q) {
@@ -190,21 +190,10 @@ class ChatController extends Controller
         $contact = $thread->contact;
         $session = self::computeSessionWindow($thread);
 
-        $messages = Message::where('thread_id', $thread->id)
+        $messages = Message::with('campaign')->where('thread_id', $thread->id)
             ->orderBy('created_at', 'asc')
             ->get()
             ->map(function (Message $m) {
-                $rawPayload = $m->raw_payload;
-                $whisperTranscript = is_array($rawPayload)
-                    ? ($rawPayload['transcript'] ?? $rawPayload['whisper_transcript'] ?? null)
-                    : null;
-                if (! $whisperTranscript && in_array($m->message_type, ['audio', 'voice'])) {
-                    $whisperTranscript = $m->content;
-                }
-
-                $telemetry = is_array($rawPayload) ? ($rawPayload['telemetry'] ?? null) : null;
-                $citedChunk = is_array($telemetry) ? ($telemetry['cited_chunk'] ?? null) : null;
-
                 return [
                     'id' => (string) $m->id,
                     'thread_id' => (string) $m->thread_id,
@@ -213,15 +202,9 @@ class ChatController extends Controller
                     'content' => $m->content ?? '',
                     'media_url' => $m->mediaUrl(),
                     'media_mime_type' => $m->media_mime_type,
-                    'whisper_transcript' => $whisperTranscript,
+                    ...$m->insight(),
                     'status' => $m->status ?? 'sent',
                     'is_ai_generated' => (bool) $m->is_ai_generated,
-                    'ai_model' => $m->ai_model,
-                    'detected_intent' => $m->detected_intent,
-                    'latency_ms' => $m->latency_ms,
-                    'confidence_score' => $m->confidence_score,
-                    'telemetry' => $telemetry,
-                    'rag_chunk' => $citedChunk,
                     'created_at' => $m->created_at?->toISOString() ?? now()->toISOString(),
                     'formatted_time' => $m->created_at ? $m->created_at->format('g:i A') : now()->format('g:i A'),
                     'date_group' => $m->created_at && $m->created_at->isToday() ? 'TODAY' : ($m->created_at ? $m->created_at->format('M d, Y') : 'TODAY'),

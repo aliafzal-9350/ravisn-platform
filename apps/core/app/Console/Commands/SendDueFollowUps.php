@@ -2,42 +2,38 @@
 
 namespace App\Console\Commands;
 
-use App\Events\MessageCreatedEvent;
 use App\Models\AiActionEvent;
 use App\Models\FollowUp;
-use App\Models\Message;
 use App\Models\SystemNotification;
 use App\Models\Tenant;
 use App\Services\AiActions\ActionSettings;
-use App\Services\Meta\MetaGraphClient;
+use App\Services\Inbox\ThreadMessenger;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 #[Signature('follow-ups:send-due')]
 #[Description('Send the follow-ups customers asked for, or hand them to staff when the AI may not send them.')]
 class SendDueFollowUps extends Command
 {
-    public function handle(MetaGraphClient $meta): int
+    public function handle(ThreadMessenger $messenger): int
     {
         // A previous run stopped half-way: it may have been delivered, so a
         // person checks instead of the customer possibly getting it twice.
         FollowUp::where('status', 'sending')->where('updated_at', '<', now()->subMinutes(10))
             ->eachById(fn (FollowUp $followUp) => $this->giveToStaff($followUp, 'sending was interrupted, so check whether it arrived'));
 
-        FollowUp::where('status', 'scheduled')->where('due_at', '<=', now())->eachById(function (FollowUp $followUp) use ($meta) {
+        FollowUp::where('status', 'scheduled')->where('due_at', '<=', now())->eachById(function (FollowUp $followUp) use ($messenger) {
             // Claim it, so an overlapping run cannot send it as well.
             if (FollowUp::whereKey($followUp->id)->where('status', 'scheduled')->update(['status' => 'sending']) === 1) {
-                $this->send($followUp->refresh(), $meta);
+                $this->send($followUp->refresh(), $messenger);
             }
         });
 
         return self::SUCCESS;
     }
 
-    private function send(FollowUp $followUp, MetaGraphClient $meta): void
+    private function send(FollowUp $followUp, ThreadMessenger $messenger): void
     {
         $contact = $followUp->contact;
         $thread = $followUp->thread;
@@ -65,38 +61,18 @@ class SendDueFollowUps extends Command
             return;
         }
 
-        try {
-            $response = match ($thread->channel_type) {
-                'whatsapp' => $meta->sendWhatsAppMessage($channel->external_id, $contact->phone_number, $followUp->message, $channel->access_token),
-                'instagram' => $meta->sendPageMessage($channel->external_id, $contact->instagram_igsid, $followUp->message, $channel->access_token),
-                default => $meta->sendPageMessage($channel->external_id, $contact->messenger_psid, $followUp->message, $channel->access_token),
-            };
-        } catch (Throwable $e) {
-            Log::warning('[SendDueFollowUps] Sending failed: '.$e->getMessage());
-            $response = [];
-        }
-
-        $externalId = $response['messages'][0]['id'] ?? $response['message_id'] ?? null;
+        $externalId = $messenger->deliver($thread, $followUp->message);
         if (! $externalId) {
             $this->giveToStaff($followUp, 'Meta did not accept the message');
 
             return;
         }
 
-        $message = Message::create([
-            'thread_id' => $thread->id, 'contact_id' => $contact->id, 'direction' => 'outbound', 'channel_type' => $thread->channel_type,
-            'external_message_id' => $externalId, 'message_type' => 'text', 'content' => $followUp->message, 'status' => 'sent',
-            'is_ai_generated' => true, 'ai_model' => 'follow_up',
+        $message = $messenger->record($thread, $followUp->message, [
+            'external_message_id' => $externalId, 'status' => 'sent', 'is_ai_generated' => true, 'ai_model' => 'follow_up',
         ]);
         $followUp->update(['status' => 'sent']);
-        $thread->update(['last_message_at' => now()]);
         AiActionEvent::record($followUp, 'follow_up_sent', 'system', [], (string) $message->id);
-
-        try {
-            event(new MessageCreatedEvent($message));
-        } catch (Throwable $e) {
-            Log::warning('[SendDueFollowUps] Live inbox update skipped: '.$e->getMessage());
-        }
     }
 
     private function giveToStaff(FollowUp $followUp, string $why): void

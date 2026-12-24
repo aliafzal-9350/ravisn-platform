@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
 from typing import Optional, List, Any
-from sqlalchemy import String, Boolean, DateTime, Integer, Numeric, Text, ForeignKey
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy import Boolean, Computed, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from pgvector.sqlalchemy import Vector
 
@@ -89,6 +89,10 @@ class Message(Base):
     media_url: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
     media_mime_type: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     status: Mapped[str] = mapped_column(String(50), default="received")
+    # What was said in an inbound voice note; content stays as the customer sent it.
+    transcript: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # How upset the customer was in this message, 0 (calm) to 1 (furious).
+    frustration_score: Mapped[Optional[float]] = mapped_column(Numeric(4, 3), nullable=True)
 
     # AI Telemetry Fields
     is_ai_generated: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -130,6 +134,25 @@ class KnowledgeChunk(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, default=dict)
     embedding = mapped_column(Vector(1536), nullable=True)
+    # Kept up to date by PostgreSQL itself; searched by the BM25 query.
+    tsv_content = mapped_column(TSVECTOR, Computed("to_tsvector('english', content)", persisted=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
     knowledge_base: Mapped["KnowledgeBase"] = relationship("KnowledgeBase", back_populates="chunks")
+
+
+class ToolExecution(Base):
+    """One tool the AI used while answering a message."""
+    __tablename__ = "tool_executions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[Optional[str]] = mapped_column(String(255), index=True, nullable=True)
+    thread_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("threads.id", ondelete="CASCADE"), nullable=False)
+    message_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    tool: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Without names, phone numbers and addresses.
+    arguments: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    result: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)  # 'ok' | 'invalid' | 'failed'
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)

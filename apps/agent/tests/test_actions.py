@@ -49,7 +49,8 @@ def world(monkeypatch):
 
     async def call(path, _state, **data):
         w.core_calls.append((path, data))
-        answer = {"turn": w.turn, "propose": w.propose, "handoff": {"status": "handed_over"}}[path]
+        answer = {"turn": w.turn, "propose": w.propose, "handoff": {"status": "handed_over"},
+                  "lead-stage": {"stage": data.get("stage")}}[path]
         if isinstance(answer, Exception):
             raise answer
         return answer
@@ -86,7 +87,9 @@ async def test_a_proposal_is_sent_word_for_word_and_nothing_else_is_done(world):
 async def test_the_model_has_no_way_to_confirm():
     names = {t["function"]["name"] for t in action_nodes.TOOLS}
 
-    assert names == {"propose_booking", "propose_order", "propose_follow_up", "handoff_to_human"}
+    assert names == {
+        "book_consultation_slot", "propose_order", "propose_follow_up", "lookup_product_inventory", "update_crm_lead_stage", "escalate_to_human_staff",
+    }
 
 
 @pytest.mark.parametrize("outcome, handoff, decision", [("confirmed", False, "reply"), ("confirmed", True, "handoff"), ("cancelled", False, "reply"), ("resend", False, "reply"), ("proposed", False, "reply")])
@@ -155,7 +158,7 @@ def quiet_handoff(monkeypatch):
 @pytest.mark.parametrize("case", ["asked", "staff needed", "no model", "endless", "core down while proposing", "core down"])
 async def test_the_customer_gets_a_person_when_the_ai_is_unsure(world, quiet_handoff, case):
     if case == "asked":
-        world.llm = [tool("handoff_to_human", {"reason": "custom size"})]
+        world.llm = [tool("escalate_to_human_staff", {"reason": "custom size"})]
     elif case == "staff needed":
         world.llm, world.propose = [tool("propose_order", ORDER)], {"status": "needs_staff", "reason": "no price list"}
     elif case == "endless":
@@ -168,9 +171,53 @@ async def test_the_customer_gets_a_person_when_the_ai_is_unsure(world, quiet_han
     final = await compiled_agent_graph.ainvoke(state())
 
     assert final["decision"] == "handoff"
-    assert "human support team" in final["final_response"]
+    assert "hamari team" in final["final_response"]
     if case == "asked":
         assert world.core_calls[-1] == ("handoff", {"reason": "custom size"})
+
+
+async def test_products_are_looked_up_and_the_lead_stage_noted_without_ending_the_turn(world):
+    world.llm = [
+        tool("lookup_product_inventory", {"query": "kurta"}),
+        tool("update_crm_lead_stage", {"stage": "Qualified Opportunity", "reason": "wants two"}),
+        text("Blue Kurta Rs 2500 ka hai."),
+    ]
+
+    final = await compiled_agent_graph.ainvoke(state("kurta kitne ka hai?"))
+
+    assert final["final_response"] == "Blue Kurta Rs 2500 ka hai."
+    assert "Blue Kurta: Rs 2500, available" in world.prompts[1][-1]["content"]
+    assert world.core_calls[-1] == ("lead-stage", {"stage": "Qualified Opportunity", "reason": "wants two"})
+    assert [t["name"] for t in final["telemetry"]["tools"]] == ["lookup_product_inventory", "update_crm_lead_stage"]
+
+
+async def test_the_ai_cannot_mark_a_deal_as_won(world):
+    world.llm = [tool("update_crm_lead_stage", {"stage": "Closed Won", "reason": "x"}), text("ok")]
+
+    await compiled_agent_graph.ainvoke(state())
+
+    assert paths(world) == ["turn"] and "Wrong arguments" in world.prompts[1][-1]["content"]
+
+
+async def test_after_two_corrections_that_do_not_help_a_person_takes_over(world, quiet_handoff):
+    world.llm = [tool("propose_order", {"items": "kurta"})] * 5
+
+    final = await compiled_agent_graph.ainvoke(state())
+
+    assert final["decision"] == "handoff" and len(world.prompts) == 3
+
+
+async def test_tool_use_is_logged_without_personal_details(world, db, thread):
+    from sqlalchemy import select
+    from src.db.models import ToolExecution
+    world.llm = [tool("propose_order", ORDER)]
+
+    await compiled_agent_graph.ainvoke({**state(), "thread_id": str(thread.id)})
+
+    async with db() as session:
+        [logged] = (await session.scalars(select(ToolExecution))).all()
+    assert (logged.tool, logged.status, logged.result) == ("propose_order", "ok", "proposed_order")
+    assert "city" in logged.arguments and not {"customer_name", "address", "phone"} & logged.arguments.keys()
 
 
 @pytest.mark.parametrize("arguments", ["{not json", '["a list"]'])

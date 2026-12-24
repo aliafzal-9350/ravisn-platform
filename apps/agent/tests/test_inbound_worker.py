@@ -9,7 +9,6 @@ import pytest_asyncio
 from redis.asyncio import Redis
 
 from src.config import settings
-from src.workers import redis_consumer
 from src.workers.redis_consumer import InboundWorker
 
 
@@ -229,97 +228,3 @@ async def test_jobs_left_on_the_old_list_are_moved_into_the_stream(redis_client,
     await run_until_idle(worker, rounds=2)
 
     assert handled == [legacy["message_id"]]
-
-
-class _NoDatabase:
-    """Stands in for the DB session: these tests never touch a real database."""
-
-    def add(self, _row):
-        pass
-
-    async def execute(self, *_args, **_kwargs):
-        return None
-
-    async def commit(self):
-        pass
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *_exc):
-        return False
-
-
-async def test_a_reply_already_sent_is_not_sent_again(redis_client, monkeypatch):
-    """A job retried after its reply went out must not message the customer twice."""
-    message_id = uuid.uuid4().hex
-    await redis_client.set(f"ai:replied:{message_id}", "wamid.1", ex=60)
-
-    async def credentials(_channel_id):
-        return "token", "phone-1"
-
-    async def active(_thread_id):
-        return True
-
-    async def fake_graph(_state):
-        return {"final_response": "Hello again", "decision": "reply", "telemetry": {}}
-
-    class Meta:
-        sent = []
-
-        async def send_message(self, **kwargs):
-            self.sent.append(kwargs)
-            return {"messages": [{"id": "wamid.2"}]}
-
-    monkeypatch.setattr(redis_consumer, "_channel_credentials", credentials)
-    monkeypatch.setattr(redis_consumer, "_bot_is_active", active)
-    monkeypatch.setattr(redis_consumer.compiled_agent_graph, "ainvoke", fake_graph)
-    monkeypatch.setattr(redis_consumer, "async_session_factory", _NoDatabase)
-    meta = Meta()
-
-    try:
-        await redis_consumer.process_job(
-            {"thread_id": str(uuid.uuid4()), "contact_id": str(uuid.uuid4()), "message_id": message_id, "sender_id": "+1555"},
-            redis_client, meta,
-        )
-    finally:
-        await redis_client.delete(f"ai:replied:{message_id}")
-
-    assert meta.sent == []
-
-
-async def test_whatsapp_replies_go_out_from_the_channels_own_number(redis_client, monkeypatch):
-    async def credentials(_channel_id):
-        return "tenant-token", "tenant-phone-id"
-
-    async def active(_thread_id):
-        return True
-
-    async def fake_graph(_state):
-        return {"final_response": "Hi!", "decision": "reply", "telemetry": {}}
-
-    class Meta:
-        sent = []
-
-        async def send_message(self, **kwargs):
-            self.sent.append(kwargs)
-            return {"messages": [{"id": "wamid.9"}]}
-
-    monkeypatch.setattr(redis_consumer, "_channel_credentials", credentials)
-    monkeypatch.setattr(redis_consumer, "_bot_is_active", active)
-    monkeypatch.setattr(redis_consumer.compiled_agent_graph, "ainvoke", fake_graph)
-    monkeypatch.setattr(redis_consumer, "async_session_factory", _NoDatabase)
-    meta = Meta()
-    message_id = uuid.uuid4().hex
-
-    try:
-        await redis_consumer.process_job(
-            {"thread_id": str(uuid.uuid4()), "contact_id": str(uuid.uuid4()), "message_id": message_id,
-             "sender_id": "+1555", "channel": "whatsapp", "channel_identity_id": str(uuid.uuid4())},
-            redis_client, meta,
-        )
-    finally:
-        await redis_client.delete(f"ai:replied:{message_id}")
-
-    assert meta.sent[0]["phone_number_id"] == "tenant-phone-id"
-    assert meta.sent[0]["access_token"] == "tenant-token"

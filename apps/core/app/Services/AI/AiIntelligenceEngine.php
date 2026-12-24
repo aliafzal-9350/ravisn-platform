@@ -3,8 +3,12 @@
 namespace App\Services\AI;
 
 use App\Models\SystemNotification;
+use App\Models\Tenant;
 use App\Models\Thread;
+use App\Models\User;
+use App\Notifications\CustomerNeedsPerson;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Redis;
 
 class AiIntelligenceEngine
@@ -112,23 +116,7 @@ class AiIntelligenceEngine
             'status' => 'human_takeover',
         ]);
 
-        $contact = $thread->contact;
-        $customerName = $contact?->name ?? $contact?->full_name ?? ($customerPhone ?: 'Customer');
-        $tenantId = $thread->tenantId();
-
-        // 2. Record staff System Notification if tenant is known
-        if ($tenantId) {
-            try {
-                SystemNotification::create([
-                    'tenant_id' => $tenantId,
-                    'title' => '⚠️ Human Escalation Triggered',
-                    'message' => "Thread with {$customerName} requires human intervention. {$reason}",
-                    'type' => 'warning',
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning('[AiIntelligenceEngine] SystemNotification creation skipped: '.$e->getMessage());
-            }
-        }
+        $customerName = $this->notifyStaff($thread, $reason, $customerPhone);
 
         // 3. Broadcast real-time websocket & Redis notification to CRM Inbox
         $broadcastPayload = json_encode([
@@ -151,5 +139,44 @@ class AiIntelligenceEngine
         } catch (\Throwable $e) {
             Log::warning('[AiIntelligenceEngine] Redis broadcast skipped: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Record the alert staff see in the app, and e-mail the admins when nobody
+     * is at work. Returns the customer's name.
+     */
+    public function notifyStaff(Thread $thread, string $reason, ?string $customerPhone = null): string
+    {
+        $contact = $thread->contact;
+        $customerName = $contact?->name ?? $contact?->full_name ?? ($customerPhone ?: 'Customer');
+        $tenant = Tenant::find($thread->tenantId());
+        if (! $tenant) {
+            return $customerName;
+        }
+
+        try {
+            SystemNotification::create([
+                'tenant_id' => (string) $tenant->id,
+                'title' => '⚠️ Human Escalation Triggered',
+                'message' => "Thread with {$customerName} requires human intervention. {$reason}",
+                'type' => 'warning',
+            ]);
+            if (! BusinessHours::isOpen($tenant)) {
+                $admins = $tenant->users()->whereIn('role', [User::ROLE_ADMIN, 'client'])->get();
+                Notification::send($admins, (new CustomerNeedsPerson((string) $thread->id, $customerName))->afterCommit());
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[AiIntelligenceEngine] Staff alert skipped: '.$e->getMessage());
+        }
+
+        return $customerName;
+    }
+
+    /** What the customer reads when a person takes over, in both languages. */
+    public static function handoffNotice(?Tenant $tenant): string
+    {
+        return $tenant === null || BusinessHours::isOpen($tenant)
+            ? "I have passed your conversation to our human support team. A team member will reply to you here.\n\nMain ne aap ki baat hamari team tak pohncha di hai. Team ka aik member yahin aap ko jawab dega."
+            : "I have passed your conversation to our human support team. We are closed right now; a team member will reply here when we open.\n\nMain ne aap ki baat hamari team tak pohncha di hai. Abhi hum band hain, khulne par team ka aik member yahin jawab dega.";
     }
 }

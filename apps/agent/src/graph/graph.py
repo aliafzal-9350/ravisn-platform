@@ -80,7 +80,14 @@ def after_acting(state: AgentState) -> str:
 
 
 workflow.add_conditional_edges("act", after_acting, ["human_handoff", "generate_response"])
-workflow.add_edge("generate_response", "score_lead")
+
+
+def after_generating(state: AgentState) -> str:
+    """No AI provider answered: a person has to."""
+    return "human_handoff" if state.get("decision") == "handoff" else "score_lead"
+
+
+workflow.add_conditional_edges("generate_response", after_generating, ["human_handoff", "score_lead"])
 workflow.add_edge("score_lead", END)
 workflow.add_edge("human_handoff", END)
 

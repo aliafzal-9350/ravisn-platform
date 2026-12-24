@@ -64,6 +64,7 @@ class AiActionController extends Controller
             'products' => ['present', 'array', 'max:100'],
             'products.*.name' => ['required', 'string', 'max:80', 'distinct:ignore_case'],
             'products.*.price' => ['required', 'numeric', 'gt:0', 'max:100000000'],
+            'products.*.available' => ['boolean'],
             'booking.days' => ['present', 'array'],
             'booking.days.*' => ['integer', 'between:1,7', 'distinct'],
             'booking.open' => ['required', 'date_format:H:i'],

@@ -41,6 +41,16 @@ class AiActionController extends Controller
         return response()->json(['status' => 'handed_over']);
     }
 
+    public function leadStage(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'stage' => ['required', Rule::in(ActionService::LEAD_STAGES)],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        return response()->json(['stage' => $this->actions->setLeadStage(...$this->conversation($request), ...$data)]);
+    }
+
     /**
      * The conversation, only if channel, contact and message all belong to the
      * tenant the agent is working for.

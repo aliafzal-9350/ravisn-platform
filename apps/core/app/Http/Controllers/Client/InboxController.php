@@ -51,7 +51,7 @@ class InboxController extends Controller
         $tenantId = $request->user()?->tenant_id;
 
         // Fetch threads eager-loading contact, channelIdentity, and latest message
-        $threadsQuery = Thread::forTenant($tenantId)->with([
+        $threadsQuery = Thread::forTenant($tenantId)->withConversation()->with([
             'contact',
             'channelIdentity',
             'messages' => function ($q) {
@@ -116,18 +116,10 @@ class InboxController extends Controller
                 : null;
             if ($initialThread) {
                 $session = ApiChatController::computeSessionWindow($initialThread);
-                $messages = Message::where('thread_id', $initialThread->id)
+                $messages = Message::with('campaign')->where('thread_id', $initialThread->id)
                     ->orderBy('created_at', 'asc')
                     ->get()
                     ->map(function (Message $m) {
-                        $rawPayload = $m->raw_payload;
-                        $whisperTranscript = is_array($rawPayload)
-                            ? ($rawPayload['transcript'] ?? $rawPayload['whisper_transcript'] ?? null)
-                            : null;
-                        if (! $whisperTranscript && in_array($m->message_type, ['audio', 'voice'])) {
-                            $whisperTranscript = $m->content;
-                        }
-
                         return [
                             'id' => (string) $m->id,
                             'thread_id' => (string) $m->thread_id,
@@ -136,7 +128,7 @@ class InboxController extends Controller
                             'content' => $m->content ?? '',
                             'media_url' => $m->mediaUrl(),
                             'media_mime_type' => $m->media_mime_type,
-                            'whisper_transcript' => $whisperTranscript,
+                            ...$m->insight(),
                             'status' => $m->status ?? 'sent',
                             'is_ai_generated' => (bool) $m->is_ai_generated,
                             'created_at' => $m->created_at?->toISOString() ?? now()->toISOString(),

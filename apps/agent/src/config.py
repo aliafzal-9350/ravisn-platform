@@ -69,6 +69,26 @@ class Settings(BaseSettings):
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
     OPENAI_EMBEDDING_DIMENSIONS: int = 1536
 
+    # Intent and frustration: the team's fine-tuned model, served by Ollama.
+    # Empty = not deployed; a hosted model and then keyword rules are used.
+    INTENT_MODEL_URL: str = ""
+    INTENT_MODEL: str = "ravisn-intent"
+    INTENT_MODEL_TIMEOUT: float = 3.0
+    # A frustration score from here up hands the conversation to a person.
+    FRUSTRATION_THRESHOLD: float = 0.85
+
+    # Re-ranks search results on our own CPU. Empty = off. For better Roman
+    # Urdu, BAAI/bge-reranker-v2-m3-int8 is multilingual (measure it first).
+    RERANKER_MODEL: str = "BAAI/bge-reranker-base"
+    MODEL_CACHE_DIR: Optional[str] = None
+    # Evidence scores: use from STRONG up, search again from WEAK up, else say we don't know.
+    EVIDENCE_STRONG: float = 0.70
+    EVIDENCE_WEAK: float = 0.45
+
+    # Stops two bots answering each other: more replies than this to one
+    # contact in a minute pauses the AI and calls a person.
+    MAX_REPLIES_PER_MINUTE: int = 5
+
     # Security & CORS
     # Shared secret Laravel sends as X-Internal-Token on every agent API call.
     # Required in production; the API refuses to serve without it.

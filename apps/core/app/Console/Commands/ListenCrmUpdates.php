@@ -6,6 +6,7 @@ use App\Events\MessageCreatedEvent;
 use App\Events\MessageStatusUpdatedEvent;
 use App\Events\ThreadUpdatedEvent;
 use App\Models\Thread;
+use App\Services\AI\AiIntelligenceEngine;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
@@ -74,6 +75,10 @@ class ListenCrmUpdates extends Command
                         Log::info("[ListenCrmUpdates] Broadcasted MessageStatusUpdatedEvent to Reverb for Msg: {$msgId} Status: {$status}");
                     }
                 } elseif ($event === 'HumanTakeoverRequested' && $threadId) {
+                    // The agent paused this conversation itself, so staff have not been told yet.
+                    if (($payload['source'] ?? null) === 'agent' && $thread = Thread::find($threadId)) {
+                        app(AiIntelligenceEngine::class)->notifyStaff($thread, (string) ($payload['reason'] ?? ''));
+                    }
                     // Both AiIntelligenceEngine (PHP pre-filter) and the Python agent's
                     // human_handoff_node publish this to Redis pub/sub (the Python
                     // process cannot dispatch a Laravel event directly). Translate it

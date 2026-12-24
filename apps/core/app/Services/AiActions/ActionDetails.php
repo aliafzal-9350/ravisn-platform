@@ -133,6 +133,9 @@ final class ActionDetails
             if ($product === null) {
                 throw new InvalidDetails("\"{$wanted}\" is not on the price list. Available: ".implode(', ', array_column($this->settings->products, 'name')).'. Ask which one they mean, or hand over if none fits.');
             }
+            if (! ($product['available'] ?? true)) {
+                throw new InvalidDetails("{$product['name']} is not available right now. Tell the customer and ask if they want something else.");
+            }
             $quantity = filter_var($line['quantity'] ?? null, FILTER_VALIDATE_INT);
             $quantity = $quantity === false ? 0 : $quantity + ($items[$product['name']]['quantity'] ?? 0);
             if ($quantity < 1 || $quantity > 100 || (int) $line['quantity'] < 1) {

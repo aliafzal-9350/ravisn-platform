@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'sent_at',
     'delivered_at',
     'read_at',
+    'replied_at',
     'failed_at',
 ])]
 class CampaignRecipient extends Model
@@ -48,6 +49,7 @@ class CampaignRecipient extends Model
             'sent_at' => 'datetime',
             'delivered_at' => 'datetime',
             'read_at' => 'datetime',
+            'replied_at' => 'datetime',
         ];
     }
 

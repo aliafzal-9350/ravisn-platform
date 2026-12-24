@@ -72,4 +72,5 @@ Route::middleware('internal')
         Route::post('turn', [AiActionController::class, 'turn']);
         Route::post('propose', [AiActionController::class, 'propose']);
         Route::post('handoff', [AiActionController::class, 'handoff']);
+        Route::post('lead-stage', [AiActionController::class, 'leadStage']);
     });

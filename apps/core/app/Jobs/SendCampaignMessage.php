@@ -7,6 +7,7 @@ use App\Models\CampaignRecipient;
 use App\Models\Contact;
 use App\Models\SystemNotification;
 use App\Models\WhatsappAccount;
+use App\Services\Inbox\CampaignChat;
 use App\Services\WhatsApp\WhatsAppCloudApi;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -103,6 +104,7 @@ class SendCampaignMessage implements ShouldQueue
                     ]);
 
                     $this->campaign->increment('sent_count');
+                    $this->saveInChat($contact, $this->campaign->direct_message_body ?? '', $wamid);
                 } else {
                     $status = $response->status();
                     $errBody = $response->json('error.message', 'Unknown Meta Error');
@@ -276,6 +278,7 @@ class SendCampaignMessage implements ShouldQueue
                 ]);
 
                 $this->campaign->increment('sent_count');
+                $this->saveInChat($contact, CampaignChat::templateText($template, $rawVars), $wamid);
             } else {
                 $status = $response->status();
                 $errBody = $response->json('error.message', 'Unknown Meta Error');
@@ -303,6 +306,16 @@ class SendCampaignMessage implements ShouldQueue
         }
 
         $this->checkCampaignCompleted();
+    }
+
+    /** The message is already delivered, so a problem here must not send it again. */
+    protected function saveInChat(?Contact $contact, string $text, ?string $wamid): void
+    {
+        try {
+            app(CampaignChat::class)->save($this->campaign, $this->recipient, $contact, $text, $wamid);
+        } catch (\Throwable $e) {
+            Log::error('[SendCampaignMessage] Sent, but not saved in the chat: '.$e->getMessage());
+        }
     }
 
     /**

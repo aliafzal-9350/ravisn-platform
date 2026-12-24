@@ -40,7 +40,7 @@ def providers(monkeypatch):
 async def test_returns_only_the_first_tool_call(providers, monkeypatch):
     _asked, answers = providers
     monkeypatch.setattr(settings, "GROQ_API_KEY", "k")
-    answers["groq"] = [completion(calls=[("propose_order", "{}"), ("propose_booking", "{}")])]
+    answers["groq"] = [completion(calls=[("propose_order", "{}"), ("book_consultation_slot", "{}")])]
 
     result = await LLMFactory.chat_with_tools([], [])
 
@@ -70,3 +70,26 @@ async def test_a_single_provider_gets_a_second_try_and_then_nothing(providers, m
 
 async def test_no_provider_configured_means_no_answer(providers):
     assert await LLMFactory.chat_with_tools([], []) is None
+
+
+async def test_contact_details_never_reach_a_provider_but_the_answer_has_them(providers, monkeypatch):
+    _asked, answers = providers
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "k")
+    sent = []
+
+    class Spy(list):
+        def pop(self, _index):
+            return completion("We will call [PHONE_1].")
+
+    answers["groq"] = Spy()
+    import openai
+    original = openai.AsyncOpenAI.create
+
+    async def create(self, **kwargs):
+        sent.append(str(kwargs["messages"]))
+        return await original(self, **kwargs)
+
+    monkeypatch.setattr(openai.AsyncOpenAI, "create", create)
+    result = await LLMFactory.generate_response("Be helpful.", "Call me on 0300 1234567")
+
+    assert "1234567" not in sent[0] and result["content"] == "We will call 0300 1234567."

@@ -50,6 +50,14 @@ class Thread extends Model
         return $query->whereHas('channelIdentity', fn (Builder $channel) => $channel->where('tenant_id', (string) $tenantId));
     }
 
+    /** Leaves out people who only received a campaign and never answered it. */
+    public function scopeWithConversation(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $thread) => $thread
+            ->whereDoesntHave('messages')
+            ->orWhereHas('messages', fn (Builder $message) => $message->whereNull('campaign_id')));
+    }
+
     /**
      * The owning tenant: the channel's tenant, falling back to the contact's.
      */

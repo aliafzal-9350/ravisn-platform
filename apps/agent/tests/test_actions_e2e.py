@@ -92,7 +92,7 @@ async def test_a_conversation_creates_a_booking_an_order_and_a_follow_up(monkeyp
 
     # Booking
     assert "3:00 PM" in await customer("kal 3 baje haircut ki booking, naam Sana", [
-        ("propose_booking", {"language": "roman_urdu", "service": "Haircut", "customer_name": "Sana", "starts_at": f"{tomorrow}T15:00"})])
+        ("book_consultation_slot", {"language": "roman_urdu", "service": "Haircut", "customer_name": "Sana", "starts_at": f"{tomorrow}T15:00"})])
     assert await count("bookings") == 0
     assert "confirm ho gayi" in await customer("haan ji")
     assert await count("bookings") == 1
@@ -118,7 +118,7 @@ async def test_a_conversation_creates_a_booking_an_order_and_a_follow_up(monkeyp
     assert events == ["proposed", "confirmed", "proposed", "replaced", "proposed", "confirmed", "proposed", "confirmed"]
 
     # A complaint goes to staff, and the bot stops.
-    await customer("purana order kharab aya hai", [("handoff_to_human", {"reason": "Problem with an earlier order"})])
+    await customer("purana order kharab aya hai", [("escalate_to_human_staff", {"reason": "Problem with an earlier order"})])
     assert (await sql("SELECT bot_active FROM threads WHERE id = CAST(:i AS uuid)", i=thread))[0]["bot_active"] is False
 
     await redis.aclose()

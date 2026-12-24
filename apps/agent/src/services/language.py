@@ -1,0 +1,61 @@
+"""Fixed messages in the customer's own language.
+
+Used only where no model writes the reply: handing over to staff, declining,
+and saying that we do not know.
+"""
+import re
+from typing import Optional
+
+_ROMAN_URDU = re.compile(
+    r"\b(hai|hain|hy|ho|hoga|hogi|kya|kia|kiya|kab|kahan|kaise|kaisay|kitna|kitne|kitni|kitnay|mujhe|mujhay|mera|meri|mere|aap|ap|"
+    r"apka|apki|apke|nahi|nahin|nai|chahiye|chahye|chaiye|karna|karni|karo|kar|raha|rahi|rahe|wala|wali|salam|assalam|shukriya|"
+    r"bhai|se|ka|ki|ke|ko|mein|main|tha|thi|abhi|jaldi|paisay|paise|bhej|batao|bata|dein|den)\b",
+    re.IGNORECASE,
+)
+_ENGLISH = re.compile(
+    r"\b(the|is|are|was|do|does|did|what|when|where|how|can|could|would|i|my|you|your|please|want|need|have|for|and|of|to)\b",
+    re.IGNORECASE,
+)
+_URDU_SCRIPT = re.compile(r"[\u0600-\u06FF]")
+
+MESSAGES = {
+    "handoff": {
+        "english": "I have passed your conversation to our human support team. A team member will reply to you here.",
+        "roman_urdu": "Main ne aap ki baat hamari team tak pohncha di hai. Team ka aik member yahin aap ko jawab dega.",
+        "urdu": "میں نے آپ کی بات ہماری ٹیم تک پہنچا دی ہے۔ ٹیم کا ایک رکن یہیں آپ کو جواب دے گا۔",
+    },
+    "handoff_closed": {
+        "english": "I have passed your conversation to our human support team. We are closed right now; a team member will reply here when we open.",
+        "roman_urdu": "Main ne aap ki baat hamari team tak pohncha di hai. Abhi hum band hain, khulne par team ka aik member yahin jawab dega.",
+        "urdu": "میں نے آپ کی بات ہماری ٹیم تک پہنچا دی ہے۔ ابھی ہم بند ہیں، کھلنے پر ٹیم کا ایک رکن یہیں جواب دے گا۔",
+    },
+    "no_evidence": {
+        "english": "I don't have verified information on that. Would you like me to connect you with a team member?",
+        "roman_urdu": "Is baare mein mere paas tasdeeq shuda maloomat nahi hain. Kya main aap ki baat team ke kisi member se karwa doon?",
+        "urdu": "اس بارے میں میرے پاس تصدیق شدہ معلومات نہیں ہیں۔ کیا میں آپ کی بات ٹیم کے کسی رکن سے کروا دوں؟",
+    },
+    "declined": {
+        "english": "I can't discuss that here, but I am happy to help with our products and services.",
+        "roman_urdu": "Main is baare mein yahan baat nahi kar sakta, lekin hamari products aur services mein zaroor madad karunga.",
+        "urdu": "میں اس بارے میں یہاں بات نہیں کر سکتا، لیکن ہماری مصنوعات اور خدمات میں ضرور مدد کروں گا۔",
+    },
+}
+
+
+# There are no words to tell the language from, so it is said in both.
+VOICE_NOTE_HANDOFF = (
+    "Sorry, I could not process your voice note. I have passed it to our human support team, who will reply to you here.\n\n"
+    "Maazrat, aap ka voice note samajh nahi aaya. Hamari team ka aik member yahin aap ko jawab dega."
+)
+
+
+def detect(text: Optional[str]) -> str:
+    """'urdu', 'roman_urdu' or 'english'; ties go to English."""
+    text = text or ""
+    if _URDU_SCRIPT.search(text):
+        return "urdu"
+    return "roman_urdu" if len(_ROMAN_URDU.findall(text)) > len(_ENGLISH.findall(text)) else "english"
+
+
+def message(key: str, customer_text: Optional[str]) -> str:
+    return MESSAGES[key][detect(customer_text)]

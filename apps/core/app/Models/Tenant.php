@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AI\BusinessHours;
 use App\Services\AiActions\ActionSettings;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -149,6 +150,8 @@ class Tenant extends Model
             'prohibited_topics' => $settings['prohibited_topics'] ?? null,
             'temperature' => $settings['temperature'] ?? null,
             'company_name' => $this->name,
+            'frustration_threshold' => $settings['frustration_threshold'] ?? null,
+            'open_now' => BusinessHours::isOpen($this),
         ], fn ($value) => $value !== null && $value !== '');
     }
 }

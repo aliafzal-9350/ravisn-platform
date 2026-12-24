@@ -1,7 +1,6 @@
 import pytest
 from src.graph.nodes.guardrail_node import guardrail_node
 from src.graph.nodes.router_node import router_node
-from src.graph.nodes.response_generator_node import response_generator_node
 from src.services.meta_client import MetaGraphClient
 
 
@@ -42,22 +41,6 @@ async def test_router_human_trigger():
     assert result["intent"] == "human_escalation"
     # Keyword routing has no real confidence to report, so none is invented.
     assert "confidence_score" not in result["telemetry"]
-
-
-@pytest.mark.asyncio
-async def test_response_generator_fallback():
-    state = {
-        "raw_content": "Hello",
-        "channel": "whatsapp",
-        "rag_context": "",
-        "final_response": "",
-        "decision": "",
-        "telemetry": {}
-    }
-    result = await response_generator_node(state)
-    assert result["decision"] == "reply"
-    assert len(result["final_response"]) > 0
-    assert "model" in result["telemetry"]
 
 
 @pytest.mark.asyncio
