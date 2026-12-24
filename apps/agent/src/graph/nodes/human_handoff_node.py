@@ -16,10 +16,19 @@ async def human_handoff_node(state: AgentState) -> AgentState:
     logger.info(f"[HumanHandoffNode] Initiating Human Handoff for Thread: {thread_id}")
 
     state["decision"] = "handoff"
-    state["final_response"] = (
-        "I have alerted a member of our human support team. "
-        "An agent will take over and assist you shortly."
-    )
+    untranscribed_voice_note = state["telemetry"].get("transcribed") is False
+    if untranscribed_voice_note:
+        reason = "Voice note could not be transcribed. Please listen to it and reply."
+        state["final_response"] = (
+            "Sorry, I could not process your voice note. "
+            "I have passed it to a member of our support team, who will reply to you here."
+        )
+    else:
+        reason = state.get("raw_content") or "Customer requested human support"
+        state["final_response"] = (
+            "I have alerted a member of our human support team. "
+            "An agent will take over and assist you shortly."
+        )
     state["telemetry"]["human_handoff"] = True
 
     # 1. Update Database Thread Status to human_takeover & bot_active=False.
@@ -62,7 +71,7 @@ async def human_handoff_node(state: AgentState) -> AgentState:
                 "thread_id": thread_id,
                 "contact_id": state.get("contact_id"),
                 "channel": state.get("channel"),
-                "reason": state.get("raw_content", "Customer requested human support"),
+                "reason": reason,
             })
         )
         await redis_client.aclose()

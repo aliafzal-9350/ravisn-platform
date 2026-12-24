@@ -519,7 +519,9 @@ class PushInboundToAiJob implements ShouldQueue
                             'contact_id' => (string) $contact->id,
                             'message_id' => (string) $message->id,
                             'sender_id' => $senderId,
-                            'message_type' => 'text',
+                            // The agent cannot fetch these voice notes, so it must
+                            // know it is one and hand it to a person.
+                            'message_type' => $storedType === 'audio' ? 'audio' : 'text',
                             'content' => $content,
                             'media_id' => null,
                             'tenant_id' => $tenantId,

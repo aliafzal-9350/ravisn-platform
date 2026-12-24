@@ -68,10 +68,8 @@ async def copilot_suggest(request: CopilotRequest) -> Dict[str, Any]:
 
     if not settings.OPENAI_API_KEY:
         return {
-            "suggested_replies": [
-                "Hello! How can I assist you today?",
-                "Thank you for contacting us. Let me check that for you."
-            ]
+            "suggested_replies": [],
+            "error": "No AI provider is configured."
         }
 
     try:
@@ -99,8 +97,6 @@ async def copilot_suggest(request: CopilotRequest) -> Dict[str, Any]:
         return {"suggested_replies": data.get("suggestions", [])}
     except Exception as e:
         return {
-            "suggested_replies": [
-                "Thank you for reaching out! How can I assist you today?"
-            ],
+            "suggested_replies": [],
             "error": str(e)
         }

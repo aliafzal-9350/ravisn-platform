@@ -24,7 +24,21 @@ workflow.add_node("human_handoff", human_handoff_node)
 workflow.set_entry_point("transcribe_audio")
 
 # 3. Define Flow Edges
-workflow.add_edge("transcribe_audio", "route_intent")
+def transcription_condition(state: AgentState) -> str:
+    """A voice note that could not be transcribed goes straight to a person."""
+    if state["telemetry"].get("transcribed") is False:
+        return "human_handoff"
+    return "route_intent"
+
+
+workflow.add_conditional_edges(
+    "transcribe_audio",
+    transcription_condition,
+    {
+        "human_handoff": "human_handoff",
+        "route_intent": "route_intent",
+    }
+)
 
 
 def intent_router_condition(state: AgentState) -> str:

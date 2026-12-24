@@ -30,7 +30,7 @@ class WhatsappAccountController extends Controller
                 'display_name' => $account->display_name,
                 'status' => $account->status,
                 'quality_rating' => $account->quality_rating,
-                'messaging_limit_tier' => $account->messaging_limit_tier ?? 'TIER_250',
+                'messaging_limit_tier' => $account->messaging_limit_tier,
                 'phone_number_id' => $account->phone_number_id,
                 'waba_id' => $account->waba_id,
                 'app_id' => $account->app_id,
@@ -74,8 +74,9 @@ class WhatsappAccountController extends Controller
         $phoneNumber = null;
         $displayName = null;
         $wabaId = null;
-        $qualityRating = 'GREEN';
-        $messagingLimitTier = 'TIER_250';
+        // Only what Meta reports; unknown stays empty.
+        $qualityRating = null;
+        $messagingLimitTier = null;
 
         try {
             $data = $whatsAppApi->getPhoneNumberDetails($validated['phone_number_id']);
@@ -86,8 +87,8 @@ class WhatsappAccountController extends Controller
                     $phoneNumber = '+'.preg_replace('/[^0-9]/', '', $phoneNumber);
                 }
                 $displayName = $data['verified_name'] ?? null;
-                $qualityRating = $data['quality_rating'] ?? 'GREEN';
-                $messagingLimitTier = $data['messaging_limit_tier'] ?? 'TIER_250';
+                $qualityRating = $data['quality_rating'] ?? null;
+                $messagingLimitTier = $data['messaging_limit_tier'] ?? null;
             }
 
             // Find WABA ID automatically
@@ -235,8 +236,8 @@ class WhatsappAccountController extends Controller
                         'phone_number' => $formattedPhone,
                         'display_name' => $num['verified_name'] ?? ($num['friendly_name'] ?? null),
                         'status' => $localStatus,
-                        'quality_rating' => $num['quality_rating'] ?? 'GREEN',
-                        'messaging_limit_tier' => $num['messaging_limit_tier'] ?? 'TIER_250',
+                        'quality_rating' => $num['quality_rating'] ?? null,
+                        'messaging_limit_tier' => $num['messaging_limit_tier'] ?? null,
                         'verified_at' => $localStatus === 'active' ? now() : null,
                     ]
                 );
@@ -362,8 +363,8 @@ class WhatsappAccountController extends Controller
                             'phone_number' => $formattedPhone,
                             'display_name' => $num['verified_name'] ?? ($num['friendly_name'] ?? 'WhatsApp Number'),
                             'status' => $localStatus,
-                            'quality_rating' => $num['quality_rating'] ?? 'GREEN',
-                            'messaging_limit_tier' => $num['messaging_limit_tier'] ?? 'TIER_250',
+                            'quality_rating' => $num['quality_rating'] ?? null,
+                            'messaging_limit_tier' => $num['messaging_limit_tier'] ?? null,
                             'verified_at' => $localStatus === 'active' ? now() : null,
                             'access_token' => $accessToken,
                         ]
@@ -422,7 +423,7 @@ class WhatsappAccountController extends Controller
         $phoneNumber = $account->phone_number;
         $displayName = $account->display_name;
         $qualityRating = $account->quality_rating;
-        $messagingLimitTier = $account->messaging_limit_tier ?? 'TIER_250';
+        $messagingLimitTier = $account->messaging_limit_tier;
 
         try {
             $data = $whatsAppApi->getPhoneNumberDetails($validated['phone_number_id']);

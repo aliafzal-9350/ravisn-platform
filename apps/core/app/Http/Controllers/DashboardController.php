@@ -60,8 +60,8 @@ class DashboardController extends Controller
             ->where('created_at', '>=', $rolling24hStart)
             ->count();
 
-        $tierLimit = $whatsappChannel?->meta_tier_limit ?? 100000;
-        $consumptionPercent = $tierLimit > 0 ? round(($dailySent24h / $tierLimit) * 100, 2) : 0;
+        $tierLimit = $whatsappChannel?->meta_tier_limit;
+        $consumptionPercent = $tierLimit > 0 ? round(($dailySent24h / $tierLimit) * 100, 2) : null;
 
         // 3. Meta API Usage & Category Cost (USD), only when messages record their
         // Meta pricing category. Without it the split and spend are unknown, and
@@ -163,7 +163,7 @@ class DashboardController extends Controller
                     'id' => (string) $camp->id,
                     'name' => $camp->name,
                     'template_name' => $camp->messageTemplate?->name ?? $camp->name,
-                    'status' => $camp->status ?? 'Completed',
+                    'status' => $camp->status ?? 'unknown',
                     'sent_count' => (int) ($camp->sent_count ?? 0),
                     'delivered_count' => (int) ($camp->delivered_count ?? 0),
                     'target_count' => (int) ($camp->total_recipients ?? 0),

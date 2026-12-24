@@ -38,15 +38,16 @@ import {
 interface Lead {
     id: string;
     name: string;
-    phone: string;
+    phone: string | null;
     handle?: string | null;
-    channel_type: 'whatsapp' | 'instagram' | 'messenger';
-    industry: string;
-    budget: string;
-    meeting_scheduled_at: string;
-    lead_score: number;
-    lead_classification: 'Qualified' | 'Hot' | 'Warm' | 'Cold';
-    last_contacted_at: string;
+    // null means nothing is recorded; it is shown as such, never filled in.
+    channel_type: 'whatsapp' | 'instagram' | 'messenger' | null;
+    industry: string | null;
+    budget: string | null;
+    meeting_scheduled_at: string | null;
+    lead_score: number | null;
+    lead_classification: 'Qualified' | 'Hot' | 'Warm' | 'Cold' | null;
+    last_contacted_at: string | null;
     thread_id?: string | null;
 }
 
@@ -56,7 +57,7 @@ interface BookingsProps {
         total_leads: number;
         qualified_count: number;
         hot_count: number;
-        avg_lead_score: number;
+        avg_lead_score: number | null;
     };
 }
 
@@ -71,8 +72,8 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
     const filteredLeads = leads.filter((lead) => {
         const matchesSearch =
             lead.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            lead.phone.includes(searchQuery) ||
-            lead.industry.toLowerCase().includes(searchQuery.toLowerCase());
+            (lead.phone ?? '').includes(searchQuery) ||
+            (lead.industry ?? '').toLowerCase().includes(searchQuery.toLowerCase());
 
         if (!matchesSearch) return false;
         if (filterCategory !== 'all') return lead.lead_classification === filterCategory;
@@ -82,6 +83,7 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
     const handleOpenSummary = async (lead: Lead) => {
         setSelectedLead(lead);
         setDrawerOpen(true);
+        setDrawerData(null); // never show the previous lead's details under this name
         setLoadingSummary(true);
 
         try {
@@ -99,46 +101,58 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
         }
     };
 
-    const getScoreBadge = (classification: string, score: number) => {
+    const getScoreBadge = (classification: string | null, score: number | null) => {
+        if (classification === null) {
+            return (
+                <Badge variant="outline" className="border-dashed border-border text-muted-foreground text-[11px]">
+                    Not scored yet
+                </Badge>
+            );
+        }
+
+        const points = score === null ? '' : ` (${score})`;
+
         switch (classification) {
             case 'Qualified':
                 return (
                     <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1 text-[11px]">
                         <CheckCircle2 className="h-3 w-3" />
-                        <span>Qualified ({score})</span>
+                        <span>Qualified{points}</span>
                     </Badge>
                 );
             case 'Hot':
                 return (
                     <Badge className="bg-amber-600 hover:bg-amber-700 text-white font-bold gap-1 text-[11px]">
                         <Flame className="h-3 w-3" />
-                        <span>Hot ({score})</span>
+                        <span>Hot{points}</span>
                     </Badge>
                 );
             case 'Warm':
                 return (
                     <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 font-semibold gap-1 text-[11px]">
                         <TrendingUp className="h-3 w-3" />
-                        <span>Warm ({score})</span>
+                        <span>Warm{points}</span>
                     </Badge>
                 );
             default:
                 return (
                     <Badge variant="outline" className="border-border text-muted-foreground gap-1 text-[11px]">
-                        <span>Cold ({score})</span>
+                        <span>Cold{points}</span>
                     </Badge>
                 );
         }
     };
 
-    const getChannelIcon = (channel: string) => {
+    const getChannelIcon = (channel: string | null) => {
         switch (channel) {
             case 'instagram':
                 return <Instagram className="h-3.5 w-3.5 text-pink-500" />;
             case 'messenger':
                 return <MessageCircle className="h-3.5 w-3.5 text-blue-500" />;
-            default:
+            case 'whatsapp':
                 return <Smartphone className="h-3.5 w-3.5 text-emerald-500" />;
+            default:
+                return <User className="h-3.5 w-3.5 text-muted-foreground" />;
         }
     };
 
@@ -158,7 +172,7 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
                             Bookings & Lead Management
                         </h1>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Consultation booking schedules, verified contact details, and discussion summaries.
+                            Consultation booking schedules, recorded contact details, and conversation transcripts.
                         </p>
                     </div>
                 </div>
@@ -217,9 +231,9 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
                                 </div>
                             </div>
                             <div className="mt-2 text-2xl font-black text-foreground">
-                                {summaryStats?.avg_lead_score ?? 72} / 100
+                                {summaryStats?.avg_lead_score != null ? `${summaryStats.avg_lead_score} / 100` : '—'}
                             </div>
-                            <p className="mt-1 text-[11px] text-muted-foreground">Rule-based scoring algorithm</p>
+                            <p className="mt-1 text-[11px] text-muted-foreground">{summaryStats?.avg_lead_score != null ? 'Across scored leads only' : 'No leads scored yet'}</p>
                         </CardContent>
                     </Card>
                 </div>
@@ -286,27 +300,35 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
                                                     <div>
                                                         <div className="font-bold text-foreground">{lead.name}</div>
                                                         <div className="text-[10px] text-muted-foreground capitalize">
-                                                            {lead.channel_type}
+                                                            {lead.channel_type ?? 'No conversation yet'}
                                                         </div>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td className="p-3.5 font-mono text-muted-foreground">
-                                                {lead.phone}
+                                                {lead.phone ?? lead.handle ?? '—'}
                                             </td>
                                             <td className="p-3.5">
-                                                <Badge variant="outline" className="border-border text-[10px]">
-                                                    {lead.industry}
-                                                </Badge>
+                                                {lead.industry ? (
+                                                    <Badge variant="outline" className="border-border text-[10px]">
+                                                        {lead.industry}
+                                                    </Badge>
+                                                ) : (
+                                                    <span className="text-muted-foreground">Not recorded</span>
+                                                )}
                                             </td>
                                             <td className="p-3.5 font-medium text-foreground">
-                                                {lead.budget}
+                                                {lead.budget ?? <span className="text-muted-foreground">Not recorded</span>}
                                             </td>
                                             <td className="p-3.5">
-                                                <div className="flex items-center gap-1.5 text-foreground font-medium">
-                                                    <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                                                    <span>{lead.meeting_scheduled_at}</span>
-                                                </div>
+                                                {lead.meeting_scheduled_at ? (
+                                                    <div className="flex items-center gap-1.5 text-foreground font-medium">
+                                                        <Calendar className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                                        <span>{lead.meeting_scheduled_at}</span>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-muted-foreground">Not scheduled</span>
+                                                )}
                                             </td>
                                             <td className="p-3.5">
                                                 {getScoreBadge(lead.lead_classification, lead.lead_score)}
@@ -345,9 +367,9 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
                     <SheetHeader className="pb-4 border-b border-border text-left">
                         <div className="flex items-center justify-between">
                             <Badge className="bg-emerald-600 text-white text-xs font-semibold">
-                                AI Executive Summary
+                                Lead Summary
                             </Badge>
-                            {drawerData?.contact?.lead_score && (
+                            {drawerData?.contact?.lead_score != null && (
                                 <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 font-bold text-xs">
                                     Score: {drawerData.contact.lead_score}/100
                                 </Badge>
@@ -357,7 +379,7 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
                             {selectedLead?.name}
                         </SheetTitle>
                         <SheetDescription className="text-xs">
-                            Channel: {selectedLead?.channel_type.toUpperCase()} | Phone: {selectedLead?.phone}
+                            Channel: {selectedLead?.channel_type?.toUpperCase() ?? 'None'} | Phone: {selectedLead?.phone ?? 'Not recorded'}
                         </SheetDescription>
                     </SheetHeader>
 
@@ -374,14 +396,17 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
                                     <span>Executive Conversation Brief</span>
                                 </h4>
                                 <p className="text-foreground leading-relaxed text-xs">
-                                    {drawerData.executive_summary}
+                                    {drawerData.executive_summary ?? 'No summary has been written for this lead yet. The full transcript is below.'}
                                 </p>
                             </div>
 
                             {/* Key Discussion Points */}
                             <div className="rounded-xl border border-border/80 bg-card p-4">
-                                <h4 className="font-bold text-foreground mb-2.5">Key Discussion Points & Budget</h4>
+                                <h4 className="font-bold text-foreground mb-2.5">Recorded Details</h4>
                                 <ul className="flex flex-col gap-2 text-muted-foreground">
+                                    {!drawerData.key_discussion_points?.length && (
+                                        <li>No industry, budget or consultation recorded yet.</li>
+                                    )}
                                     {drawerData.key_discussion_points?.map((pt: string, idx: number) => (
                                         <li key={idx} className="flex items-start gap-2">
                                             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
@@ -424,7 +449,7 @@ export default function BookingsIndex({ leads = [], summaryStats }: BookingsProp
                                         ))
                                     ) : (
                                         <div className="py-6 text-center text-muted-foreground text-xs">
-                                            Initial conversation initiated. Awaiting customer follow-up.
+                                            No messages with this contact yet.
                                         </div>
                                     )}
                                 </div>

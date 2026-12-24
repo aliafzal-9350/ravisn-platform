@@ -12,10 +12,7 @@ async def lead_scoring_node(state: AgentState) -> AgentState:
         state["telemetry"]["lead_scoring"] = scoring_result
     except Exception as e:
         logger.error(f"[LeadScoringNode] Error computing lead score: {e}")
-        state["telemetry"]["lead_scoring"] = {
-            "lead_score": 30,
-            "lead_category": "cold",
-            "confidence": 0.5
-        }
+        # No score is better than a made-up one: the CRM shows "Not scored".
+        state["telemetry"]["lead_scoring"] = None
 
     return state

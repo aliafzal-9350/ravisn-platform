@@ -5,9 +5,9 @@ export interface ChannelOverview {
     username?: string;
     page_name?: string;
     quality_rating?: string | null;
-    tier_limit?: number;
+    tier_limit?: number | null;
     daily_sent?: number;
-    consumption_pct?: number;
+    consumption_pct?: number | null;
 }
 
 export interface DashboardProps {

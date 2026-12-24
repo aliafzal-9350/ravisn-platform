@@ -23,8 +23,8 @@ interface WhatsappAccount {
     phone_number: string;
     display_name: string | null;
     status: string;
-    quality_rating: string;
-    messaging_limit_tier: string;
+    quality_rating: string | null;
+    messaging_limit_tier: string | null;
     phone_number_id: string;
     waba_id: string;
     app_id: string | null;
@@ -213,7 +213,9 @@ export default function AccountsIndex({
         {
             header: 'Quality Rating',
             accessorKey: 'quality_rating',
-            cell: (row) => (
+            cell: (row) => !row.quality_rating ? (
+                <span className="text-xs text-muted-foreground">Not reported</span>
+            ) : (
                 <span
                     className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
                         row.quality_rating === 'GREEN'
@@ -231,7 +233,10 @@ export default function AccountsIndex({
             header: 'Messaging Limit',
             accessorKey: 'messaging_limit_tier',
             cell: (row) => {
-                const tier = row.messaging_limit_tier || 'TIER_250';
+                const tier = row.messaging_limit_tier;
+                if (!tier) {
+                    return <span className="text-xs text-muted-foreground">Not reported</span>;
+                }
                 const formatted = tier
                     .toUpperCase()
                     .replace('TIER_', '')

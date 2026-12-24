@@ -169,8 +169,9 @@ def test_4_voice_note_transcriber_node():
     loop = asyncio.get_event_loop() if asyncio.get_event_loop().is_running() else asyncio.new_event_loop()
     result_state = loop.run_until_complete(audio_transcriber_node(state))
 
-    assert result_state["raw_content"] is not None
-    print(f"[PASS] Audio transcriber handled voice note payload: '{result_state['raw_content']}'")
+    assert result_state["raw_content"] is None
+    assert result_state["telemetry"]["transcribed"] is False
+    print("[PASS] An unreadable voice note is marked for a person, with no invented text")
 
 
 if __name__ == "__main__":

@@ -360,7 +360,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                                     <Bot className="h-3 w-3" />
                                                     <span>{simResponse.provider_route}</span>
                                                 </span>
-                                                <span>{simResponse.telemetry?.total_ms ?? 180} ms</span>
+                                                <span>{simResponse.telemetry?.total_ms != null ? `${simResponse.telemetry.total_ms} ms` : '—'}</span>
                                             </div>
                                             <p>{simResponse.response}</p>
                                         </div>
@@ -374,9 +374,9 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                                 </Badge>
                                             </div>
                                             <div className="flex items-center justify-between">
-                                                <span className="text-muted-foreground">Lead Score Impact:</span>
+                                                <span className="text-muted-foreground">Lead Score:</span>
                                                 <span className="font-bold text-foreground">
-                                                    +{simResponse.lead_score_impact?.delta} (Score: {simResponse.lead_score_impact?.new_score})
+                                                    {simResponse.lead_score?.score != null ? `${simResponse.lead_score.score} / 100` : 'Not scored'}
                                                 </span>
                                             </div>
                                         </div>
