@@ -1,0 +1,13 @@
+# ollama create ravisn-intent -f training/Modelfile   (after the conversion shown in README.md)
+FROM ./output/ravisn-intent.gguf
+# Qwen's own chat format, exactly as the model saw it in training.
+TEMPLATE """<|im_start|>system
+{{ .System }}<|im_end|>
+<|im_start|>user
+{{ .Prompt }}<|im_end|>
+<|im_start|>assistant
+{{ .Response }}<|im_end|>
+"""
+PARAMETER stop "<|im_end|>"
+PARAMETER temperature 0
+PARAMETER num_ctx 1024

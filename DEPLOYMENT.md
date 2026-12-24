@@ -39,6 +39,8 @@ Never use the dev overlay on a server.
 
 ## 2. Required Configuration
 
+**Memory:** use a server with at least 8 GB. The re-ranker takes about 1 GB in each of `agent` and `agent-worker`; on a smaller server set `RERANKER_MODEL=` (empty), which gives weaker document search. The first start downloads it from Hugging Face into the `modelcache` volume.
+
 The root `.env` is shared by every container. Compose refuses to start until these are set
 (generate each with `openssl rand -hex 32`; use hex because they are embedded in `redis://` URLs):
 

@@ -1,0 +1,8 @@
+# Only for training and evaluation; the running service needs none of these.
+# train_lora: a GPU notebook usually has torch installed already.
+torch>=2.6
+transformers>=5.2,<6
+peft>=0.18,<1
+accelerate>=1.10,<2
+# evaluate_answers
+ragas>=0.4.3,<0.5

@@ -33,6 +33,8 @@ x-agent-env: &agent-env
   CORE_INTERNAL_URL: http://core
   # The agent is internal-only; browsers never call it directly.
   CORS_ORIGINS: ${CORS_ORIGINS:-}
+  # The re-ranker (about 1 GB) is downloaded once and kept in a volume.
+  MODEL_CACHE_DIR: /models
 
 x-core-service: &core-service
   build:
@@ -62,6 +64,8 @@ x-agent-service: &agent-service
   image: ravisn-platform-agent:latest
   env_file: .env
   environment: *agent-env
+  volumes:
+    - modelcache:/models
   restart: always
   depends_on:
     postgres:
@@ -159,7 +163,8 @@ services:
   agent:
     <<: *agent-service
     container_name: ravisn-agent
-    command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers 4
+    # One process: each would load its own copy of the re-ranker.
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers 1
     # Checks the API plus its database and Redis connections.
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/health/"]
@@ -167,7 +172,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
-    mem_limit: 800m
+    mem_limit: 2200m
 
   # ----------------------------------------------------------------------------
   # 5. FastAPI Inbound Queue Consumer (LangGraph Worker)
@@ -176,7 +181,21 @@ services:
     <<: *agent-service
     container_name: ravisn-agent-worker
     command: python -m src.workers.redis_consumer
-    mem_limit: 600m
+    mem_limit: 2200m
+
+  # ----------------------------------------------------------------------------
+  # 5a. The team's fine-tuned intent model (optional, see apps/agent/training)
+  #     docker compose --profile intent up -d
+  # ----------------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ravisn-ollama
+    profiles: ["intent"]
+    volumes:
+      - ollamadata:/root/.ollama
+      - ./apps/agent/training:/training:ro
+    restart: always
+    mem_limit: 1500m
 
   # ----------------------------------------------------------------------------
   # 6. PostgreSQL Database with pgvector Extension (internal network only)
@@ -231,4 +250,8 @@ volumes:
   redisdata:
     driver: local
   corestorage:
+    driver: local
+  modelcache:
+    driver: local
+  ollamadata:
     driver: local

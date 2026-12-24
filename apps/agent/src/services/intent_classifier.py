@@ -16,6 +16,7 @@ import httpx
 from src.config import settings
 from src.services import intent_prompt
 from src.services.llm_factory import LLMFactory
+from src.services.pii import Redactor
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,8 @@ async def _local(text: str) -> Classification | None:
         async with httpx.AsyncClient(timeout=settings.INTENT_MODEL_TIMEOUT) as client:
             response = await client.post(f"{settings.INTENT_MODEL_URL.rstrip('/')}/api/chat", json={
                 "model": settings.INTENT_MODEL,
-                "messages": intent_prompt.messages(text),
+                # Masked like the messages it was trained on.
+                "messages": intent_prompt.messages(Redactor().mask(text)),
                 "format": "json",
                 "stream": False,
                 "keep_alive": -1,
