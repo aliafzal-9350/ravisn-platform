@@ -18,6 +18,7 @@ test('admin-only pages are forbidden for agents', function (string $path) {
 })->with([
     'connect' => '/dashboard/connect',
     'bookings' => '/dashboard/bookings',
+    'insights' => '/dashboard/insights',
     'knowledge base' => '/dashboard/knowledge',
     'prompt tuning' => '/dashboard/prompt-tuning',
     'simulator' => '/dashboard/simulator',
@@ -36,6 +37,8 @@ test('admin-only actions are forbidden for agents', function (string $method, st
     $this->actingAs(workspaceUser('agent'))->{$method}($path)->assertForbidden();
 })->with([
     ['post', '/dashboard/prompt-tuning'],
+    ['post', '/dashboard/insights'],
+    ['patch', '/dashboard/insights/suggestions/1'],
     ['post', '/dashboard/developer/keys'],
     ['post', '/dashboard/connect/sync'],
     ['post', '/dashboard/campaigns'],

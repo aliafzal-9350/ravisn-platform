@@ -57,11 +57,25 @@ In `apps/agent/src/scoring/lead_scorer.py`:
 
 ## 4. Intent and frustration
 
-`services/intent_classifier.py` gives every message one of five intents (`faq_inquiry`, `product_sales`, `order_support`, `appointment_booking`, `human_escalation`) and a frustration score from 0 to 1. It asks, in order: a fixed pattern for "I want a person", the team's fine-tuned model (`INTENT_MODEL_URL`), a hosted model, keyword rules. From the workspace's threshold (0.85 unless changed under Prompt Tuning) the conversation goes to a person.
+`services/intent_classifier.py` gives every message one of five intents (`faq_inquiry`, `product_sales`, `order_support`, `appointment_booking`, `human_escalation`) and a frustration score from 0 to 1. It asks, in order: a fixed pattern for "I want a person", the fine-tuned Qwen model if one is served (`INTENT_MODEL_URL`), our own small model (`services/intent_model.py`), a hosted model, keyword rules. Our own model runs inside the agent on a CPU, so a message it is sure about (0.6 or more) needs no AI provider for this step. Text in Urdu script goes to the hosted model, because ours has only learned Latin letters. How it was trained and how well it does: [MODEL_CARD.md](apps/agent/training/MODEL_CARD.md). From the workspace's threshold (0.85 unless changed under Prompt Tuning) the conversation goes to a person.
 
 ---
 
-## 5. AI Actions: Bookings, Orders and Follow-ups
+## 5. Insights: looking back at chats
+
+The **Insights** page (admins only) shows a report on the last 30 days. `php artisan insights:run` makes it: the scheduler runs that command every minute for reports somebody asked for, and at 02:00 for clients who switched on a nightly report. It is not on the queue, because customers' messages wait there.
+
+| Part | How it works |
+| :--- | :--- |
+| Topics | The latest 100 chats are grouped by what the customers wanted, with how many of them were unhappy |
+| Open questions | Messages the AI had no evidence for are grouped. An answer is drafted only from what staff replied in those chats. It enters the knowledge base when a person adds it |
+| Quality of replies | Every AI and staff reply gets 1 to 5 for being correct, helpful and polite, at most 100 new ones in a run. An AI reply is compared with the passages, instructions and prices the AI was given; a staff reply only with the conversation |
+
+The agent does the asking (`api/v1/analysis.py`) and drops scores outside the scale and chats that were never sent. Contact details are masked as everywhere else. The scores come from an AI model and can be wrong: use them to find chats worth reading, not to grade people. `python -m training.evaluate_quality` measures the checker on 26 invented replies, 12 of them with a planted fault.
+
+---
+
+## 6. AI Actions: Bookings, Orders and Follow-ups
 
 The AI can act for a customer, but it can only *propose*. Off by default; a client switches it on under **AI Actions**, where it also sets its price list, hours and approval limit.
 

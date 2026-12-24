@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from src.config import settings
 from src.db.session import async_engine
-from src.api.v1 import health, agent, knowledge
+from src.api.v1 import health, agent, analysis, knowledge
 from src.api.deps import require_internal_token
 from src.observability import init_error_tracking
 from src.services import reranker
@@ -71,6 +71,7 @@ for prefix in ("/api/v1", "/api"):
     app.include_router(health.router, prefix=prefix)
     app.include_router(agent.router, prefix=prefix, dependencies=internal_only)
     app.include_router(knowledge.router, prefix=prefix, dependencies=internal_only)
+    app.include_router(analysis.router, prefix=prefix, dependencies=internal_only)
 
 
 @app.get("/")

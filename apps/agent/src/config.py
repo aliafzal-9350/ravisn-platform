@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     INTENT_MODEL_URL: str = ""
     INTENT_MODEL: str = "ravisn-intent"
     INTENT_MODEL_TIMEOUT: float = 3.0
+    # Our own small model (src/data/intent-model). It runs inside the agent, so no
+    # message leaves our servers when it is sure. Off = straight to the hosted model.
+    INTENT_OWN_MODEL: bool = True
     # A frustration score from here up hands the conversation to a person.
     FRUSTRATION_THRESHOLD: float = 0.85
 

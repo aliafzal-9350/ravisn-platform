@@ -9,5 +9,6 @@ alembic/versions/__pycache__/
 frontend/
 whatsapp-qr-service/
 training/data/
+training/public/
 training/output/
 training/results/

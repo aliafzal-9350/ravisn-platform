@@ -13,6 +13,10 @@ export const DATA_PROTECTION_FACTS = [
         text: 'To answer, the system sends the message, recent conversation and matching passages of your documents to the AI provider set up by the operator (Google, Groq, xAI or OpenAI). Phone numbers, email addresses and CNIC numbers in text are masked first. Voice recordings are sent as they are. Whether a provider may use this content to improve its products depends on the account: on the free tier of the Gemini API, Google does; on the paid tier it does not.',
     },
     {
+        title: 'Looking back at conversations',
+        text: 'A business can ask for a report on its recent chats. The same AI provider then reads them, with phone numbers, email addresses and CNIC numbers masked, to group topics, collect open questions and score the replies of the AI and of its staff. Only admins of that business see the result.',
+    },
+    {
         title: 'Protected connections',
         text: 'Meta and the AI providers are reached over HTTPS, and every message from Meta must carry a valid signature.',
     },

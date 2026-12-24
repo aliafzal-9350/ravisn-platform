@@ -7,6 +7,7 @@ import {
     FileText,
     FlaskConical,
     LayoutDashboard,
+    Lightbulb,
     Megaphone,
     MessageSquare,
     Settings,
@@ -85,6 +86,12 @@ const navItems: WorkspaceNavItem[] = [
         adminOnly: true,
         href: '/dashboard/ai-actions',
         icon: Bot,
+    },
+    {
+        title: 'Insights',
+        adminOnly: true,
+        href: '/dashboard/insights',
+        icon: Lightbulb,
     },
     {
         title: 'Knowledge Base',

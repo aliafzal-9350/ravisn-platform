@@ -6,3 +6,9 @@ peft>=0.18,<1
 accelerate>=1.10,<2
 # evaluate_answers
 ragas>=0.4.3,<0.5
+# public_data, train_encoder
+pandas>=2.2
+pyarrow>=17
+scikit-learn>=1.5
+safetensors>=0.5
+onnx>=1.16
