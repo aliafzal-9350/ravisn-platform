@@ -8,7 +8,7 @@ What exists, how it was checked, and what is open. This replaces a report that s
 | :--- | :--- |
 | SF1 Receiving messages | Signature check, each message stored once, WhatsApp, Messenger and Instagram |
 | SF2 Voice notes | Transcribed by Groq, Gemini or OpenAI; a silent note is asked for again, a note that fails goes to a person |
-| SF3 Intent and frustration | Our own trained model answers first, then a hosted model and keyword rules. Results on public data: [MODEL_CARD.md](apps/agent/training/MODEL_CARD.md) |
+| SF3 Intent and frustration | Our own trained model answers first, then a hosted model and keyword rules. Macro F1 0.90 on 95 everyday messages, 0.99 on public test data: [MODEL_CARD.md](apps/agent/training/MODEL_CARD.md) |
 | SF4 Document search | BM25 + vectors, rank fusion, re-ranking, rewriting, "I don't know" |
 | SF5 Tools | Bookings, orders, follow-ups, stock, lead stage, handover; the customer confirms before anything is saved |
 | SF6 Inbox and takeover | The reply is sent under a lock, so the AI never answers after a person took over |
@@ -24,7 +24,6 @@ What exists, how it was checked, and what is open. This replaces a report that s
 | :--- | :--- |
 | Fine-tuned Qwen2.5-0.5B intent model | Optional now that our small model is in use: a GPU; the code is in `apps/agent/training` |
 | AI quality results (macro-F1, Precision@3, faithfulness) | The team's labelled messages and an AI provider key |
-| First run with a real Gemini key | The key. So far only a stand-in server was used |
 | Live test with real customers | A Meta test number, then a pilot business and its customers' consent |
 | Load test against the SRS speed targets | The reference server; the script is `apps/agent/loadtest/webhooks.py` |
 

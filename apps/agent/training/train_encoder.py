@@ -164,6 +164,7 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--learning-rate", type=float, default=5e-5)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--tone-share", type=float, default=1.0, help="share of the messages without an intent to use")
     parser.add_argument("--steps", type=int, default=0, help="stop early, to try the program out")
     args = parser.parse_args()
     random.seed(args.seed), np.random.seed(args.seed), torch.manual_seed(args.seed)
@@ -171,7 +172,13 @@ def main() -> None:
 
     # The test set is not read here.
     splits = {split: read_jsonl(args.folder / f"{split}.jsonl") for split in ("train", "validation")}
-    model, tokenizer = pretrained(args.base, [normalise(row["text"]) for row in splits["train"]])
+    vocabulary = [normalise(row["text"]) for row in splits["train"]]
+    for split, rows in splits.items():
+        if (extra := args.folder / f"everyday-{split}.jsonl").exists():
+            rows += read_jsonl(extra)
+    # Messages that only have a tone are by far the most; a part of them is enough to keep what was learned.
+    splits["train"] = [row for row in splits["train"] if row.get("intent") or random.random() < args.tone_share]
+    model, tokenizer = pretrained(args.base, vocabulary)
     if args.start:
         model.load_state_dict(torch.load(args.start))
     tokenizer.enable_truncation(MAX_TOKENS)
@@ -216,7 +223,7 @@ def main() -> None:
     model.load_state_dict(torch.load(args.output / "best.pt"))
     export(model, tokenizer, args.output)
     (args.output / "training.json").write_text(json.dumps({
-        "base": BASE, "start": args.start and str(args.start), "seed": args.seed, "epochs": args.epochs, "batch_size": args.batch_size, "learning_rate": args.learning_rate,
+        "base": BASE, "start": args.start and str(args.start), "seed": args.seed, "epochs": args.epochs, "batch_size": args.batch_size, "learning_rate": args.learning_rate, "tone_share": args.tone_share,
         "messages": {split: len(rows) for split, rows in splits.items()}, "validation": history, "minutes": round((time.time() - start) / 60, 1)}, indent=2) + "\n")
     print(f"Saved in {args.output}: {(args.output / 'model.onnx').stat().st_size / 1e6:.0f} MB")
 

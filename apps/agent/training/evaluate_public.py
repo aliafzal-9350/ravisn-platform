@@ -13,7 +13,7 @@ import json
 import random
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 from src.config import settings
 from src.services import intent_classifier, intent_model
@@ -22,6 +22,8 @@ from src.services.llm_factory import LLMFactory
 from training.dataset import read_jsonl, save_result
 from training.evaluate_intents import FAILED, _hosted, _keywords
 from training.metrics import macro_f1, percentile
+
+EVERYDAY = Path(__file__).with_name("everyday_cases.json")
 
 Row = Dict[str, Any]
 
@@ -37,6 +39,20 @@ def yes_no(truth: List[bool], predicted: List[bool]) -> Dict[str, Any]:
     hits, found, wanted = sum(t and p for t, p in zip(truth, predicted)), sum(predicted), sum(truth)
     return {"messages": len(truth), "yes": wanted, "accuracy": round(sum(t == p for t, p in zip(truth, predicted)) / len(truth), 3),
             "precision": round(hits / found, 3) if found else None, "recall": round(hits / wanted, 3) if wanted else None}
+
+
+async def hosted_answers(provider, texts: List[str], store: Path, pause: float) -> Tuple[Dict[str, str], List[float]]:
+    """Kept in a file, so that a new version of our model can be compared without asking again."""
+    kept = json.loads(store.read_text(encoding="utf-8")) if store.exists() else {}
+    ask = _hosted(provider)
+    for text in texts:
+        if text not in kept:
+            start = time.perf_counter()
+            if answer := await ask(text):
+                kept[text] = [answer.intent, (time.perf_counter() - start) * 1000]
+                store.write_text(json.dumps(kept, ensure_ascii=False, indent=0), encoding="utf-8")
+            await asyncio.sleep(pause)
+    return {text: kept[text][0] for text in texts if text in kept}, [kept[text][1] for text in texts if text in kept]
 
 
 async def main() -> None:
@@ -84,28 +100,31 @@ async def main() -> None:
     result["ordinary_customer_messages_sent_to_a_person_for_abuse"] = {
         "messages": len(calm), "sent": sum(found[n].frustration >= settings.FRUSTRATION_THRESHOLD for n in calm)}
 
+    # Written by us without looking at the training data: what customers of ordinary shops ask.
+    cases = json.loads(EVERYDAY.read_text(encoding="utf-8"))
+    everyday = [{"text": text, "intent": intent} for intent, texts in cases.items() for text in texts]
+    everyday_own = [intent_model.predict(row["text"]) for row in everyday]
+    sure = [n for n, answer in enumerate(everyday_own) if answer.confidence >= intent_model.MIN_CONFIDENCE]
+    result["everyday"] = {
+        "own small model": f1(everyday, [answer.intent for answer in everyday_own]),
+        "keyword rules": f1(everyday, [(await _keywords(row["text"])).intent for row in everyday]),
+        "when_sure": {"share": round(len(sure) / len(everyday), 3), "right": round(sum(everyday_own[n].intent == everyday[n]["intent"] for n in sure) / len(sure), 3)},
+    }
+
     if args.hosted:
         part = random.Random(1).sample(range(len(asked)), args.hosted)
         for provider in LLMFactory._providers():
-            # Kept, so that a new version of our model can be compared without asking again.
+            name = f"{provider[0]}:{provider[2]}"
             store = args.folder / f"answers-{provider[2]}.json"
-            kept = json.loads(store.read_text(encoding="utf-8")) if store.exists() else {}
-            ask = _hosted(provider)
-            for text in (asked[n]["text"] for n in part):
-                if text not in kept:
-                    start = time.perf_counter()
-                    if answer := await ask(text):
-                        kept[text] = [answer.intent, (time.perf_counter() - start) * 1000]
-                        store.write_text(json.dumps(kept, ensure_ascii=False, indent=0), encoding="utf-8")
-                    await asyncio.sleep(args.pause)
-            answers = [kept.get(asked[n]["text"], [FAILED])[0] for n in part]
-            needed = [kept[asked[n]["text"]][1] for n in part if asked[n]["text"] in kept]
+            answers, needed = await hosted_answers(provider, [asked[n]["text"] for n in part] + [row["text"] for row in everyday], store, args.pause)
             # A request that failed says nothing about the model, so both are compared on the answered ones.
-            answered = [i for i, answer in enumerate(answers) if answer != FAILED]
-            result.setdefault("same_messages", {})[f"{provider[0]}:{provider[2]}"] = {
-                "no_answer": len(part) - len(answered), "ms_median": round(percentile(needed, 0.5)) if needed else None,
-                "hosted": f1([asked[part[i]] for i in answered], [answers[i] for i in answered]) if answered else None,
-                "own small model": f1([asked[part[i]] for i in answered], [own[part[i]] for i in answered]) if answered else None}
+            answered = [n for n in part if asked[n]["text"] in answers]
+            if answered:
+                result.setdefault("same_messages", {})[name] = {
+                    "ms_median": round(percentile(needed, 0.5)),
+                    "hosted": f1([asked[n] for n in answered], [answers[asked[n]["text"]] for n in answered]),
+                    "own small model": f1([asked[n] for n in answered], [own[n] for n in answered])}
+                result["everyday"][name] = f1(done := [row for row in everyday if row["text"] in answers], [answers[row["text"]] for row in done])
     print(json.dumps(result, indent=2))
     save_result("public", args.folder / "test.jsonl", result, args.results)
 

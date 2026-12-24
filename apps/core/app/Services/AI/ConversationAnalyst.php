@@ -9,7 +9,6 @@ use App\Models\MessageReview;
 use App\Models\Tenant;
 use App\Models\Thread;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use RuntimeException;
 
 /** Looks back at one client's chats: topics, open questions and the quality of replies. */
