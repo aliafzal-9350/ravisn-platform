@@ -79,6 +79,7 @@ async def main() -> None:
         raise SystemExit("No question has `relevant` phrases. See training/README.md.")
     scores: Dict[str, List[Dict[str, float]]] = {}
     times: Dict[str, List[float]] = {}
+    await rerank_scores("ready?", ["ready"], wait=None)  # so that no question pays for loading the model
     best: Dict[str, List[float]] = {"answerable": [], "unanswerable": []}
     async with async_session_factory() as session:
         for question in questions:

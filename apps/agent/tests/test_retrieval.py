@@ -1,5 +1,7 @@
 """Finding evidence in the tenant's documents, against a real PostgreSQL."""
+import threading
 import uuid
+from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
@@ -164,3 +166,21 @@ async def test_evidence_that_stays_weak_is_left_out(search):
 
     assert state["telemetry"]["crag_quality"] == "LOW"
     assert state["rag_context"] == "" and "cited_chunk" not in state["telemetry"]
+
+
+async def test_a_slow_model_download_does_not_hold_up_the_reply(monkeypatch):
+    release = threading.Event()
+    monkeypatch.setattr(reranker.settings, "RERANKER_MODEL", "some/model")
+    monkeypatch.setattr(reranker, "_loader", None)
+    monkeypatch.setattr(reranker, "_model", None)
+
+    def download():
+        release.wait(5)
+        reranker._model = SimpleNamespace(rerank=lambda question, documents: [0.0 for _ in documents])
+
+    monkeypatch.setattr(reranker, "_load", download)
+
+    assert await reranker.rerank_scores("q", ["d"], wait=0.05) is None
+
+    release.set()
+    assert await reranker.rerank_scores("q", ["d"], wait=None) == [0.5]

@@ -14,6 +14,7 @@ from typing import Any, Dict, List
 from src.config import settings
 from src.graph.nodes.rag_retriever_node import rag_retriever_node
 from src.graph.nodes.response_generator_node import response_generator_node
+from src.services.reranker import rerank_scores
 from training.dataset import read_jsonl, save_result
 from training.metrics import mean
 
@@ -87,6 +88,7 @@ async def main() -> None:
     without_reference = [q["question"] for q in questions if q.get("relevant") and not q.get("answer")]
     if without_reference:
         raise SystemExit(f"{len(without_reference)} answerable questions have no `answer`, for example: {without_reference[0]}")
+    await rerank_scores("ready?", ["ready"], wait=None)
     rows = []
     for question in questions:
         rows.append({**await answer(question["question"], args.tenant), "answerable": bool(question.get("relevant")),

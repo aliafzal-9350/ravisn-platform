@@ -21,8 +21,16 @@ graph TD
 - **BM25** is computed in SQL over the generated `tsv_content` column (GIN index), with k1 = 1.2 and b = 0.75.
 - **Business isolation:** every search is limited to one `tenant_id`; without one it returns nothing.
 - **Prompt safety:** passages are given to the model inside `<knowledge>` tags as data, and the IDs used are saved with the reply (inbox, "AI Reasoning").
-- **No re-ranker available:** the service falls back to a simple score and logs an error. The thresholds were chosen for the re-ranker, so fix this before relying on answers.
+- **No re-ranker available:** the model loads in the background when the service starts. Until it is ready, or if it cannot be loaded, the service uses a simple score and says so in the log. The thresholds were chosen for the re-ranker, so fix this before relying on answers.
 
-`EVIDENCE_STRONG`, `EVIDENCE_WEAK` and `RERANKER_MODEL` are settings. The design document asks for the thresholds to be calibrated on the team's labelled questions; until that is done they are starting values. `bge-reranker-base` was trained on English and Chinese, so Roman Urdu questions depend on the rewriting step. Measure this before the defence.
+`EVIDENCE_STRONG`, `EVIDENCE_WEAK` and `RERANKER_MODEL` are settings. The design document asks for the thresholds to be calibrated on the team's labelled questions; until that is done they are starting values. `bge-reranker-base` was trained on English and Chinese, so Roman Urdu questions depend on the rewriting step.
+
+A first look at the real model (16 invented questions on 4 passages; this is not an evaluation):
+
+- Plain Roman Urdu questions scored about 0, even with the right passage first. "What are your opening hours?" scored 0.003.
+- As short English queries, 9 of the 11 answerable questions had a clearly higher score than any unanswerable one, but some stayed under 0.45. The assistant would then say that it does not know, although the document has the answer.
+- So the questions must be rewritten below 0.45 too, and `EVIDENCE_WEAK` is probably too strict. Calibrate it on labelled questions.
+- `BAAI/bge-reranker-v2-m3-int8` is multilingual, needs about half the memory and put the right passage first more often on the original questions (10 of 11, against 8). Compare both with `evaluate_retrieval`.
+- Scoring 20 full passages took about 1.8 seconds on two CPU threads, far more than the 76 ms that the report plans for the whole search.
 
 Results are not published yet; see [apps/agent/training/README.md](apps/agent/training/README.md).
