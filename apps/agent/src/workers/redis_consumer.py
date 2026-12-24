@@ -448,8 +448,10 @@ class InboundWorker:
                     logger.error(f"[RedisConsumer] Job {entry_id} failed {attempt} times; moved to {self.dead_letter}: {e}", exc_info=True)
                     await self._dead_letter(fields, repr(e))
         finally:
-            await self.redis.xack(self.stream, self.group, entry_id)
-            await self.redis.xdel(self.stream, entry_id)
+            # Both or neither: an entry that is acknowledged but not removed would
+            # stay in the stream, and no worker would ever be given it again.
+            async with self.redis.pipeline(transaction=True) as finish:
+                await finish.xack(self.stream, self.group, entry_id).xdel(self.stream, entry_id).execute()
 
     async def _dead_letter(self, fields: Dict[str, Any], reason: str) -> None:
         clean = {k: str(v) for k, v in fields.items() if not k.startswith("_")}

@@ -134,6 +134,32 @@ async def test_a_job_abandoned_by_a_crashed_worker_is_taken_over(redis_client, s
     assert (await redis_client.xpending(stream, "test-workers"))["pending"] == 0
 
 
+async def test_a_worker_killed_while_finishing_a_job_leaves_nothing_behind(redis_client, stream, monkeypatch):
+    async def handler(_job):
+        pass
+
+    dying = make_worker(redis_client, stream, handler, consumer="dying")
+    await dying.setup()
+    await dying.enqueue(job())
+    [(entry_id, fields)] = await dying.fetch(1)
+    execute = redis_client.execute_command
+
+    async def killed_after_acknowledging(*args, **options):
+        result = await execute(*args, **options)
+        if args[0] == "XACK":
+            raise asyncio.CancelledError
+        return result
+
+    with monkeypatch.context() as patch:
+        patch.setattr(redis_client, "execute_command", killed_after_acknowledging)
+        await asyncio.gather(dying.handle_entry(entry_id, fields), return_exceptions=True)
+
+    # Acknowledged but not removed, no worker would ever see it again.
+    survivor = make_worker(redis_client, stream, handler, consumer="survivor", claim_idle_ms=0)
+    await run_until_idle(survivor, rounds=2)
+    assert await redis_client.xlen(stream) == 0
+
+
 async def test_a_burst_of_texts_gets_one_reply_for_the_newest_message(redis_client, stream):
     handled = []
     burst = [job(thread_id="burst") for _ in range(3)]
