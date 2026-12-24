@@ -2,9 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import {
     AlertTriangle,
     BookOpen,
-    Check,
     CheckCircle2,
-    Cpu,
     Database,
     FileText,
     Layers,
@@ -12,13 +10,13 @@ import {
     Pencil,
     Plus,
     Search,
-    Sparkles,
     Trash2,
     UploadCloud,
     X,
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -481,61 +479,49 @@ export default function KnowledgeIndex({
 
     return (
         <>
-            <Head title="Knowledge Base - RAVISN AI" />
+            <Head title="Knowledge base" />
 
-            <div className="mx-auto max-w-5xl py-4">
+            <div className="flex flex-col gap-6 text-left">
                 {/* 1. Page Header matching Reference Screenshot */}
-                <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                            Knowledge base
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                            The agent answers customers using only what&apos;s
-                            here.
-                        </p>
-                    </div>
-
-                    {/* Action Buttons Top Right */}
-                    <div className="flex flex-wrap items-center gap-2.5 sm:self-start">
-                        {entries.length > 0 && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setDeleteAllOpen(true)}
-                                className="h-9 gap-1.5 rounded-lg border-rose-200 bg-rose-50/50 text-xs font-semibold text-rose-600 shadow-2xs transition-colors hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/20 dark:text-rose-400 dark:hover:bg-rose-950/40"
-                            >
-                                <Trash2 className="h-3.5 w-3.5" />
-                                <span>Delete All</span>
-                            </Button>
-                        )}
-
+                <PageHeader
+                    title="Knowledge base"
+                    description="The AI answers customers using only what is written here."
+                >
+                    {entries.length > 0 && (
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => setUploadModalOpen(true)}
-                            className="h-9 gap-1.5 rounded-lg border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            onClick={() => setDeleteAllOpen(true)}
+                            className="h-9 gap-1.5 rounded-lg border-rose-200 bg-rose-50/50 text-xs font-semibold text-rose-600 shadow-2xs transition-colors hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/20 dark:text-rose-400 dark:hover:bg-rose-950/40"
                         >
-                            <UploadCloud className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                            <span>Upload Document (CSV/PDF/Word)</span>
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Delete all</span>
                         </Button>
+                    )}
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setUploadModalOpen(true)}
+                        className="h-9 gap-1.5 rounded-lg border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                        <UploadCloud className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
+                        <span>Upload a file</span>
+                    </Button>
+                    <Button
+                        size="sm"
+                        onClick={() => {
+                            setIsAddingEntry(!isAddingEntry);
 
-                        <Button
-                            size="sm"
-                            onClick={() => {
-                                setIsAddingEntry(!isAddingEntry);
-
-                                if (!isAddingEntry) {
-                                    handleCancelEdit();
-                                }
-                            }}
-                            className="h-9 gap-1.5 rounded-lg bg-sky-600 px-4 text-xs font-semibold text-white shadow-2xs transition-all hover:bg-sky-700"
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>Add entry</span>
-                        </Button>
-                    </div>
-                </div>
+                            if (!isAddingEntry) {
+                                handleCancelEdit();
+                            }
+                        }}
+                        className="h-9 gap-1.5 rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white shadow-2xs transition-all hover:bg-brand-700"
+                    >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add entry</span>
+                    </Button>
+                </PageHeader>
 
                 {/* 2. Optional Quick Search if many entries */}
                 {entries.length > 3 && (
@@ -575,7 +561,7 @@ export default function KnowledgeIndex({
                                         onChange={(e) =>
                                             setNewQuestion(e.target.value)
                                         }
-                                        className="mt-1.5 h-11 rounded-xl border-slate-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-800 dark:bg-slate-900/50"
+                                        className="mt-1.5 h-11 rounded-xl border-slate-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-800 dark:bg-slate-900/50"
                                         autoFocus
                                     />
                                 </div>
@@ -591,7 +577,7 @@ export default function KnowledgeIndex({
                                         onChange={(e) =>
                                             setNewAnswer(e.target.value)
                                         }
-                                        className="mt-1.5 min-h-[110px] resize-y rounded-xl border-slate-200 bg-white p-3.5 text-sm focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-800 dark:bg-slate-900/50"
+                                        className="mt-1.5 min-h-[110px] resize-y rounded-xl border-slate-200 bg-white p-3.5 text-sm focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-800 dark:bg-slate-900/50"
                                     />
                                 </div>
                             </div>
@@ -600,7 +586,7 @@ export default function KnowledgeIndex({
                                 <Button
                                     type="submit"
                                     disabled={isSavingEntry}
-                                    className="flex items-center gap-2 rounded-xl bg-sky-600 px-6 py-2 text-sm font-semibold text-white shadow-2xs hover:bg-sky-700"
+                                    className="flex items-center gap-2 rounded-xl px-6 py-2 text-sm font-semibold"
                                 >
                                     {isSavingEntry && (
                                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -635,7 +621,7 @@ export default function KnowledgeIndex({
                                 return (
                                     <div
                                         key={entry.id}
-                                        className="animate-in rounded-2xl border border-sky-500/50 bg-white p-6 shadow-xs duration-150 fade-in dark:bg-card"
+                                        className="animate-in rounded-2xl border border-brand-500/50 bg-white p-6 shadow-xs duration-150 fade-in dark:bg-card"
                                     >
                                         <form
                                             onSubmit={(e) =>
@@ -655,7 +641,7 @@ export default function KnowledgeIndex({
                                                                 e.target.value,
                                                             )
                                                         }
-                                                        className="mt-1.5 h-11 rounded-xl border-slate-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-800 dark:bg-slate-900/50"
+                                                        className="mt-1.5 h-11 rounded-xl border-slate-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-800 dark:bg-slate-900/50"
                                                         autoFocus
                                                     />
                                                 </div>
@@ -672,7 +658,7 @@ export default function KnowledgeIndex({
                                                                 e.target.value,
                                                             )
                                                         }
-                                                        className="mt-1.5 min-h-[110px] resize-y rounded-xl border-slate-200 bg-white p-3.5 text-sm focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-800 dark:bg-slate-900/50"
+                                                        className="mt-1.5 min-h-[110px] resize-y rounded-xl border-slate-200 bg-white p-3.5 text-sm focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-800 dark:bg-slate-900/50"
                                                     />
                                                 </div>
                                             </div>
@@ -681,7 +667,7 @@ export default function KnowledgeIndex({
                                                 <Button
                                                     type="submit"
                                                     disabled={isUpdatingEntry}
-                                                    className="flex items-center gap-2 rounded-xl bg-sky-600 px-6 py-2 text-sm font-semibold text-white shadow-2xs hover:bg-sky-700"
+                                                    className="flex items-center gap-2 rounded-xl px-6 py-2 text-sm font-semibold"
                                                 >
                                                     {isUpdatingEntry && (
                                                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -709,7 +695,7 @@ export default function KnowledgeIndex({
                                     className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs transition-all duration-150 hover:border-slate-300 dark:border-slate-800 dark:bg-card dark:hover:border-slate-700"
                                 >
                                     <div className="flex items-start justify-between gap-4">
-                                        <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                                        <h3 dir="auto" className="min-w-0 flex-1 text-base font-semibold text-slate-900 dark:text-slate-100">
                                             {entry.question}
                                         </h3>
                                         <div className="flex shrink-0 items-center gap-2">
@@ -718,7 +704,7 @@ export default function KnowledgeIndex({
                                                 onClick={() =>
                                                     handleStartEdit(entry)
                                                 }
-                                                className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-sky-600 transition-colors hover:bg-sky-50 hover:text-sky-700 dark:text-sky-400 dark:hover:bg-sky-950/40"
+                                                className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-brand-400 dark:hover:bg-brand-950/40"
                                             >
                                                 <Pencil className="h-3.5 w-3.5" />
                                                 <span>Edit</span>
@@ -735,7 +721,7 @@ export default function KnowledgeIndex({
                                             </button>
                                         </div>
                                     </div>
-                                    <p className="mt-2.5 text-sm leading-relaxed whitespace-pre-line text-slate-600 dark:text-slate-300">
+                                    <p dir="auto" className="mt-2.5 text-sm leading-relaxed whitespace-pre-line text-slate-600 dark:text-slate-300">
                                         {entry.answer}
                                     </p>
                                 </div>
@@ -745,7 +731,7 @@ export default function KnowledgeIndex({
                 ) : (
                     /* 5. Clean Empty State */
                     <div className="rounded-2xl border border-dashed border-slate-200 bg-white/50 p-12 text-center dark:border-slate-800 dark:bg-slate-900/30">
-                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
+                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/50 dark:text-brand-400">
                             <BookOpen className="h-6 w-6" />
                         </div>
                         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -762,7 +748,7 @@ export default function KnowledgeIndex({
                             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                                 <Button
                                     onClick={() => setIsAddingEntry(true)}
-                                    className="gap-2 rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-sky-700"
+                                    className="gap-2 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-brand-700"
                                 >
                                     <Plus className="h-4 w-4" />
                                     <span>Add entry</span>
@@ -772,7 +758,7 @@ export default function KnowledgeIndex({
                                     onClick={() => setUploadModalOpen(true)}
                                     className="gap-2 rounded-xl border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
                                 >
-                                    <UploadCloud className="h-4 w-4 text-sky-600" />
+                                    <UploadCloud className="h-4 w-4 text-brand-600" />
                                     <span>Upload Document</span>
                                 </Button>
                             </div>
@@ -865,7 +851,7 @@ export default function KnowledgeIndex({
                 </DialogContent>
             </Dialog>
 
-            {/* Modal 3: Upload Document (CSV/PDF/Word) */}
+            {/* Modal 3: Upload a file */}
             <Dialog open={uploadModalOpen} onOpenChange={setUploadModalOpen}>
                 <DialogContent className="max-w-lg rounded-2xl">
                     <DialogHeader>
@@ -911,7 +897,7 @@ export default function KnowledgeIndex({
                                 onClick={() => fileInputRef.current?.click()}
                                 className={`mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
                                     isDragging
-                                        ? 'border-sky-500 bg-sky-50/50 dark:bg-sky-950/30'
+                                        ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30'
                                         : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900/40 dark:hover:bg-slate-900'
                                 }`}
                             >
@@ -922,16 +908,16 @@ export default function KnowledgeIndex({
                                     onChange={handleFileSelect}
                                     className="hidden"
                                 />
-                                <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+                                <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400">
                                     <UploadCloud className="h-5 w-5" />
                                 </div>
                                 {selectedFile ? (
                                     <div className="space-y-1">
                                         <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
-                                            <FileText className="h-3.5 w-3.5 text-sky-600" />
+                                            <FileText className="h-3.5 w-3.5 text-brand-600" />
                                             <span>{selectedFile.name}</span>
                                         </p>
-                                        <p className="text-[11px] text-slate-400">
+                                        <p className="text-2xs text-slate-400">
                                             {(selectedFile.size / 1024).toFixed(
                                                 1,
                                             )}{' '}
@@ -943,7 +929,7 @@ export default function KnowledgeIndex({
                                         <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                                             Click to browse or drag and drop
                                         </p>
-                                        <p className="text-[11px] text-slate-400">
+                                        <p className="text-2xs text-slate-400">
                                             Supports CSV, PDF, Word (.docx), TXT
                                             (max 10MB)
                                         </p>
@@ -954,13 +940,13 @@ export default function KnowledgeIndex({
 
                         {/* Vector Chunking Progress Stepper */}
                         {uploadStage !== 'idle' && (
-                            <div className="animate-in space-y-3 rounded-xl border border-sky-200 bg-sky-50/40 p-4 duration-200 fade-in dark:border-sky-900/60 dark:bg-sky-950/20">
+                            <div className="animate-in space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-4 duration-200 fade-in dark:border-brand-900/60 dark:bg-brand-950/20">
                                 <div className="flex items-center justify-between">
-                                    <span className="flex items-center gap-1.5 text-xs font-semibold text-sky-900 dark:text-sky-300">
-                                        <Database className="h-3.5 w-3.5 animate-pulse text-sky-600" />
+                                    <span className="flex items-center gap-1.5 text-xs font-semibold text-brand-900 dark:text-brand-300">
+                                        <Database className="h-3.5 w-3.5 animate-pulse text-brand-600" />
                                         <span>pgvector Ingestion Pipeline</span>
                                     </span>
-                                    <span className="font-mono text-xs font-medium text-sky-600 dark:text-sky-400">
+                                    <span className="tabular-nums text-xs font-medium text-brand-600 dark:text-brand-400">
                                         {uploadProgress}%
                                     </span>
                                 </div>
@@ -968,7 +954,7 @@ export default function KnowledgeIndex({
                                 {/* Progress bar */}
                                 <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                                     <div
-                                        className="h-full bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500 transition-all duration-300 ease-out"
+                                        className="h-full bg-gradient-to-r from-brand-500 via-indigo-500 to-brand-500 transition-all duration-300 ease-out"
                                         style={{ width: `${uploadProgress}%` }}
                                     />
                                 </div>
@@ -978,17 +964,17 @@ export default function KnowledgeIndex({
                                     <div
                                         className={`rounded-lg border p-2 text-center transition-all ${
                                             uploadStage === 'parsing'
-                                                ? 'border-sky-500 bg-white shadow-2xs ring-1 ring-sky-500/20 dark:bg-slate-900'
+                                                ? 'border-brand-500 bg-white shadow-2xs ring-1 ring-brand-500/20 dark:bg-slate-900'
                                                 : [
                                                         'chunking',
                                                         'embedding',
                                                         'complete',
                                                     ].includes(uploadStage)
-                                                  ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/40 dark:bg-emerald-950/20'
+                                                  ? 'border-brand-200 bg-brand-50/50 dark:border-brand-900/40 dark:bg-brand-950/20'
                                                   : 'border-slate-200 bg-slate-50 opacity-60 dark:border-slate-800 dark:bg-slate-900/50'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                        <div className="flex items-center justify-center gap-1 text-2xs font-semibold text-slate-700 dark:text-slate-300">
                                             {[
                                                 'chunking',
                                                 'embedding',
@@ -996,11 +982,11 @@ export default function KnowledgeIndex({
                                             ].includes(uploadStage) ? (
                                                 <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                                             ) : (
-                                                <FileText className="h-3 w-3 text-sky-500" />
+                                                <FileText className="h-3 w-3 text-brand-500" />
                                             )}
                                             <span>1. Parse</span>
                                         </div>
-                                        <p className="mt-0.5 text-[10px] text-slate-400">
+                                        <p className="mt-0.5 text-2xs text-slate-400">
                                             DOCX/PDF/CSV
                                         </p>
                                     </div>
@@ -1013,11 +999,11 @@ export default function KnowledgeIndex({
                                                         'embedding',
                                                         'complete',
                                                     ].includes(uploadStage)
-                                                  ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/40 dark:bg-emerald-950/20'
+                                                  ? 'border-brand-200 bg-brand-50/50 dark:border-brand-900/40 dark:bg-brand-950/20'
                                                   : 'border-slate-200 bg-slate-50 opacity-60 dark:border-slate-800 dark:bg-slate-900/50'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                        <div className="flex items-center justify-center gap-1 text-2xs font-semibold text-slate-700 dark:text-slate-300">
                                             {['embedding', 'complete'].includes(
                                                 uploadStage,
                                             ) ? (
@@ -1027,7 +1013,7 @@ export default function KnowledgeIndex({
                                             )}
                                             <span>2. Chunk</span>
                                         </div>
-                                        <p className="mt-0.5 text-[10px] text-slate-400">
+                                        <p className="mt-0.5 text-2xs text-slate-400">
                                             600 tokens
                                         </p>
                                     </div>
@@ -1035,21 +1021,21 @@ export default function KnowledgeIndex({
                                     <div
                                         className={`rounded-lg border p-2 text-center transition-all ${
                                             uploadStage === 'embedding'
-                                                ? 'border-emerald-500 bg-white shadow-2xs ring-1 ring-emerald-500/20 dark:bg-slate-900'
+                                                ? 'border-brand-500 bg-white shadow-2xs ring-1 ring-brand-500/20 dark:bg-slate-900'
                                                 : uploadStage === 'complete'
-                                                  ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/40 dark:bg-emerald-950/20'
+                                                  ? 'border-brand-200 bg-brand-50/50 dark:border-brand-900/40 dark:bg-brand-950/20'
                                                   : 'border-slate-200 bg-slate-50 opacity-60 dark:border-slate-800 dark:bg-slate-900/50'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                        <div className="flex items-center justify-center gap-1 text-2xs font-semibold text-slate-700 dark:text-slate-300">
                                             {uploadStage === 'complete' ? (
                                                 <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                                             ) : (
-                                                <Database className="h-3 w-3 text-emerald-500" />
+                                                <Database className="h-3 w-3 text-brand-500" />
                                             )}
                                             <span>3. Embed</span>
                                         </div>
-                                        <p className="mt-0.5 text-[10px] text-slate-400">
+                                        <p className="mt-0.5 text-2xs text-slate-400">
                                             1536d pgvector
                                         </p>
                                     </div>
@@ -1092,7 +1078,7 @@ export default function KnowledgeIndex({
                             <Button
                                 type="submit"
                                 disabled={isUploading || !selectedFile}
-                                className="gap-2 rounded-xl bg-sky-600 text-xs font-semibold text-white hover:bg-sky-700"
+                                className="gap-2 rounded-xl text-xs font-semibold"
                             >
                                 {isUploading && (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

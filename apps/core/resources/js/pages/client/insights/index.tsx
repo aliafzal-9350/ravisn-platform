@@ -1,5 +1,5 @@
 import { Head, Link, router, usePoll } from '@inertiajs/react';
-import { Lightbulb, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -121,17 +121,17 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
     return (
         <>
             <Head title="Insights" />
-            <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-1 py-2 text-left">
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 pb-5">
+            <div className="flex flex-col gap-6 text-left">
+                <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-foreground">
-                            <Lightbulb className="h-6 w-6" /> Insights
+                        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem] md:leading-9">
+                            Insights
                         </h1>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
                             What customers wrote about in the last {days} days, what the AI could not answer, and how good the replies were.
                         </p>
                         {last && (
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
                                 Last report: {dateTime(last.finished_at)}, {last.replies_checked} replies checked.
                             </p>
                         )}
@@ -160,8 +160,8 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm">What customers write about</CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardTitle>What customers write about</CardTitle>
+                        <CardDescription>
                             {chats.read < chats.total ? `The latest ${chats.read} of ${chats.total} chats.` : `${chats.read} chats.`}
                         </CardDescription>
                     </CardHeader>
@@ -204,8 +204,8 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm">Questions the AI could not answer</CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardTitle>Questions the AI could not answer</CardTitle>
+                        <CardDescription>
                             Check the answer and add it. The AI uses it for the next customer who asks. Nothing is added without you.
                         </CardDescription>
                     </CardHeader>
@@ -221,8 +221,8 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm">Quality of replies</CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardTitle>Quality of replies</CardTitle>
+                        <CardDescription>
                             An AI model scores each reply from 1 (bad) to 5 (very good). It can be wrong, so read the chat before you judge a colleague.
                         </CardDescription>
                     </CardHeader>

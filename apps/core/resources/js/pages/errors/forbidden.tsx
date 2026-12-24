@@ -8,8 +8,8 @@ export default function Forbidden({ message }: { message?: string | null }) {
             <Head title="Access restricted" />
 
             <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10">
-                    <ShieldAlert className="h-6 w-6 text-emerald-600" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-500/10">
+                    <ShieldAlert className="h-6 w-6 text-brand-600" />
                 </div>
                 <h1 className="text-xl font-semibold tracking-tight">Access restricted</h1>
                 <p className="text-sm text-muted-foreground">

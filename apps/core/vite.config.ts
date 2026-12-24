@@ -3,7 +3,7 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import { local } from 'laravel-vite-plugin/fonts';
 import { defineConfig } from 'vite';
 
 import { execSync } from 'node:child_process';
@@ -25,8 +25,13 @@ export default defineConfig({
             buildDirectory: 'build',
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                local('Onest', {
+                    variants: [
+                        {
+                            src: 'resources/fonts/onest-latin.woff2',
+                            weight: '100 900',
+                        },
+                    ],
                 }),
             ],
         }),

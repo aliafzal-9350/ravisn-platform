@@ -24,26 +24,22 @@ export function StatCard({
     ...props
 }: StatCardProps) {
     return (
-        <Card className={cn('relative min-h-32 overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md', className)} {...props}>
-            <CardContent className="p-7">
-                <div className="flex items-center justify-between gap-4">
-                    <p className="text-base font-medium text-muted-foreground">{title}</p>
-                    {Icon && (
-                        <div className="flex text-primary/45">
-                            <Icon className="h-12 w-12" strokeWidth={1.7} />
-                        </div>
-                    )}
+        <Card className={cn('py-0 md:py-0', className)} {...props}>
+            <CardContent className="p-4 md:p-5">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                    {Icon && <Icon className="size-4" />}
+                    <p className="text-sm">{title}</p>
                 </div>
-                <div className="mt-5">
-                    <h3 className="text-4xl font-bold tracking-normal text-primary">{value}</h3>
+                <div className="mt-2">
+                    <h3 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{value}</h3>
                     {(description || trend) && (
-                        <div className="flex items-center gap-2 mt-2">
+                        <div className="flex items-center gap-2 mt-1">
                             {trend && (
                                 <span
                                     className={cn(
                                         'inline-flex items-center text-xs font-semibold px-1.5 py-0.5 rounded',
                                         trend.type === 'up'
-                                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                            ? 'bg-brand-500/10 text-brand-600 dark:text-brand-400'
                                             : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                                     )}
                                 >
@@ -56,7 +52,7 @@ export function StatCard({
                                 </span>
                             )}
                             {description && (
-                                <p className="text-sm text-muted-foreground">{description}</p>
+                                <p className="text-xs text-muted-foreground">{description}</p>
                             )}
                         </div>
                     )}

@@ -45,3 +45,25 @@ test('service figures come from stored conversations, and say nothing when there
         'resolution_rate' => 50.0, 'median_first_reply_seconds' => 10, 'waiting_for_person' => 1, 'ai_replies' => 2, 'staff_replies' => 1,
     ]);
 });
+
+test('a chat link opens that chat, not the newest one, and never one from another business', function () {
+    $chat = function (Tenant $tenant, string $name, Carbon $at) {
+        $channel = ChannelIdentity::firstOrCreate(
+            ['tenant_id' => $tenant->id, 'channel_type' => 'whatsapp'],
+            ['account_name' => 'Shop', 'external_id' => "x{$tenant->id}", 'access_token' => 't', 'webhook_verify_token' => 'v'],
+        );
+        $contact = Contact::create(['tenant_id' => $tenant->id, 'full_name' => $name]);
+
+        return Thread::create(['contact_id' => $contact->id, 'channel_identity_id' => $channel->id, 'channel_type' => 'whatsapp', 'status' => 'open', 'last_message_at' => $at]);
+    };
+    $tenant = Tenant::factory()->create();
+    $admin = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'client']);
+    $older = $chat($tenant, 'Older', Carbon::parse('2026-12-20 10:00:00'));
+    $chat($tenant, 'Newest', Carbon::parse('2026-12-21 10:00:00'));
+    $foreign = $chat(Tenant::factory()->create(), 'Foreign', Carbon::parse('2026-12-21 10:00:00'));
+
+    $this->actingAs($admin)->get("/dashboard/inbox?thread_id={$older->id}")->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Chat/Inbox')->where('initialThread.thread.id', (string) $older->id));
+    $this->actingAs($admin)->get("/dashboard/inbox?thread_id={$foreign->id}")->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('initialThread', null));
+});

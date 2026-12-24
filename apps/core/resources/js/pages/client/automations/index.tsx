@@ -14,6 +14,7 @@ import {
 import * as React from 'react';
 import { toast } from 'sonner';
 
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import {
     create as createAutomation,
@@ -80,54 +81,42 @@ return;
 
     return (
         <>
-            <Head title="Automation Flows & AI Strategy" />
+            <Head title="Automations" />
 
             <div
-                className="mx-auto flex max-w-7xl flex-col gap-8 px-1 py-2 text-left"
+                className="flex flex-col gap-6 text-left"
                 dir="ltr"
             >
                 {/* Header */}
-                <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-primary uppercase">
-                            <Workflow className="h-4 w-4" />
-                            <span>RAVISN Automation Control</span>
-                        </div>
-                        <h1 className="mt-2 text-2xl font-black tracking-tight text-zinc-950 dark:text-white">
-                            Master Strategy & Workflow Builder
-                        </h1>
-                    </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        <Button
-                            asChild
-                            className="gap-2 bg-primary text-white hover:bg-primary/95 shadow-md shadow-primary/20"
-                        >
-                            <Link href={createAutomation.url()}>
-                                <Plus className="h-4 w-4" />
-                                <span>New Custom Flow</span>
-                            </Link>
-                        </Button>
-                    </div>
-                </div>
+                <PageHeader
+                    title="Automations"
+                    description="Choose who answers new chats, and build flows that reply on their own."
+                >
+                    <Button
+                        asChild
+                        className="gap-2"
+                    >
+                        <Link href={createAutomation.url()}>
+                            <Plus className="h-4 w-4" />
+                            <span>New flow</span>
+                        </Link>
+                    </Button>
+                </PageHeader>
 
                 {/* PART 1: INBOUND CONVERSATION STRATEGY CONTROL */}
-                <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
+                <div className="rounded-xl border bg-card p-4 md:p-6">
                     <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <div className="flex items-center gap-2">
-                                <Workflow className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                <Workflow className="h-4 w-4 text-brand-600 dark:text-brand-400" />
                                 <h2 className="text-base font-bold text-foreground">
-                                    Inbound Conversation Strategy
+                                    Who answers new chats?
                                 </h2>
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Select the active conversation strategy applied to incoming WhatsApp, Messenger, and Instagram inquiries.
+                                This applies to WhatsApp, Instagram and Messenger. You can change it at any time.
                             </p>
                         </div>
-                        <span className="self-start sm:self-auto rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                            Active Mode: {activeStrategy === 'lead_qualifier' ? 'Lead Qualifier' : activeStrategy === 'faq_responder' ? 'FAQ Responder' : 'Human Agent Only'}
-                        </span>
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -135,17 +124,17 @@ return;
                         <div
                             className={`relative flex flex-col justify-between rounded-xl border p-5 transition-all ${
                                 activeStrategy === 'lead_qualifier'
-                                    ? 'border-emerald-500 bg-emerald-500/5 ring-2 ring-emerald-500/30 shadow-md'
+                                    ? 'border-brand-500 bg-brand-500/5 '
                                     : 'border-border bg-card hover:border-border/80'
                             }`}
                         >
                             <div>
                                 <div className="flex items-start justify-between">
-                                    <div className="rounded-lg bg-emerald-100 p-2.5 dark:bg-emerald-950/60">
-                                        <Bot className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
+                                    <div className="rounded-lg bg-brand-100 p-2.5 dark:bg-brand-950/60">
+                                        <Bot className="h-5 w-5 text-brand-700 dark:text-brand-300" />
                                     </div>
                                     {activeStrategy === 'lead_qualifier' ? (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-xs">
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-xs font-bold text-white shadow-xs">
                                             <CheckCircle2 className="h-3.5 w-3.5" />
                                             <span>Active</span>
                                         </span>
@@ -159,18 +148,15 @@ return;
                                             }
                                             className="h-8 text-xs font-semibold"
                                         >
-                                            Select Strategy
+                                            Use this
                                         </Button>
                                     )}
                                 </div>
-                                <h3 className="mt-4 text-sm font-extrabold text-foreground">
-                                    Autonomous Lead Qualifier
+                                <h3 className="mt-4 text-base font-semibold text-foreground">
+                                    AI finds buyers
                                 </h3>
-                                <p className="mt-1 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                    2-Turn Qualification & Booking
-                                </p>
-                                <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-                                    Qualifies incoming leads in 2 turns, captures customer requirements, schedules a consultation, and triggers human takeover upon booking.
+                                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                                    Asks what the customer needs, books a meeting, then hands the chat to your team.
                                 </p>
                             </div>
                         </div>
@@ -179,17 +165,17 @@ return;
                         <div
                             className={`relative flex flex-col justify-between rounded-xl border p-5 transition-all ${
                                 activeStrategy === 'faq_responder'
-                                    ? 'border-emerald-500 bg-emerald-500/5 ring-2 ring-emerald-500/30 shadow-md'
+                                    ? 'border-brand-500 bg-brand-500/5 '
                                     : 'border-border bg-card hover:border-border/80'
                             }`}
                         >
                             <div>
                                 <div className="flex items-start justify-between">
-                                    <div className="rounded-lg bg-sky-100 p-2.5 dark:bg-sky-950/60">
-                                        <HelpCircle className="h-5 w-5 text-sky-700 dark:text-sky-300" />
+                                    <div className="rounded-lg bg-brand-100 p-2.5 dark:bg-brand-950/60">
+                                        <HelpCircle className="h-5 w-5 text-brand-700 dark:text-brand-300" />
                                     </div>
                                     {activeStrategy === 'faq_responder' ? (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-xs">
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-xs font-bold text-white shadow-xs">
                                             <CheckCircle2 className="h-3.5 w-3.5" />
                                             <span>Active</span>
                                         </span>
@@ -203,18 +189,15 @@ return;
                                             }
                                             className="h-8 text-xs font-semibold"
                                         >
-                                            Select Strategy
+                                            Use this
                                         </Button>
                                     )}
                                 </div>
-                                <h3 className="mt-4 text-sm font-extrabold text-foreground">
-                                    Knowledge Base Assistant
+                                <h3 className="mt-4 text-base font-semibold text-foreground">
+                                    AI answers questions
                                 </h3>
-                                <p className="mt-1 font-mono text-xs font-semibold text-sky-600 dark:text-sky-400">
-                                    Verified Knowledge Base Only
-                                </p>
-                                <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-                                    Answers customer inquiries strictly using your business Knowledge Base documents and verified FAQs. Zero ungrounded generation.
+                                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                                    Replies only with what is written in your knowledge base. It does not guess.
                                 </p>
                             </div>
                         </div>
@@ -223,7 +206,7 @@ return;
                         <div
                             className={`relative flex flex-col justify-between rounded-xl border p-5 transition-all ${
                                 activeStrategy === 'pure_manual'
-                                    ? 'border-emerald-500 bg-emerald-500/5 ring-2 ring-emerald-500/30 shadow-md'
+                                    ? 'border-brand-500 bg-brand-500/5 '
                                     : 'border-border bg-card hover:border-border/80'
                             }`}
                         >
@@ -233,7 +216,7 @@ return;
                                         <UserCheck className="h-5 w-5 text-amber-700 dark:text-amber-300" />
                                     </div>
                                     {activeStrategy === 'pure_manual' ? (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-xs">
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-xs font-bold text-white shadow-xs">
                                             <CheckCircle2 className="h-3.5 w-3.5" />
                                             <span>Active</span>
                                         </span>
@@ -247,18 +230,15 @@ return;
                                             }
                                             className="h-8 text-xs font-semibold"
                                         >
-                                            Select Strategy
+                                            Use this
                                         </Button>
                                     )}
                                 </div>
-                                <h3 className="mt-4 text-sm font-extrabold text-foreground">
-                                    Direct Human Agent Mode
+                                <h3 className="mt-4 text-base font-semibold text-foreground">
+                                    Your team answers
                                 </h3>
-                                <p className="mt-1 font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">
-                                    Staff Live Chat Routing
-                                </p>
-                                <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-                                    Routes all inbound customer conversations directly to human support staff in Live Chat. AI generation remains fully disabled.
+                                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                                    Every chat waits in the inbox for a person. The AI does not reply.
                                 </p>
                             </div>
                         </div>
@@ -269,13 +249,13 @@ return;
                 <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
                     <div className="flex items-center justify-between border-b p-4">
                         <h2 className="text-sm font-bold text-foreground">
-                            Visual Interactive Flows ({flows.length})
+                            Your flows ({flows.length})
                         </h2>
                     </div>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[760px] text-sm">
-                            <thead className="border-b bg-muted/40 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                        <table className="w-full text-sm">
+                            <thead className="border-b bg-muted/40 text-xs font-bold text-muted-foreground">
                                 <tr>
                                     <th className="px-4 py-3 text-left">Name</th>
                                     <th className="px-4 py-3 text-right">Manage</th>
@@ -332,7 +312,7 @@ return;
                                                     </Link>
                                                 </Button>
                                                 <Button
-                                                    className="h-8 px-2.5 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/20"
+                                                    className="h-8 px-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/20"
                                                     size="sm"
                                                     type="button"
                                                     variant="outline"

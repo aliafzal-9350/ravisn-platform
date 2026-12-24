@@ -35,16 +35,16 @@ export default function SettingsTerms() {
                 </div>
 
                 {/* Section 1: Meta Policy & Permitted Use */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 ">
                             <Scale className="h-4 w-4" />
                             <span>Operational Guidelines</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             Permitted Use &amp; WhatsApp Business Compliance
                         </CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardDescription>
                             Legal standards required for operating WhatsApp, Instagram, and Messenger automations.
                         </CardDescription>
                     </CardHeader>
@@ -82,19 +82,19 @@ export default function SettingsTerms() {
                 </Card>
 
                 {/* Section 2: Account Security & Ownership */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-brand-600 dark:text-brand-400 ">
                             <Lock className="h-4 w-4" />
                             <span>Account Sovereignty</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             Account Responsibilities &amp; Credentials
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3 text-xs text-muted-foreground leading-relaxed">
                         <p>
-                            You are responsible for maintaining the confidentiality of your credentials, system access tokens, and webhook secrets. You agree to notify RAVISN immediately at <a href="mailto:ravisn.uk@gmail.com" className="text-emerald-600 font-semibold underline">ravisn.uk@gmail.com</a> if you detect any unauthorized access.
+                            You are responsible for maintaining the confidentiality of your credentials, system access tokens, and webhook secrets. You agree to notify RAVISN immediately at <a href="mailto:ravisn.uk@gmail.com" className="text-brand-600 font-semibold underline">ravisn.uk@gmail.com</a> if you detect any unauthorized access.
                         </p>
                         <p>
                             You retain 100% intellectual property ownership of your customer lists, broadcast copy, uploaded documents, and company knowledge materials.
@@ -103,13 +103,13 @@ export default function SettingsTerms() {
                 </Card>
 
                 {/* Section 3: High Availability & SLAs */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 ">
                             <Shield className="h-4 w-4" />
                             <span>Platform Availability</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             Service reliability
                         </CardTitle>
                     </CardHeader>
@@ -129,7 +129,7 @@ export default function SettingsTerms() {
                             </div>
                             <div>
                                 <h4 className="text-xs font-bold text-foreground">Legal &amp; Terms Support</h4>
-                                <p className="text-[11px] text-muted-foreground font-mono">ravisn.uk@gmail.com</p>
+                                <p className="text-2xs text-muted-foreground tabular-nums">ravisn.uk@gmail.com</p>
                             </div>
                         </div>
                         <Button asChild variant="outline" size="sm" className="text-xs font-semibold gap-1.5">

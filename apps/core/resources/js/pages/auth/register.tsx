@@ -34,7 +34,7 @@ export default function Register({ passwordRules }: Props) {
                 {/* Google OAuth at the top */}
                 <a
                     href="/auth/google/redirect"
-                    className="inline-flex items-center justify-center gap-3 w-full h-11 rounded-xl border border-border/80 bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-xs hover:bg-muted/80 hover:border-emerald-500/40 transition-all"
+                    className="inline-flex items-center justify-center gap-3 w-full h-11 rounded-xl border border-border/80 bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-xs hover:bg-muted/80 hover:border-brand-500/40 transition-all"
                 >
                     <svg className="h-4 w-4" viewBox="0 0 24 24">
                         <path
@@ -62,7 +62,7 @@ export default function Register({ passwordRules }: Props) {
                     <div className="absolute inset-0 flex items-center">
                         <span className="w-full border-t border-border" />
                     </div>
-                    <div className="relative flex justify-center text-[10px] tracking-wider uppercase font-semibold">
+                    <div className="relative flex justify-center text-2xs font-semibold">
                         <span className="bg-card px-3 text-muted-foreground">Or continue with email</span>
                     </div>
                 </div>
@@ -143,7 +143,7 @@ export default function Register({ passwordRules }: Props) {
 
                     <Button
                         type="submit"
-                        className="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-10 rounded-xl shadow-xs transition-colors"
+                        className="mt-2 w-full font-semibold text-xs h-10 rounded-xl transition-colors"
                         tabIndex={5}
                         disabled={processing}
                         data-test="register-user-button"
@@ -155,7 +155,7 @@ export default function Register({ passwordRules }: Props) {
 
                 <div className="text-center text-sm text-muted-foreground">
                     Already have an account?{' '}
-                    <TextLink href="/login" tabIndex={6} className="font-semibold text-emerald-600 hover:text-emerald-700">
+                    <TextLink href="/login" tabIndex={6} className="font-semibold text-brand-600 hover:text-brand-700">
                         Log in
                     </TextLink>
                 </div>

@@ -1,7 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Mail, RefreshCw, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { Mail, RefreshCw, ShieldCheck, Trash2, UserPlus, } from 'lucide-react';
 import * as React from 'react';
 import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -115,6 +116,7 @@ export default function TeamIndex({ members, invitations }: TeamIndexProps) {
         if (!confirm(`Remove ${member.name} from this workspace? They will lose access immediately.`)) {
             return;
         }
+
         setMemberError(null);
         router.delete(`/dashboard/team/members/${member.id}`, {
             preserveScroll: true,
@@ -126,24 +128,16 @@ export default function TeamIndex({ members, invitations }: TeamIndexProps) {
         <>
             <Head title="Team" />
 
-            <div className="mx-auto flex max-w-5xl flex-col gap-6 text-left">
-                <div className="border-b pb-4">
-                    <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-                        <Users className="h-6 w-6 text-emerald-600" />
-                        <span>Team</span>
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Invite colleagues to work the shared inbox. Agents can
-                        handle conversations and contacts; admins also manage
-                        channels, campaigns, automations and billing-sensitive
-                        settings.
-                    </p>
-                </div>
+            <div className="flex flex-col gap-6 text-left">
+                <PageHeader
+                    title="Team"
+                    description="Agents answer chats and manage contacts. Admins can also change channels, campaigns, automations and settings."
+                />
 
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
-                            <UserPlus className="h-4 w-4 text-emerald-600" />
+                            <UserPlus className="h-4 w-4 text-brand-600" />
                             Invite a teammate
                         </CardTitle>
                         <CardDescription>
@@ -187,7 +181,7 @@ export default function TeamIndex({ members, invitations }: TeamIndexProps) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Members ({members.length})</CardTitle>
+                        <CardTitle>Members ({members.length})</CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-1">
                         {memberError && <InputError message={memberError} className="mb-2" />}
@@ -231,7 +225,7 @@ export default function TeamIndex({ members, invitations }: TeamIndexProps) {
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
-                            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                            <ShieldCheck className="h-4 w-4 text-brand-600" />
                             Pending invitations ({invitations.length})
                         </CardTitle>
                     </CardHeader>

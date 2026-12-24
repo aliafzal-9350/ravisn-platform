@@ -54,8 +54,8 @@ export function PhoneWizard({
                         <div
                             className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
                                 step >= s
-                                    ? 'bg-emerald-600 text-white'
-                                    : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800'
+                                    ? 'bg-brand-600 text-white'
+                                    : 'bg-slate-100 text-slate-400 dark:bg-slate-800'
                             }`}
                         >
                             {s}
@@ -109,7 +109,7 @@ export function PhoneWizard({
                         />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <Label>Meta WABA ID</Label>
+                        <Label>WhatsApp Business account ID</Label>
                         <Input
                             placeholder="e.g. 9817293810294"
                             value={wabaId}
@@ -121,7 +121,7 @@ export function PhoneWizard({
 
             {step === 3 && (
                 <div className="flex flex-col items-center justify-center space-y-3 rounded-lg border border-dashed p-6 text-center">
-                    <div className="rounded-full bg-emerald-500/10 p-3 text-emerald-600 dark:text-emerald-400">
+                    <div className="rounded-full bg-brand-500/10 p-3 text-brand-600 dark:text-brand-400">
                         <Smartphone className="h-6 w-6" />
                     </div>
                     <h3 className="text-sm font-semibold">Ready to Register</h3>
@@ -144,7 +144,7 @@ export function PhoneWizard({
                 </Button>
                 <Button
                     size="sm"
-                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    
                     disabled={
                         isLoading ||
                         (step === 1 && (!phone || !name)) ||

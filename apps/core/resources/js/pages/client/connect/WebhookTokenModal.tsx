@@ -40,8 +40,10 @@ export function WebhookTokenModal({ open, onOpenChange, currentToken }: WebhookT
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
         if (!token.trim() || token.trim().length < 8) {
             toast.error('Verify token must be at least 8 characters long.');
+
             return;
         }
 
@@ -69,8 +71,8 @@ export function WebhookTokenModal({ open, onOpenChange, currentToken }: WebhookT
             <DialogContent className="sm:max-w-md border-border/80 bg-card text-card-foreground">
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <DialogHeader>
-                        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10">
+                        <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500/10">
                                 <KeyRound className="h-5 w-5" />
                             </div>
                             <div>
@@ -97,7 +99,7 @@ export function WebhookTokenModal({ open, onOpenChange, currentToken }: WebhookT
                                     placeholder="Enter verify token secret..."
                                     value={token}
                                     onChange={(e) => setToken(e.target.value)}
-                                    className="font-mono text-xs bg-muted/30 pr-10"
+                                    className="tabular-nums text-xs bg-muted/30 pr-10"
                                 />
                                 <button
                                     type="button"
@@ -110,7 +112,7 @@ export function WebhookTokenModal({ open, onOpenChange, currentToken }: WebhookT
                         </div>
 
                         <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 p-2.5">
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-2xs text-muted-foreground">
                                 Need a secure randomized token?
                             </div>
                             <Button
@@ -118,15 +120,15 @@ export function WebhookTokenModal({ open, onOpenChange, currentToken }: WebhookT
                                 variant="outline"
                                 size="sm"
                                 onClick={generateRandomToken}
-                                className="h-7 gap-1.5 text-[11px]"
+                                className="h-7 gap-1.5 text-2xs"
                             >
                                 <RefreshCw className="h-3 w-3" />
                                 Generate
                             </Button>
                         </div>
 
-                        <div className="flex items-start gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5 text-[11px] text-emerald-800 dark:text-emerald-300">
-                            <Shield className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                        <div className="flex items-start gap-2 rounded-lg border border-brand-500/20 bg-brand-500/5 p-2.5 text-2xs text-brand-800 dark:text-brand-300">
+                            <Shield className="h-4 w-4 shrink-0 text-brand-600 mt-0.5" />
                             <span>
                                 Make sure to enter the exact same verify token in your Meta App Dashboard under <strong>Webhooks &gt; WhatsApp / Instagram / Messenger</strong>.
                             </span>
@@ -147,7 +149,7 @@ export function WebhookTokenModal({ open, onOpenChange, currentToken }: WebhookT
                             type="submit"
                             size="sm"
                             disabled={submitting}
-                            className="bg-[#027A48] hover:bg-[#026838] text-white text-xs font-medium"
+                            className="text-xs font-medium"
                         >
                             {submitting ? 'Updating...' : 'Save Verify Token'}
                         </Button>

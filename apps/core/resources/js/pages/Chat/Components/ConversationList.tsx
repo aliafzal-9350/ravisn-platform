@@ -1,6 +1,8 @@
 import { MessageSquare, Search } from 'lucide-react';
 import * as React from 'react';
+import { ChannelMark } from '@/components/channel-mark';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
 
 export interface ContactDetails {
     id: string;
@@ -156,67 +158,38 @@ export function ConversationList({
         return d.toLocaleDateString([], { month: 'short', day: '2-digit' });
     };
 
-    const getChannelBadgeColor = (channelType: string) => {
-        switch (channelType) {
-            case 'whatsapp':
-                return {
-                    dot: 'bg-[#16A34A]',
-                    pill: 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30',
-                    label: 'WhatsApp',
-                };
-            case 'messenger':
-                return {
-                    dot: 'bg-[#2563EB]',
-                    pill: 'border-blue-500/40 text-blue-700 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/30',
-                    label: 'Messenger',
-                };
-            case 'instagram':
-                return {
-                    dot: 'bg-[#C026D3]',
-                    pill: 'border-fuchsia-500/40 text-fuchsia-700 dark:text-fuchsia-400 bg-fuchsia-50/50 dark:bg-fuchsia-950/30',
-                    label: 'Instagram',
-                };
-            default:
-                return {
-                    dot: 'bg-emerald-600',
-                    pill: 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30',
-                    label: 'WhatsApp',
-                };
-        }
-    };
-
     return (
-        <aside className={`${className} h-full w-full shrink-0 flex-col md:w-[300px] overflow-hidden border-r border-[#E2E8F0] bg-[#FFFFFF] select-none dark:border-[#1E293B] dark:bg-[#131B2E]`}>
+        <aside className={`${className} h-full w-full shrink-0 flex-col overflow-hidden border-r bg-card select-none max-md:pb-14 lg:w-[320px]`}>
             {/* Header & Count */}
-            <div className="flex items-center justify-between p-3.5 pb-2.5">
+            <div className="flex items-center justify-between h-16 shrink-0 px-4">
                 <div className="flex items-center gap-2">
-                    <SidebarTrigger className="-ml-1 md:hidden" />
-                    <h2 className="text-base font-bold tracking-tight text-foreground">
+                    <SidebarTrigger className="-ml-2 max-md:hidden" />
+                    <h2 className="text-xl font-semibold tracking-tight">
                         Inbox
                     </h2>
-                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        {openCount} Open
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        {openCount} open
                     </span>
                 </div>
             </div>
 
             {/* Search Bar */}
-            <div className="px-3 pb-2.5">
+            <div className="px-4 pb-3">
                 <div className="relative">
-                    <Search className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                     <input
                         type="text"
                         aria-label="Search messages and contacts"
-                        placeholder="Search messages, contacts..."
+                        placeholder="Search chats"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full rounded-lg border border-[#E2E8F0] bg-slate-50/60 py-1.5 pr-2.5 pl-8 text-xs text-foreground transition-all placeholder:text-muted-foreground focus:ring-1 focus:ring-emerald-500 focus:outline-none dark:border-[#1E293B] dark:bg-[#0B0F17]/50"
+                        className="h-10 w-full rounded-lg bg-muted pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
                     />
                 </div>
             </div>
 
             {/* Channel Filter Pills */}
-            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 pb-2.5">
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto px-4 pb-2">
                 {(
                     [
                         { id: 'all', label: 'All' },
@@ -232,10 +205,10 @@ export function ConversationList({
                             key={c.id}
                             type="button"
                             onClick={() => setChannelFilter(c.id)}
-                            className={`shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-all ${
+                            className={`h-9 shrink-0 rounded-full px-3 text-xs font-medium transition-colors md:h-8 md:px-2.5 ${
                                 isActive
-                                    ? 'bg-slate-900 text-white shadow-xs dark:bg-slate-100 dark:text-slate-900'
-                                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/60'
+                                    ? 'bg-foreground text-background'
+                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                             }`}
                         >
                             {c.label}
@@ -245,7 +218,7 @@ export function ConversationList({
             </div>
 
             {/* Status Filter Tabs */}
-            <div className="flex items-center gap-4 overflow-x-hidden border-b border-[#E2E8F0] px-3 dark:border-[#1E293B]">
+            <div className="flex items-center gap-5 border-b px-4">
                 {(
                     [
                         { id: 'open', label: 'Open' },
@@ -260,10 +233,10 @@ export function ConversationList({
                             key={tab.id}
                             type="button"
                             onClick={() => setStatusTab(tab.id)}
-                            className={`relative cursor-pointer pb-2 text-xs font-medium transition-all ${
+                            className={`-mb-px h-10 border-b-2 text-sm font-medium transition-colors ${
                                 isActive
-                                    ? 'border-b-2 border-emerald-500 font-semibold text-foreground'
-                                    : 'text-muted-foreground hover:text-foreground'
+                                    ? 'border-primary text-foreground'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
                             }`}
                         >
                             {tab.label}
@@ -273,21 +246,21 @@ export function ConversationList({
             </div>
 
             {/* Thread List Items */}
-            <div className="flex-1 divide-y divide-[#E2E8F0]/50 overflow-y-auto dark:divide-[#1E293B]/50">
+            <div className="flex-1 overflow-y-auto">
                 {filteredThreads.length === 0 ? (
                     <div className="flex h-48 flex-col items-center justify-center p-8 text-center">
                         <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800">
                             <MessageSquare className="h-5 w-5 stroke-[1.5]" />
                         </div>
-                        <p className="text-xs font-medium text-foreground">
-                            No conversations
+                        <p className="text-sm font-medium">
+                            No chats here
                         </p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             {searchQuery ||
                             channelFilter !== 'all' ||
                             statusTab !== 'open'
-                                ? 'Try clearing filters'
-                                : 'Waiting for inbound messages'}
+                                ? 'Try another filter or search.'
+                                : 'New customer messages appear here.'}
                         </p>
                     </div>
                 ) : (
@@ -301,9 +274,7 @@ export function ConversationList({
                         const displayTime = formatDisplayTime(
                             thread.last_message_at,
                         );
-                        const channelMeta = getChannelBadgeColor(
-                            thread.channel_type,
-                        );
+                        const isUnread = Boolean(thread.unread_count);
 
                         return (
                             <button
@@ -311,69 +282,50 @@ export function ConversationList({
                                 type="button"
                                 aria-current={isSelected}
                                 onClick={() => onSelectThread(thread.id)}
-                                className={`block w-full cursor-pointer border-l-3 p-3.5 text-left transition-all ${
+                                className={cn(
+                                    'relative flex w-full items-center gap-3 px-4 py-3 text-left outline-hidden transition-colors focus-visible:bg-muted',
                                     isSelected
-                                        ? 'border-y border-y-[#99F6E4]/70 border-l-[#16A34A] bg-[#F0FDFA] dark:border-y-teal-800/50 dark:bg-teal-950/30'
-                                        : 'border-l-transparent bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800/30'
-                                }`}
+                                        ? 'lg:bg-accent lg:before:absolute lg:before:inset-y-0 lg:before:left-0 lg:before:w-1 lg:before:bg-primary'
+                                        : 'hover:bg-muted/60',
+                                )}
                             >
-                                <div className="flex items-start gap-3">
-                                    {/* Avatar circle with channel dot */}
-                                    <div className="relative mt-0.5 shrink-0">
-                                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-200/80 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-                                            {initials}
-                                        </div>
-                                        <span
-                                            className={`absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white dark:border-[#131B2E] ${channelMeta.dot}`}
+                                <span className="relative shrink-0">
+                                    <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-sm font-medium text-secondary-foreground">
+                                        {initials}
+                                    </span>
+                                    <span className="absolute -right-1 -bottom-1 rounded-full bg-card p-0.5">
+                                        <ChannelMark
+                                            channel={thread.channel_type}
+                                            className="size-4 rounded-full [&>svg]:size-2.5"
                                         />
-                                    </div>
-
-                                    {/* Thread details */}
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center justify-between gap-1">
-                                            <h3 className="truncate text-xs font-semibold text-foreground">
-                                                {contactName}
-                                            </h3>
-                                            <span className="shrink-0 text-[11px] text-muted-foreground">
-                                                {displayTime}
-                                            </span>
-                                        </div>
-
-                                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                                            {thread.last_message_preview}
-                                        </p>
-
-                                        {/* Micro-pills row */}
-                                        <div className="mt-2 flex min-w-0 items-center gap-1.5">
-                                            {/* Channel outline pill */}
-                                            <span
-                                                className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${channelMeta.pill}`}
-                                            >
-                                                {channelMeta.label}
-                                            </span>
-
-                                            {/* Session timer pill */}
-                                            <span
-                                                className="max-w-[110px] truncate rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                                                title={thread.session_formatted}
-                                            >
-                                                {thread.session_formatted}
-                                            </span>
-
-                                            <StateBadge thread={thread} />
-
-                                            {/* Unread count badge */}
-                                            {Boolean(
-                                                thread.unread_count &&
-                                                thread.unread_count > 0,
-                                            ) && (
-                                                <span className="ml-auto flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold text-white">
-                                                    {thread.unread_count}
-                                                </span>
+                                    </span>
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="flex items-baseline justify-between gap-2">
+                                        <span className={cn('truncate text-sm', isUnread ? 'font-semibold' : 'font-medium')}>
+                                            {contactName}
+                                        </span>
+                                        <span className={cn('shrink-0 text-2xs', isUnread ? 'font-medium text-primary' : 'text-muted-foreground')}>
+                                            {displayTime}
+                                        </span>
+                                    </span>
+                                    <span className="mt-0.5 flex items-center gap-2">
+                                        <span
+                                            className={cn(
+                                                'min-w-0 flex-1 truncate text-xs',
+                                                isUnread ? 'text-foreground' : 'text-muted-foreground',
                                             )}
-                                        </div>
-                                    </div>
-                                </div>
+                                        >
+                                            {thread.last_message_preview}
+                                        </span>
+                                        <StateBadge thread={thread} />
+                                        {isUnread && (
+                                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-2xs font-semibold text-primary-foreground">
+                                                {thread.unread_count}
+                                            </span>
+                                        )}
+                                    </span>
+                                </span>
                             </button>
                         );
                     })
@@ -393,21 +345,21 @@ export function StateBadge({
         thread.status === 'resolved'
             ? [
                   'Resolved',
-                  'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+                  'bg-muted text-muted-foreground',
               ]
             : !thread.bot_active || thread.status === 'human_takeover'
               ? [
-                    'Human',
-                    'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+                    'Your team',
+                    'bg-amber-500/18 text-amber-700 dark:text-amber-300',
                 ]
               : [
                     'AI',
-                    'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
+                    'bg-brand-500/14 text-brand-700 dark:text-brand-300',
                 ];
 
     return (
         <span
-            className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${style}`}
+            className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-medium ${style}`}
         >
             {label}
         </span>

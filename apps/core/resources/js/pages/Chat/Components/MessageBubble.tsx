@@ -1,4 +1,3 @@
-import * as React from 'react';
 import {
     AlertCircle,
     Check,
@@ -14,12 +13,15 @@ import {
     Play,
     X,
 } from 'lucide-react';
+import * as React from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
 import type { ThreadMessage } from './MessageThread';
 
 // Turns 'order_support' into 'Order support' for display.
 function formatIntentLabel(intent: string): string {
     const spaced = intent.replace(/_/g, ' ');
+
     return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
@@ -59,6 +61,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
     const audioRef = React.useRef<HTMLAudioElement | null>(null);
 
     const isInbound = message.direction === 'inbound';
+    const isAi = Boolean(message.is_ai_generated);
     const isNote = message.message_type === 'note';
     const isAudio = message.message_type === 'audio' || message.message_type === 'voice';
     const isImage =
@@ -80,9 +83,13 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 
     // Format seconds to mm:ss
     const formatTime = (secs: number) => {
-        if (!secs || isNaN(secs)) return '0:00';
+        if (!secs || isNaN(secs)) {
+return '0:00';
+}
+
         const m = Math.floor(secs / 60);
         const s = Math.floor(secs % 60);
+
         return `${m}:${s < 10 ? '0' : ''}${s}`;
     };
 
@@ -107,6 +114,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             const current = audioRef.current.currentTime;
             const dur = audioRef.current.duration;
             setCurrentTime(formatTime(current));
+
             if (dur && !isNaN(dur)) {
                 setDuration(formatTime(dur));
                 setPlaybackProgress((current / dur) * 100);
@@ -128,7 +136,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 
     // WhatsApp-Style Read Receipt Status Icon
     const renderStatusTicks = () => {
-        if (isInbound || isNote) return null;
+        if (isInbound || isNote) {
+return null;
+}
 
         const status = message.status?.toLowerCase() || 'sent';
 
@@ -150,7 +160,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             case 'delivered':
                 // Double grey ticks
                 return (
-                    <span title="Delivered" className="inline-flex items-center text-slate-400 dark:text-slate-500 transition-colors">
+                    <span title="Delivered" className="inline-flex items-center ">
                         <CheckCheck className="h-3.5 w-3.5 stroke-[2]" />
                     </span>
                 );
@@ -158,7 +168,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             default:
                 // Single grey tick
                 return (
-                    <span title="Sent to Meta" className="inline-flex items-center text-slate-400 dark:text-slate-500 transition-colors">
+                    <span title="Sent to Meta" className="inline-flex items-center ">
                         <Check className="h-3.5 w-3.5 stroke-[2]" />
                     </span>
                 );
@@ -180,45 +190,51 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                     : 'items-end'
             }`}
         >
-            {/* 1. Internal Staff Note Card */}
+            {/* 1. Team note Card */}
             {isNote ? (
-                <div className="w-full max-w-lg rounded-2xl p-4 bg-amber-50/95 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 shadow-xs animate-in fade-in duration-200">
+                <div className="w-full max-w-lg rounded-2xl p-4 border border-dashed border-amber-400 bg-amber-50 dark:border-amber-600/60 dark:bg-amber-950/30 text-amber-950 dark:text-amber-100 shadow-xs animate-in fade-in duration-200">
                     <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-amber-200/70 dark:border-amber-800/50">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-300">
                             <Lock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                            <span>Internal Staff Note</span>
+                            <span>Team note</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-200/60 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60">
-                            Staff Only · Not Sent to Customer
+                        <span className="px-2 py-0.5 rounded-full text-2xs font-semibold bg-amber-200/60 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60">
+                            Not sent to the customer
                         </span>
                     </div>
 
-                    <p className="text-xs leading-relaxed whitespace-pre-line break-words text-amber-950 dark:text-amber-100">
+                    <p className="text-sm leading-relaxed whitespace-pre-line break-words text-amber-950 dark:text-amber-100">
                         {message.content}
                     </p>
 
-                    <div className="flex items-center justify-end gap-1.5 mt-2 text-[10px] text-amber-700/80 dark:text-amber-400/80">
+                    <div className="flex items-center justify-end gap-1.5 mt-2 text-2xs text-amber-700/80 dark:text-amber-400/80">
                         <span>{timeString}</span>
                     </div>
                 </div>
             ) : (
                 /* 2. Standard Chat Bubble (Inbound or Outbound) */
                 <div
-                    className={`max-w-[80%] sm:max-w-[70%] rounded-2xl p-4 shadow-xs text-xs leading-relaxed border transition-all ${
+                    className={cn(
+                        'max-w-[86%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[75%]',
                         isInbound
-                            ? 'rounded-tl-sm bg-[#FFFFFF] dark:bg-[#131B2E] border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#F8FAFC]'
-                            : 'rounded-tr-sm bg-[#F0FDFA] dark:bg-teal-950/40 border-[#99F6E4] dark:border-teal-800/80 text-[#0F172A] dark:text-[#F8FAFC]'
-                    }`}
+                            ? 'rounded-bl-md border bg-card'
+                            : isAi
+                              ? 'rounded-br-md bg-brand-100 text-brand-950 dark:bg-brand-900 dark:text-brand-50'
+                              : 'rounded-br-md bg-amber-100 text-amber-950 dark:bg-amber-500/20 dark:text-amber-50',
+                    )}
                 >
+                    {!isInbound && (
+                        <p className="mb-1 text-2xs font-semibold opacity-80">{isAi ? 'AI' : 'Your team'}</p>
+                    )}
                     {message.campaign_name && (
-                        <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-teal-800 dark:text-teal-300">
+                        <p className="mb-1.5 flex items-center gap-1 text-2xs font-medium text-brand-800 dark:text-brand-300">
                             <Megaphone className="h-3 w-3" />
                             Campaign: {message.campaign_name}
                         </p>
                     )}
 
                     {!message.media_url && (isImage || isPdf || isAudio) && (
-                        <p className="mb-2 text-[11px] italic text-muted-foreground">
+                        <p className="mb-2 text-2xs italic text-muted-foreground">
                             {message.media_deleted
                                 ? 'The recording was deleted after its keeping time.'
                                 : isAudio
@@ -260,8 +276,8 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                         <p className="text-xs font-semibold text-foreground truncate">
                                             {message.content || 'Document Attachment.pdf'}
                                         </p>
-                                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                                            PDF Document · Ready to View
+                                        <p className="text-2xs text-muted-foreground ">
+                                            PDF document
                                         </p>
                                     </div>
                                 </div>
@@ -270,7 +286,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                     <button
                                         type="button"
                                         onClick={() => setShowEmbedPdf(!showEmbedPdf)}
-                                        className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium transition-colors cursor-pointer"
+                                        className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-2xs font-medium transition-colors cursor-pointer"
                                         title={showEmbedPdf ? 'Hide preview' : 'Quick preview'}
                                     >
                                         <Eye className="h-3.5 w-3.5" />
@@ -280,7 +296,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         download
-                                        className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-xs"
+                                        className="p-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition-colors cursor-pointer shadow-xs"
                                         title="Download PDF"
                                     >
                                         <Download className="h-3.5 w-3.5" />
@@ -325,8 +341,8 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                     aria-label={isPlaying ? 'Pause voice note' : 'Play voice note'}
                                     className={`w-9 h-9 rounded-full flex items-center justify-center text-white transition-transform active:scale-95 shadow-xs cursor-pointer shrink-0 ${
                                         isPlaying
-                                            ? 'bg-emerald-700 dark:bg-emerald-600'
-                                            : 'bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-700'
+                                            ? 'bg-brand-700 dark:bg-brand-600'
+                                            : 'bg-brand-600 dark:bg-brand-500 hover:bg-brand-700'
                                     }`}
                                     title={isPlaying ? 'Pause' : 'Play voice note'}
                                 >
@@ -349,7 +365,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                                 style={{ height: `${height}px` }}
                                                 className={`w-1 rounded-full transition-colors duration-150 ${
                                                     isPlayed
-                                                        ? 'bg-emerald-600 dark:bg-emerald-400'
+                                                        ? 'bg-brand-600 dark:bg-brand-400'
                                                         : 'bg-slate-300 dark:bg-slate-700'
                                                 }`}
                                             />
@@ -358,15 +374,15 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                 </div>
 
                                 {/* Audio Duration Counter */}
-                                <span className="text-[11px] font-mono text-muted-foreground shrink-0 select-none">
+                                <span className="text-2xs tabular-nums text-muted-foreground shrink-0 select-none">
                                     {isPlaying ? currentTime : duration !== '0:00' ? duration : '--:--'}
                                 </span>
                             </div>
 
                             {/* Groq Whisper ASR Transcript Container */}
                             {transcriptText && (
-                                <div className="mt-2.5 p-3 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 text-emerald-950 dark:text-emerald-100 shadow-xs animate-in fade-in duration-200">
-                                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">
+                                <div className="mt-2.5 p-3 rounded-xl bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/20 text-brand-950 dark:text-brand-100 shadow-xs animate-in fade-in duration-200">
+                                    <div className="flex items-center gap-1.5 text-2xs font-bold text-brand-700 dark:text-brand-400 mb-1">
                                         <Mic className="h-3 w-3 stroke-[2.2]" />
                                         <span>Voice note transcript</span>
                                     </div>
@@ -392,15 +408,15 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                             <CollapsibleTrigger asChild>
                                 <button
                                     type="button"
-                                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                                    className="flex w-full items-center justify-between gap-2 rounded-lg bg-black/5 dark:bg-white/8 px-2.5 py-2 text-xs font-medium hover:bg-black/8 dark:hover:bg-white/12 transition-colors"
                                 >
-                                    <span>AI Reasoning</span>
+                                    <span>Why the AI said this</span>
                                     <ChevronDown
                                         className={`h-3 w-3 shrink-0 transition-transform duration-200 ${showReasoning ? 'rotate-180' : ''}`}
                                     />
                                 </button>
                             </CollapsibleTrigger>
-                            <CollapsibleContent className="mt-1.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-2.5 text-[11px] leading-relaxed text-foreground/80 space-y-1 animate-in fade-in duration-150">
+                            <CollapsibleContent className="mt-1.5 rounded-lg bg-card/70 p-3 text-xs leading-relaxed text-foreground/80 space-y-1 animate-in fade-in duration-150">
                                 {message.detected_intent && (
                                     <p>
                                         <span className="font-medium text-foreground/60">Intent:</span>{' '}
@@ -495,7 +511,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 
                     {/* What the AI understood from the customer's message */}
                     {isInbound && message.detected_intent && (
-                        <p className="mt-2 text-[11px] text-muted-foreground">
+                        <p className="mt-2 text-2xs text-muted-foreground">
                             {formatIntentLabel(message.detected_intent)}
                             {message.frustration_score != null &&
                                 ` · Frustration ${Math.round(message.frustration_score * 100)}%`}
@@ -503,7 +519,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                     )}
 
                     {/* Footer: Timestamp & WhatsApp Status Checkmarks */}
-                    <div className="flex items-center justify-end gap-1.5 mt-1.5 text-[10px] text-muted-foreground select-none">
+                    <div className="flex items-center justify-end gap-1.5 mt-1.5 text-2xs opacity-75 select-none">
                         <span>{timeString}</span>
                         {renderStatusTicks()}
                     </div>

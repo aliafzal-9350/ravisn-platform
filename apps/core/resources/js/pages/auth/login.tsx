@@ -36,7 +36,7 @@ export default function Login({ status, canResetPassword }: Props) {
                 {/* 1. Google OAuth at the very top */}
                 <a
                     href="/auth/google/redirect"
-                    className="inline-flex items-center justify-center gap-3 w-full h-11 rounded-xl border border-border/80 bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-xs hover:bg-muted/80 hover:border-emerald-500/40 transition-all"
+                    className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-input bg-card px-4 text-sm font-medium transition-colors hover:bg-accent"
                 >
                     <svg className="h-4 w-4" viewBox="0 0 24 24">
                         <path
@@ -64,7 +64,7 @@ export default function Login({ status, canResetPassword }: Props) {
                     <div className="absolute inset-0 flex items-center">
                         <span className="w-full border-t border-border" />
                     </div>
-                    <div className="relative flex justify-center text-[10px] tracking-wider uppercase font-semibold">
+                    <div className="relative flex justify-center text-xs">
                         <span className="bg-card px-3 text-muted-foreground">Or continue with email</span>
                     </div>
                 </div>
@@ -73,7 +73,7 @@ export default function Login({ status, canResetPassword }: Props) {
                 <form onSubmit={submit} className="flex flex-col gap-4">
                     <div className="grid gap-4 text-left">
                         <div className="grid gap-1.5">
-                            <Label htmlFor="email" className="text-xs font-semibold">Email address</Label>
+                            <Label htmlFor="email">Email address</Label>
                             <Input
                                 id="email"
                                 type="email"
@@ -85,18 +85,17 @@ export default function Login({ status, canResetPassword }: Props) {
                                 tabIndex={1}
                                 autoComplete="email"
                                 placeholder="email@example.com"
-                                className="text-xs"
                             />
                             <InputError message={errors.email} />
                         </div>
 
                         <div className="grid gap-1.5">
                             <div className="flex items-center justify-between">
-                                <Label htmlFor="password" className="text-xs font-semibold">Password</Label>
+                                <Label htmlFor="password">Password</Label>
                                 {canResetPassword && (
                                     <TextLink
                                         href="/forgot-password"
-                                        className="text-xs text-emerald-600 hover:text-emerald-700"
+                                        className="py-1 text-sm"
                                         tabIndex={5}
                                     >
                                         Forgot your password?
@@ -112,7 +111,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                 tabIndex={2}
                                 autoComplete="current-password"
                                 placeholder="Password"
-                                className="text-xs"
                             />
                             <InputError message={errors.password} />
                         </div>
@@ -125,12 +123,12 @@ export default function Login({ status, canResetPassword }: Props) {
                                 onCheckedChange={(checked) => setData('remember', Boolean(checked))}
                                 tabIndex={3}
                             />
-                            <Label htmlFor="remember" className="text-xs font-normal text-muted-foreground">Remember me</Label>
+                            <Label htmlFor="remember" className="py-2 text-sm font-normal text-muted-foreground">Remember me</Label>
                         </div>
 
                         <Button
                             type="submit"
-                            className="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-10 rounded-xl shadow-xs transition-colors"
+                            className="mt-2 h-11 w-full"
                             tabIndex={4}
                             disabled={processing}
                             data-test="login-button"
@@ -140,13 +138,13 @@ export default function Login({ status, canResetPassword }: Props) {
                         </Button>
                     </div>
 
-                    <p className="text-center text-xs text-muted-foreground mt-2">
-                        Accounts are by invitation. Ask your workspace administrator for an invite.
+                    <p className="mt-2 text-center text-sm text-muted-foreground">
+                        No account? Ask your workspace admin for an invitation.
                     </p>
                 </form>
 
                 {status && (
-                    <div className="mb-2 text-center text-xs font-medium text-emerald-600">
+                    <div className="mb-2 text-center text-xs font-medium text-brand-600">
                         {status}
                     </div>
                 )}
@@ -156,6 +154,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Welcome back',
+    description: 'Log in to your workspace.',
 };

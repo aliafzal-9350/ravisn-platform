@@ -43,6 +43,7 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                 setWabaId(initialData.waba_id || '');
                 setPhoneNumberId(initialData.phone_number_id || '');
             }
+
             setErrors({});
         }
     }, [open, initialData]);
@@ -52,17 +53,20 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
         const newErrors: Record<string, string> = {};
 
         if (!wabaId.trim()) {
-            newErrors.waba_id = 'WhatsApp Business Account ID (WABA ID) is required.';
+            newErrors.waba_id = 'WhatsApp Business account ID is required.';
         }
+
         if (!phoneNumberId.trim()) {
             newErrors.phone_number_id = 'Phone Number ID is required.';
         }
+
         if (!systemUserToken.trim()) {
             newErrors.system_user_token = 'An access token is required so Meta can confirm this number.';
         }
 
         if (Object.keys(newErrors).length > 0) {
             setErrors(newErrors);
+
             return;
         }
 
@@ -101,13 +105,13 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
             <DialogContent className="sm:max-w-lg border-border/80 bg-card text-card-foreground">
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <DialogHeader>
-                        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10">
+                        <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500/10">
                                 <Key className="h-5 w-5" />
                             </div>
                             <div>
                                 <DialogTitle className="text-lg font-bold text-foreground">
-                                    Manual WABA Linkup
+                                    Add WhatsApp with your own keys
                                 </DialogTitle>
                                 <DialogDescription className="text-xs text-muted-foreground">
                                     Bind Meta WhatsApp Cloud API credentials directly to your workspace.
@@ -127,10 +131,10 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                                     placeholder="e.g. +1 555 123 4567"
                                     value={phoneNumber}
                                     onChange={(e) => setPhoneNumber(e.target.value)}
-                                    className="font-mono text-xs bg-muted/30"
+                                    className="tabular-nums text-xs bg-muted/30"
                                 />
                                 {errors.phone_number && (
-                                    <p className="text-[11px] text-rose-500">{errors.phone_number}</p>
+                                    <p className="text-2xs text-rose-600 dark:text-rose-400">{errors.phone_number}</p>
                                 )}
                             </div>
 
@@ -146,14 +150,14 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                                     className="text-xs bg-muted/30"
                                 />
                                 {errors.verified_name && (
-                                    <p className="text-[11px] text-rose-500">{errors.verified_name}</p>
+                                    <p className="text-2xs text-rose-600 dark:text-rose-400">{errors.verified_name}</p>
                                 )}
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
                             <Label htmlFor="waba_id" className="text-xs font-semibold text-foreground">
-                                WhatsApp Business Account ID (WABA ID) <span className="text-rose-500">*</span>
+                                WhatsApp Business account ID <span className="text-rose-600 dark:text-rose-400">*</span>
                             </Label>
                             <Input
                                 id="waba_id"
@@ -161,16 +165,16 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                                 placeholder="e.g. 1092837465019"
                                 value={wabaId}
                                 onChange={(e) => setWabaId(e.target.value)}
-                                className="font-mono text-xs bg-muted/30"
+                                className="tabular-nums text-xs bg-muted/30"
                             />
                             {errors.waba_id && (
-                                <p className="text-[11px] text-rose-500">{errors.waba_id}</p>
+                                <p className="text-2xs text-rose-600 dark:text-rose-400">{errors.waba_id}</p>
                             )}
                         </div>
 
                         <div className="space-y-1.5">
                             <Label htmlFor="phone_number_id" className="text-xs font-semibold text-foreground">
-                                Phone Number ID <span className="text-rose-500">*</span>
+                                Phone Number ID <span className="text-rose-600 dark:text-rose-400">*</span>
                             </Label>
                             <Input
                                 id="phone_number_id"
@@ -178,19 +182,19 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                                 placeholder="e.g. 5647382910842"
                                 value={phoneNumberId}
                                 onChange={(e) => setPhoneNumberId(e.target.value)}
-                                className="font-mono text-xs bg-muted/30"
+                                className="tabular-nums text-xs bg-muted/30"
                             />
                             {errors.phone_number_id && (
-                                <p className="text-[11px] text-rose-500">{errors.phone_number_id}</p>
+                                <p className="text-2xs text-rose-600 dark:text-rose-400">{errors.phone_number_id}</p>
                             )}
                         </div>
 
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="system_user_token" className="text-xs font-semibold text-foreground">
-                                    Permanent System User Access Token <span className="text-rose-500">*</span>
+                                    Permanent System User Access Token <span className="text-rose-600 dark:text-rose-400">*</span>
                                 </Label>
-                                <span className="text-[10px] text-muted-foreground">Meta Graph API</span>
+                                <span className="text-2xs text-muted-foreground">Meta Graph API</span>
                             </div>
                             <div className="relative">
                                 <Input
@@ -200,7 +204,7 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                                     placeholder="EAAG..."
                                     value={systemUserToken}
                                     onChange={(e) => setSystemUserToken(e.target.value)}
-                                    className="font-mono text-xs bg-muted/30 pr-10"
+                                    className="tabular-nums text-xs bg-muted/30 pr-10"
                                 />
                                 <button
                                     type="button"
@@ -211,9 +215,9 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                                 </button>
                             </div>
                             {errors.system_user_token && (
-                                <p className="text-[11px] text-rose-500">{errors.system_user_token}</p>
+                                <p className="text-2xs text-rose-600 dark:text-rose-400">{errors.system_user_token}</p>
                             )}
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-2xs text-muted-foreground">
                                 Verified with Meta before linking, then stored encrypted. Required for message dispatch.
                             </p>
                         </div>
@@ -233,9 +237,9 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                             type="submit"
                             size="sm"
                             disabled={submitting}
-                            className="bg-[#027A48] hover:bg-[#026838] text-white text-xs font-medium"
+                            className="text-xs font-medium"
                         >
-                            {submitting ? 'Verifying & Linking...' : 'Link WhatsApp WABA'}
+                            {submitting ? 'Checking…' : 'Connect WhatsApp'}
                         </Button>
                     </DialogFooter>
                 </form>

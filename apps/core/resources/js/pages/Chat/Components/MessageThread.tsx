@@ -1,7 +1,8 @@
-import { ArrowLeft, Bot, PanelRight } from 'lucide-react';
+import { ArrowLeft, Bot, Check, Clock, PanelRight, UserRound } from 'lucide-react';
 import * as React from 'react';
+import { ChannelMark, channelMeta } from '@/components/channel-mark';
+import { cn } from '@/lib/utils';
 import type { ContactDetails, ThreadItem } from './ConversationList';
-import { StateBadge } from './ConversationList';
 import { MessageBubble } from './MessageBubble';
 import { MessageComposer } from './MessageComposer';
 
@@ -69,6 +70,27 @@ interface MessageThreadProps {
     ) => Promise<boolean>;
 }
 
+const formatTimeLeft = (seconds: number) =>
+    seconds < 3600 ? `${Math.max(1, Math.floor(seconds / 60))}m` : `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+
+const formatDay = (value?: string) => {
+    if (!value) {
+        return '';
+    }
+
+    const day = new Date(value);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (day.toDateString() === new Date().toDateString()) {
+        return 'Today';
+    }
+
+    return day.toDateString() === yesterday.toDateString()
+        ? 'Yesterday'
+        : day.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
 export function MessageThread({
     thread,
     contact,
@@ -108,18 +130,6 @@ export function MessageThread({
         return () => clearInterval(timer);
     }, [secondsRemaining]);
 
-    const formatCountdown = (totalSeconds: number) => {
-        if (totalSeconds <= 0) {
-            return '00:00:00';
-        }
-
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
-
-        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-    };
-
     // Auto-scroll to bottom on message updates
     React.useEffect(() => {
         if (scrollContainerRef.current) {
@@ -130,17 +140,15 @@ export function MessageThread({
 
     if (!thread) {
         return (
-            <section className="hidden h-full min-w-0 flex-1 flex-col items-center justify-center bg-[#FAFCFD] p-8 text-center select-none md:flex dark:bg-[#0B0F17]">
-                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-200/60 bg-emerald-50 text-emerald-600 shadow-xs dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400">
+            <section className="hidden h-full min-w-0 flex-1 flex-col items-center justify-center bg-background p-8 text-center select-none lg:flex">
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-brand-200/60 bg-brand-50 text-brand-600 shadow-xs dark:border-brand-800/40 dark:bg-brand-950/40 dark:text-brand-400">
                     <Bot className="h-7 w-7 stroke-[1.5]" />
                 </div>
                 <h3 className="text-sm font-bold text-foreground">
-                    Omnichannel Autonomous Inbox
+                    Pick a chat to read it
                 </h3>
                 <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                    Select a conversation on the left to start messaging, or
-                    wait for incoming WhatsApp, Instagram, or Messenger
-                    messages.
+                    WhatsApp, Instagram and Messenger chats all open here.
                 </p>
             </section>
         );
@@ -155,130 +163,74 @@ export function MessageThread({
         .toUpperCase();
     const phone = contact?.phone_number || contact?.phone || '';
     const company = contact?.company_name || '';
-    const subtitle = [phone, company].filter(Boolean).join(' • ');
+    const subtitle = [phone, company].filter(Boolean).join(', ');
 
     const isSessionActive = secondsRemaining > 0;
-    const sessionTimerText = isSessionActive
-        ? `SESSION ACTIVE • ${formatCountdown(secondsRemaining)}`
-        : 'SESSION EXPIRED';
-
-    const getChannelPill = (channelType: string) => {
-        switch (channelType) {
-            case 'whatsapp':
-                return {
-                    pill: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-                    dot: 'bg-[#16A34A]',
-                    label: 'WhatsApp',
-                };
-            case 'messenger':
-                return {
-                    pill: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800',
-                    dot: 'bg-[#2563EB]',
-                    label: 'Messenger',
-                };
-            case 'instagram':
-                return {
-                    pill: 'bg-fuchsia-50 dark:bg-fuchsia-950/40 text-fuchsia-700 dark:text-fuchsia-400 border-fuchsia-200 dark:border-fuchsia-800',
-                    dot: 'bg-[#C026D3]',
-                    label: 'Instagram',
-                };
-            default:
-                return {
-                    pill: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-                    dot: 'bg-[#16A34A]',
-                    label: 'WhatsApp',
-                };
-        }
-    };
-
-    const channelMeta = getChannelPill(thread.channel_type);
     const isResolved = thread.status === 'resolved';
     const needsPerson =
         !isResolved &&
         (!thread.bot_active || thread.status === 'human_takeover');
 
     return (
-        <section
-            className={`${className} h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#FFFFFF] dark:bg-[#131B2E]`}
-        >
-            {/* Top Conversation Header Bar */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 py-3 lg:px-6 dark:border-[#1E293B] dark:bg-[#131B2E]">
-                {/* Left: Contact Info */}
-                <div className="flex min-w-0 items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={onBack}
-                        aria-label="Back to conversations"
-                        className="-ml-2 cursor-pointer rounded-lg p-2 text-muted-foreground hover:bg-slate-100 hover:text-foreground md:hidden dark:hover:bg-slate-800"
-                    >
-                        <ArrowLeft className="h-5 w-5" />
-                    </button>
-                    <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-700 sm:flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        <section className={cn(className, 'h-full min-w-0 flex-1 flex-col overflow-hidden bg-background')}>
+            <div className="flex h-16 shrink-0 items-center gap-3 border-b bg-card pr-3 pl-2 lg:pl-5">
+                <button
+                    type="button"
+                    onClick={onBack}
+                    aria-label="Back to chats"
+                    className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted lg:hidden"
+                >
+                    <ArrowLeft className="size-5" />
+                </button>
+                <button
+                    type="button"
+                    onClick={onToggleCustomerDetails}
+                    aria-label={`${showCustomerDetails ? 'Hide' : 'Show'} details of ${customerName}`}
+                    className="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 text-left hover:bg-muted lg:flex-initial"
+                >
+                    <span className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-medium text-secondary-foreground sm:flex">
                         {initials}
-                    </div>
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                            <h2 className="truncate text-sm font-bold text-foreground">
-                                {customerName}
-                            </h2>
-                            <StateBadge thread={thread} />
-                        </div>
-                        <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                            <span
-                                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${channelMeta.pill}`}
-                            >
-                                <span
-                                    className={`h-1.5 w-1.5 rounded-full ${channelMeta.dot}`}
-                                />
-                                {channelMeta.label}
-                            </span>
-                            {subtitle && (
-                                <p className="truncate text-[11px] text-muted-foreground">
-                                    {subtitle}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Right: Clean Session Window Indicator & Panel Toggle */}
-                <div className="flex shrink-0 items-center gap-2">
-                    <div className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-                        {isSessionActive && (
-                            <span className="relative flex h-2 w-2">
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                            </span>
+                    </span>
+                    <span className="min-w-0">
+                        <span className="flex items-center gap-2">
+                            <span className="truncate font-semibold">{customerName}</span>
+                            <ChannelMark channel={thread.channel_type} className="size-5 rounded-full [&>svg]:size-3" />
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                            {subtitle || channelMeta(thread.channel_type).label}
+                        </span>
+                    </span>
+                </button>
+                <div className="ml-auto flex shrink-0 items-center gap-1">
+                    <span
+                        title="Free replies are allowed for 24 hours after the customer’s last message."
+                        className={cn(
+                            'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
+                            isSessionActive ? 'text-muted-foreground' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
                         )}
-                        <span className="hidden sm:inline">
-                            {sessionTimerText}
-                        </span>
-                        <span className="sm:hidden">
-                            {formatCountdown(secondsRemaining)}
-                        </span>
-                    </div>
-
+                    >
+                        <Clock className="size-3.5" />
+                        {isSessionActive ? (
+                            <>
+                                {formatTimeLeft(secondsRemaining)}
+                                <span className="hidden xl:inline">to reply</span>
+                            </>
+                        ) : (
+                            'Template only'
+                        )}
+                    </span>
                     {onToggleCustomerDetails && (
                         <button
                             type="button"
                             onClick={onToggleCustomerDetails}
-                            className={`cursor-pointer rounded-lg border p-1.5 transition-all ${
-                                showCustomerDetails
-                                    ? 'border-slate-300 bg-slate-100 text-foreground dark:border-slate-700 dark:bg-slate-800'
-                                    : 'border-transparent bg-transparent text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-slate-800'
-                            }`}
-                            aria-label={
-                                showCustomerDetails
-                                    ? 'Hide customer details'
-                                    : 'Show customer details'
-                            }
-                            title={
-                                showCustomerDetails
-                                    ? 'Hide Customer Details'
-                                    : 'Show Customer Details'
-                            }
+                            className={cn(
+                                'hidden size-10 items-center justify-center rounded-lg hover:bg-muted md:flex',
+                                showCustomerDetails ? 'text-primary' : 'text-muted-foreground',
+                            )}
+                            aria-label={showCustomerDetails ? 'Hide customer details' : 'Show customer details'}
+                            title={showCustomerDetails ? 'Hide customer details' : 'Show customer details'}
                         >
-                            <PanelRight className="h-4 w-4" />
+                            <PanelRight className="size-4.5" />
                         </button>
                     )}
                 </div>
@@ -286,38 +238,30 @@ export function MessageThread({
 
             {/* Who is answering, and the controls to change it */}
             <div
-                className={`flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs lg:px-6 ${
+                className={cn(
+                    'flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-sm md:px-5',
                     needsPerson
-                        ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200'
-                        : 'border-[#E2E8F0] bg-slate-50 text-slate-700 dark:border-[#1E293B] dark:bg-slate-900/40 dark:text-slate-300'
-                }`}
+                        ? 'bg-amber-100/70 text-amber-950 dark:bg-amber-500/12 dark:text-amber-100'
+                        : isResolved
+                          ? 'bg-card'
+                          : 'bg-brand-50 text-brand-900 dark:bg-brand-500/12 dark:text-brand-100',
+                )}
             >
-                <span>
-                    {isResolved
-                        ? 'Resolved. It reopens if the customer writes again.'
-                        : needsPerson
-                          ? 'A person is handling this conversation. The AI is paused.'
-                          : 'The AI is answering this conversation.'}
+                <span className="flex min-w-0 items-center gap-2 leading-snug">
+                    {needsPerson ? <UserRound className="size-4 shrink-0" /> : isResolved ? <Check className="size-4 shrink-0" /> : <Bot className="size-4 shrink-0" />}
+                    <span>
+                        {isResolved
+                            ? 'Resolved. Opens again if the customer writes.'
+                            : needsPerson
+                              ? 'Your team is answering. The AI is paused.'
+                              : 'The AI is answering this chat.'}
+                    </span>
                 </span>
                 <div className="flex shrink-0 gap-2">
-                    <StateButton
-                        onClick={() =>
-                            onChangeState(
-                                needsPerson || isResolved
-                                    ? 'return-to-ai'
-                                    : 'take-over',
-                            )
-                        }
-                    >
-                        {needsPerson || isResolved
-                            ? 'Return to AI'
-                            : 'Take over'}
+                    <StateButton onClick={() => onChangeState(needsPerson || isResolved ? 'return-to-ai' : 'take-over')}>
+                        {needsPerson || isResolved ? 'Return to AI' : 'Take over'}
                     </StateButton>
-                    {!isResolved && (
-                        <StateButton onClick={() => onChangeState('resolve')}>
-                            Resolve
-                        </StateButton>
-                    )}
+                    {!isResolved && <StateButton onClick={() => onChangeState('resolve')}>Resolve</StateButton>}
                 </div>
             </div>
 
@@ -327,41 +271,28 @@ export function MessageThread({
                 tabIndex={0}
                 role="log"
                 aria-label="Messages"
-                className="flex-1 space-y-4 overflow-y-auto bg-[#F4F7F9]/30 p-4 md:p-6 dark:bg-[#0B0F17]/30"
+                className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 outline-hidden md:px-6"
             >
-                {/* Centered Date Divider */}
-                <div className="my-2 flex justify-center">
-                    <span className="rounded-full bg-slate-200/80 px-3 py-0.5 text-[10px] font-semibold tracking-wider text-slate-600 uppercase dark:bg-slate-800 dark:text-slate-400">
-                        {messages.length > 0 &&
-                        messages[messages.length - 1].created_at
-                            ? new Date(
-                                  messages[messages.length - 1].created_at,
-                              ).toDateString() === new Date().toDateString()
-                                ? 'Today'
-                                : new Date(
-                                      messages[messages.length - 1].created_at,
-                                  ).toLocaleDateString([], {
-                                      month: 'short',
-                                      day: 'numeric',
-                                      year: 'numeric',
-                                  })
-                            : 'Today'}
-                    </span>
-                </div>
+                <div className="mx-auto flex max-w-3xl flex-col gap-3">
+                    {loading ? (
+                        <p className="animate-pulse py-8 text-center text-sm text-muted-foreground">Loading messages…</p>
+                    ) : messages.length === 0 ? (
+                        <p className="py-12 text-center text-sm text-muted-foreground">No messages in this chat yet.</p>
+                    ) : (
+                        messages.map((msg, index) => {
+                            const day = formatDay(msg.created_at);
 
-                {loading ? (
-                    <div className="animate-pulse py-8 text-center text-xs text-muted-foreground">
-                        Loading message history...
-                    </div>
-                ) : messages.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-muted-foreground">
-                        No messages yet in this conversation.
-                    </div>
-                ) : (
-                    messages.map((msg) => (
-                        <MessageBubble key={msg.id} message={msg} />
-                    ))
-                )}
+                            return (
+                                <React.Fragment key={msg.id}>
+                                    {day !== formatDay(messages[index - 1]?.created_at) && (
+                                        <p className="py-2 text-center text-xs font-medium text-muted-foreground">{day}</p>
+                                    )}
+                                    <MessageBubble message={msg} />
+                                </React.Fragment>
+                            );
+                        })
+                    )}
+                </div>
             </div>
 
             {/* Bottom Message Composer */}
@@ -391,7 +322,7 @@ function StateButton({
         <button
             type="button"
             onClick={onClick}
-            className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            className="h-9 rounded-lg border border-input bg-card px-3 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:bg-muted"
         >
             {children}
         </button>

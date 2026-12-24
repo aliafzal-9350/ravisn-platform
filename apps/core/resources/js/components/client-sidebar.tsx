@@ -1,191 +1,78 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    ArrowLeftRight,
-    BookOpen,
-    Bot,
-    Calendar,
-    FileText,
-    FlaskConical,
-    LayoutDashboard,
-    Lightbulb,
-    Megaphone,
-    MessageSquare,
-    Settings,
-    Sliders,
-    Terminal,
-    UserCog,
-    Users,
-    Workflow,
-} from 'lucide-react';
-import AppLogo from '@/components/app-logo';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
     SidebarGroup,
+    SidebarGroupLabel,
     SidebarHeader,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
+import { activeNavItem, visibleNav } from '@/components/workspace-nav';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import type { NavItem } from '@/types';
-
-type WorkspaceNavItem = NavItem & { adminOnly?: boolean };
-
-const navItems: WorkspaceNavItem[] = [
-    {
-        title: 'Dashboard',
-        adminOnly: true,
-        href: '/dashboard',
-        icon: LayoutDashboard,
-    },
-    {
-        title: 'Connect',
-        adminOnly: true,
-        href: '/dashboard/connect',
-        icon: ArrowLeftRight,
-    },
-    {
-        title: 'Inbox',
-        href: '/dashboard/inbox',
-        icon: MessageSquare,
-    },
-    {
-        title: 'Contacts',
-        href: '/dashboard/contacts',
-        icon: Users,
-    },
-    {
-        title: 'Campaigns',
-        adminOnly: true,
-        href: '/dashboard/campaigns',
-        icon: Megaphone,
-    },
-    {
-        title: 'Automations',
-        adminOnly: true,
-        href: '/dashboard/automations',
-        icon: Workflow,
-    },
-    {
-        title: 'Templates',
-        adminOnly: true,
-        href: '/dashboard/templates',
-        icon: FileText,
-    },
-    {
-        title: 'Bookings',
-        adminOnly: true,
-        href: '/dashboard/bookings',
-        icon: Calendar,
-    },
-    {
-        title: 'AI Actions',
-        adminOnly: true,
-        href: '/dashboard/ai-actions',
-        icon: Bot,
-    },
-    {
-        title: 'Insights',
-        adminOnly: true,
-        href: '/dashboard/insights',
-        icon: Lightbulb,
-    },
-    {
-        title: 'Knowledge Base',
-        adminOnly: true,
-        href: '/dashboard/knowledge',
-        icon: BookOpen,
-    },
-    {
-        title: 'System Prompt Tuning',
-        adminOnly: true,
-        href: '/dashboard/prompt-tuning',
-        icon: Sliders,
-    },
-    {
-        title: 'AI Simulator',
-        adminOnly: true,
-        href: '/dashboard/simulator',
-        icon: FlaskConical,
-    },
-    {
-        title: 'Developer API',
-        adminOnly: true,
-        href: '/dashboard/developer',
-        icon: Terminal,
-    },
-    {
-        title: 'Team',
-        href: '/dashboard/team',
-        icon: UserCog,
-        adminOnly: true,
-    },
-    {
-        title: 'Settings',
-        href: '/settings/profile',
-        icon: Settings,
-    },
-];
 
 export function ClientSidebar() {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { currentUrl } = useCurrentUrl();
+    const { setOpenMobile } = useSidebar();
     const role = usePage<{ auth: { role?: string } }>().props.auth.role;
-    const visibleItems = navItems.filter((item) => !item.adminOnly || role === 'admin');
+    const active = activeNavItem(currentUrl);
 
     return (
-        <Sidebar collapsible="icon" variant="inset" className="border-r border-sidebar-border">
-            <SidebarHeader className="pt-3 pb-1">
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
-                            <Link href="/dashboard" prefetch className="flex items-center gap-2.5">
-                                <AppLogo className="h-7 w-auto" />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+        <Sidebar collapsible="icon">
+            <SidebarHeader className="px-4 pt-4 pb-2 group-data-[collapsible=icon]:px-2">
+                <Link
+                    href={role === 'admin' ? '/dashboard' : '/dashboard/inbox'}
+                    prefetch
+                    onClick={() => setOpenMobile(false)}
+                    className="flex h-11 items-center gap-3 rounded-lg px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                >
+                    <AppLogoIcon onDark className="h-8" />
+                    <span className="text-lg font-semibold text-white group-data-[collapsible=icon]:hidden">RAVISN</span>
+                </Link>
             </SidebarHeader>
 
-            <SidebarContent className="px-2 py-1 overflow-x-hidden">
-                <SidebarGroup className="p-0">
-                    <SidebarMenu className="gap-0.5">
-                        {visibleItems.map((item) => {
-                            const active = isCurrentUrl(item.href);
-                            const Icon = item.icon;
-                            return (
-                                <SidebarMenuItem key={item.title}>
-                                    <SidebarMenuButton
-                                        asChild
-                                        isActive={active}
-                                        tooltip={{ children: item.title }}
-                                        className={`h-8.5 rounded-lg px-2.5 text-[12px] font-medium transition-all duration-150 ${
-                                            active
-                                                ? 'border border-emerald-500/20 bg-emerald-500/10 font-semibold text-emerald-700 dark:text-emerald-400 shadow-2xs'
-                                                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
-                                        }`}
-                                    >
-                                        <Link href={item.href} prefetch className="flex items-center gap-2.5">
-                                            {Icon && (
-                                                <Icon
-                                                    className={`h-4 w-4 shrink-0 ${
-                                                        active ? 'text-emerald-600 dark:text-emerald-400' : ''
-                                                    }`}
-                                                />
-                                            )}
-                                            <span className="truncate">{item.title}</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            );
-                        })}
-                    </SidebarMenu>
-                </SidebarGroup>
+            <SidebarContent className="no-scrollbar gap-3 py-2">
+                {visibleNav(role).map((group) => (
+                    <SidebarGroup key={group.label} className="p-0">
+                        <SidebarGroupLabel className="h-7 text-2xs font-medium text-sidebar-foreground/75 dark:text-sidebar-foreground/75">
+                            {group.label}
+                        </SidebarGroupLabel>
+                        <SidebarMenu className="gap-0.5">
+                            {group.items.map((item) => {
+                                const isActive = active?.href === item.href;
+
+                                return (
+                                    <SidebarMenuItem key={item.href}>
+                                        <SidebarMenuButton
+                                            asChild
+                                            isActive={isActive}
+                                            tooltip={item.title}
+                                            className="h-11 gap-3 px-3 py-0 text-sm md:h-9 [&>svg]:size-4.5 data-[active=true]:[&>svg]:text-sidebar-primary"
+                                        >
+                                            <Link
+                                                href={item.href}
+                                                prefetch
+                                                aria-current={isActive ? 'page' : undefined}
+                                                onClick={() => setOpenMobile(false)}
+                                            >
+                                                <item.icon />
+                                                <span>{item.title}</span>
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                );
+                            })}
+                        </SidebarMenu>
+                    </SidebarGroup>
+                ))}
             </SidebarContent>
 
-            <SidebarFooter className="border-t border-sidebar-border/80 py-2">
+            <SidebarFooter className="border-t border-sidebar-border px-3 py-2">
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

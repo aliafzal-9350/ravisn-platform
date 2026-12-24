@@ -1,6 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
 import { LoaderCircle } from 'lucide-react';
+import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     <div className="my-6 flex items-center justify-start">
                         <Button
                             type="submit"
-                            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-10 rounded-xl shadow-xs transition-colors"
+                            className="w-full font-semibold text-xs h-10 rounded-xl transition-colors"
                             disabled={processing}
                             data-test="email-password-reset-link-button"
                         >
@@ -62,7 +62,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                 <div className="space-x-1 text-center text-sm text-muted-foreground">
                     <span>Or, return to</span>
-                    <TextLink href="/login" className="font-semibold text-emerald-600 hover:text-emerald-700">log in</TextLink>
+                    <TextLink href="/login" className="font-semibold text-brand-600 hover:text-brand-700">log in</TextLink>
                 </div>
             </div>
         </>

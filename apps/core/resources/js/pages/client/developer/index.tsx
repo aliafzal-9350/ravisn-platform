@@ -1,9 +1,7 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
-    Terminal,
     Key,
     Webhook,
-    BookOpen,
     Plus,
     Trash2,
     Copy,
@@ -17,6 +15,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -26,6 +25,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DataTable } from '@/components/ui/data-table';
 import {
     Dialog,
     DialogContent,
@@ -75,7 +75,6 @@ export default function DeveloperIndex({
     plainApiKey,
     metaWebhook,
 }: DeveloperIndexProps) {
-    const { metaApiVersion } = usePage().props;
     const [activeTab, setActiveTab] = React.useState<
         'keys' | 'webhook' | 'docs'
     >('keys');
@@ -230,98 +229,65 @@ export default function DeveloperIndex({
 
     return (
         <>
-            <Head title="Developer Panel & API" />
+            <Head title="Developer" />
 
-            <div className="mx-auto flex max-w-6xl flex-col gap-6 text-left">
+            <div className="flex flex-col gap-6 text-left">
                 {/* Heading */}
-                <div className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-                            <Terminal className="h-6 w-6 text-emerald-600" />
-                            <span>Developer Console & API</span>
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Generate API tokens, integrate external webhooks,
-                            and read developer documentations to automate
-                            WhatsApp workflows.
-                        </p>
-                    </div>
-
-                    <div className="flex gap-2 self-start sm:self-auto">
-                        <Button
-                            onClick={() => setActiveTab('docs')}
-                            variant="outline"
-                            className="gap-1.5"
-                        >
-                            <BookOpen className="h-4 w-4" />
-                            <span>API References</span>
-                        </Button>
-                    </div>
-                </div>
+                <PageHeader
+                    title="Developer"
+                    description="Keys and webhooks for connecting your own software."
+                />
 
                 {/* Sub Tab Navigation */}
-                <div className="flex border-b border-zinc-200 dark:border-zinc-800">
-                    <button
-                        onClick={() => setActiveTab('keys')}
-                        className={`flex items-center gap-2 border-b-2 px-4 pb-3 text-sm font-semibold transition-all ${
-                            activeTab === 'keys'
-                                ? 'border-emerald-600 font-bold text-emerald-600 dark:text-emerald-400'
-                                : 'border-transparent text-muted-foreground hover:text-foreground'
-                        }`}
-                    >
-                        <Key className="h-4 w-4" />
-                        <span>API Keys</span>
-                    </button>
-
-                    <button
-                        onClick={() => setActiveTab('webhook')}
-                        className={`flex items-center gap-2 border-b-2 px-4 pb-3 text-sm font-semibold transition-all ${
-                            activeTab === 'webhook'
-                                ? 'border-emerald-600 font-bold text-emerald-600 dark:text-emerald-400'
-                                : 'border-transparent text-muted-foreground hover:text-foreground'
-                        }`}
-                    >
-                        <Webhook className="h-4 w-4" />
-                        <span>Webhooks (Ingress & Egress)</span>
-                    </button>
-
-                    <button
-                        onClick={() => setActiveTab('docs')}
-                        className={`flex items-center gap-2 border-b-2 px-4 pb-3 text-sm font-semibold transition-all ${
-                            activeTab === 'docs'
-                                ? 'border-emerald-600 font-bold text-emerald-600 dark:text-emerald-400'
-                                : 'border-transparent text-muted-foreground hover:text-foreground'
-                        }`}
-                    >
-                        <Code className="h-4 w-4" />
-                        <span>API Documentation</span>
-                    </button>
+                <div className="-mx-4 flex gap-6 overflow-x-auto border-b px-4 md:mx-0 md:px-0">
+                    {(
+                        [
+                            ['keys', 'API keys', Key],
+                            ['webhook', 'Webhooks', Webhook],
+                            ['docs', 'Guide', Code],
+                        ] as const
+                    ).map(([id, label, Icon]) => (
+                        <button
+                            key={id}
+                            type="button"
+                            aria-current={activeTab === id}
+                            onClick={() => setActiveTab(id)}
+                            className={`-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 text-sm font-medium transition-colors ${
+                                activeTab === id
+                                    ? 'border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <Icon className="size-4" />
+                            {label}
+                        </button>
+                    ))}
                 </div>
 
                 {/* Plain API Key Banner (Shown only once after creation) */}
                 {plainApiKey && (
-                    <Card className="animate-pulse-once border-emerald-500/30 bg-emerald-500/5 shadow-sm dark:bg-emerald-950/20">
+                    <Card className="animate-pulse-once border-brand-500/30 bg-brand-500/5 shadow-sm dark:bg-brand-950/20">
                         <CardHeader className="pb-3">
                             <div className="flex items-center gap-2">
-                                <KeyRound className="h-5 w-5 text-emerald-600" />
-                                <CardTitle className="text-base font-bold text-emerald-800 dark:text-emerald-300">
+                                <KeyRound className="h-5 w-5 text-brand-600" />
+                                <CardTitle className="text-base font-bold text-brand-800 dark:text-brand-300">
                                     Copy Your New API Key
                                 </CardTitle>
                             </div>
-                            <CardDescription className="text-xs text-emerald-700/80 dark:text-emerald-400/80">
+                            <CardDescription className="text-xs text-brand-700/80 dark:text-brand-400/80">
                                 For security, we will show this key only once.
                                 If you close this page, you cannot recover it
                                 and will have to generate a new key.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-white p-3 dark:bg-zinc-900">
-                                <span className="flex-1 truncate font-mono text-sm font-semibold break-all text-emerald-800 select-all dark:text-emerald-400">
+                            <div className="flex items-center gap-2 rounded-lg border border-brand-500/20 bg-white p-3 dark:bg-slate-900">
+                                <span className="flex-1 truncate font-mono text-sm font-semibold break-all text-brand-800 select-all dark:text-brand-400">
                                     {plainApiKey}
                                 </span>
                                 <Button
                                     size="sm"
-                                    className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                                    className="gap-1.5"
                                     onClick={() =>
                                         copyToClipboard(plainApiKey, 'token')
                                     }
@@ -346,10 +312,10 @@ export default function DeveloperIndex({
                 {/* API KEYS TAB */}
                 {activeTab === 'keys' && (
                     <div className="space-y-6">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h3 className="text-lg font-bold">
-                                    Active API Credentials
+                                    API keys
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
                                     Use these secure API keys to integrate
@@ -358,83 +324,39 @@ export default function DeveloperIndex({
                                 </p>
                             </div>
                             <Button
-                                className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="gap-1.5"
                                 onClick={() => setIsCreateOpen(true)}
                             >
                                 <Plus className="h-4 w-4" />
-                                <span>Generate Key</span>
+                                <span>Create key</span>
                             </Button>
                         </div>
 
-                        <div className="rounded-lg border bg-card">
-                            <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-left text-sm">
-                                    <thead>
-                                        <tr className="border-b bg-zinc-50 font-semibold text-zinc-500 dark:bg-zinc-900">
-                                            <th className="p-3">Key Name</th>
-                                            <th className="p-3">Token Mask</th>
-                                            <th className="p-3">Last Used</th>
-                                            <th className="p-3">Created</th>
-                                            <th className="p-3 text-right">
-                                                Actions
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y">
-                                        {apiKeys.map((key) => (
-                                            <tr
-                                                key={key.id}
-                                                className="hover:bg-zinc-50/50 dark:hover:bg-zinc-900/10"
-                                            >
-                                                <td className="p-3 font-semibold text-foreground">
-                                                    {key.name}
-                                                </td>
-                                                <td className="p-3 font-mono text-xs text-muted-foreground select-none">
-                                                    zm_live_••••••••••••••••••••
-                                                </td>
-                                                <td className="p-3 font-mono text-xs text-muted-foreground">
-                                                    {key.last_used_at ||
-                                                        'Never used'}
-                                                </td>
-                                                <td className="p-3 font-mono text-xs text-muted-foreground">
-                                                    {key.created_at}
-                                                </td>
-                                                <td className="p-3 text-right">
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="text-rose-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20"
-                                                        onClick={() =>
-                                                            handleRevokeKey(
-                                                                key.id,
-                                                                key.name,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                        <span className="ml-1 hidden sm:inline">
-                                                            Revoke
-                                                        </span>
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {apiKeys.length === 0 && (
-                                            <tr>
-                                                <td
-                                                    colSpan={5}
-                                                    className="p-12 text-center text-sm text-muted-foreground italic"
-                                                >
-                                                    No API Keys generated yet.
-                                                    Click "Generate Key" to
-                                                    create credentials.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                        <DataTable
+                            columns={[
+                                { header: 'Name', accessorKey: 'name', mobile: 'title' },
+                                { header: 'Key', cell: () => <span className="font-mono text-xs">zm_live_••••••••</span> },
+                                { header: 'Last used', cell: (key) => key.last_used_at || 'Never' },
+                                { header: 'Created', accessorKey: 'created_at' },
+                                {
+                                    header: '',
+                                    mobile: 'footer',
+                                    cell: (key) => (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-rose-600 dark:text-rose-400"
+                                            onClick={() => handleRevokeKey(key.id, key.name)}
+                                        >
+                                            <Trash2 className="size-4" />
+                                            Revoke
+                                        </Button>
+                                    ),
+                                },
+                            ]}
+                            data={apiKeys}
+                            emptyMessage="No keys yet. Create one to connect your own software."
+                        />
                     </div>
                 )}
 
@@ -446,18 +368,15 @@ export default function DeveloperIndex({
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 dark:border-slate-800/80 pb-4">
                                 <div className="space-y-1">
                                     <div className="flex items-center gap-2">
-                                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400">
+                                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-400">
                                             <ShieldCheck className="h-4 w-4" />
                                         </div>
                                         <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                                            Meta Webhook Gateway &amp; Ingress Configuration
+                                            Messages coming in
                                         </h3>
-                                        <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                            Inbound Ingress
-                                        </span>
                                     </div>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        Ingress receiver URL and verification secret for official Meta Graph API webhook events (WhatsApp, Instagram, Messenger).
+                                        Give this address and token to Meta so WhatsApp, Instagram and Messenger messages reach RAVISN.
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -469,8 +388,8 @@ export default function DeveloperIndex({
                                         disabled={testingPing}
                                         className="gap-1.5 text-xs font-semibold"
                                     >
-                                        <Send className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                                        <span>{testingPing ? 'Pinging...' : 'Test Webhook Ingress'}</span>
+                                        <Send className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
+                                        <span>{testingPing ? 'Pinging...' : 'Send a test'}</span>
                                     </Button>
                                 </div>
                             </div>
@@ -479,7 +398,7 @@ export default function DeveloperIndex({
                                 {/* Live Ingress Endpoint URL */}
                                 <div className="space-y-1.5">
                                     <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                        Live Ingress Endpoint URL
+                                        Webhook address
                                     </Label>
                                     <div className="flex items-center gap-2">
                                         <Input
@@ -512,7 +431,7 @@ export default function DeveloperIndex({
                                 {/* Webhook Verify Token */}
                                 <div className="space-y-1.5">
                                     <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                        Webhook Verification Token (Secret)
+                                        Verify token (keep it secret)
                                     </Label>
                                     <div className="flex items-center gap-2">
                                         <Input
@@ -558,33 +477,14 @@ export default function DeveloperIndex({
                                 </div>
                             </div>
 
-                            {/* Technical Telemetry Row */}
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
-                                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
-                                    <span className="block text-[10px] uppercase font-bold text-slate-400">Meta API</span>
-                                    <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{metaApiVersion} Cloud</span>
-                                </div>
-                                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
-                                    <span className="block text-[10px] uppercase font-bold text-slate-400">Target Ingress SLA</span>
-                                    <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">&lt;150ms Response</span>
-                                </div>
-                                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
-                                    <span className="block text-[10px] uppercase font-bold text-slate-400">Signature Security</span>
-                                    <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">HMAC SHA-256</span>
-                                </div>
-                                <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
-                                    <span className="block text-[10px] uppercase font-bold text-slate-400">Queue Pipeline</span>
-                                    <span className="font-mono text-xs font-bold text-teal-700 dark:text-teal-400">Redis Stream</span>
-                                </div>
-                            </div>
                         </div>
 
-                        {/* 2. Outgoing Webhook Forwarder (Egress) */}
+                        {/* 2. Messages going out (Egress) */}
                         <div className="space-y-4">
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
                                     <h3 className="text-lg font-bold">
-                                        Outgoing Webhook Forwarder
+                                        Messages going out
                                     </h3>
                                     <p className="text-xs text-muted-foreground">
                                         Forward WhatsApp inbound messages received
@@ -593,7 +493,7 @@ export default function DeveloperIndex({
                                     </p>
                                 </div>
                                 <Button
-                                    className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                                    className="gap-1.5"
                                     onClick={() => setIsAddWebhookOpen(true)}
                                 >
                                     <Plus className="h-4 w-4" />
@@ -605,7 +505,7 @@ export default function DeveloperIndex({
                             <div className="overflow-x-auto">
                                 <table className="w-full border-collapse text-left text-sm">
                                     <thead>
-                                        <tr className="border-b bg-zinc-50 font-semibold text-zinc-500 dark:bg-zinc-900">
+                                        <tr className="border-b bg-slate-50 font-semibold text-slate-500 dark:bg-slate-900">
                                             <th className="p-3">Webhook URL</th>
                                             <th className="p-3">
                                                 Secret Signature Token
@@ -621,7 +521,7 @@ export default function DeveloperIndex({
                                         {webhooks.map((wh) => (
                                             <tr
                                                 key={wh.id}
-                                                className="hover:bg-zinc-50/50 dark:hover:bg-zinc-900/10"
+                                                className="hover:bg-slate-50/50 dark:hover:bg-slate-900/10"
                                             >
                                                 <td
                                                     className="max-w-[280px] truncate p-3 font-medium text-foreground"
@@ -637,13 +537,13 @@ export default function DeveloperIndex({
                                                             }
                                                             readOnly
                                                             type="password"
-                                                            className="h-8 bg-zinc-50 font-mono text-xs select-all dark:bg-zinc-800"
+                                                            className="h-8 bg-slate-50 font-mono text-xs select-all dark:bg-slate-800"
                                                         />
                                                         <Button
                                                             type="button"
                                                             variant="ghost"
                                                             size="sm"
-                                                            className="h-8 w-8 shrink-0 p-0 text-zinc-500 hover:text-foreground"
+                                                            className="h-8 w-8 shrink-0 p-0 text-slate-500 hover:text-foreground"
                                                             onClick={() =>
                                                                 copyToClipboard(
                                                                     wh.secret_token,
@@ -690,7 +590,7 @@ export default function DeveloperIndex({
                                                     <Button
                                                         variant="ghost"
                                                         size="sm"
-                                                        className="text-rose-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20"
+                                                        className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20"
                                                         onClick={() =>
                                                             handleDeleteWebhook(
                                                                 wh.id,
@@ -724,8 +624,8 @@ export default function DeveloperIndex({
                         </div>
 
                         {webhooks.length > 0 && (
-                            <div className="space-y-1 rounded-lg border bg-zinc-50 p-3.5 text-left text-xs text-muted-foreground dark:bg-zinc-900">
-                                <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                            <div className="space-y-1 rounded-lg border bg-slate-50 p-3.5 text-left text-xs text-muted-foreground dark:bg-slate-900">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">
                                     Webhook Signature Verification
                                 </span>
                                 <p className="leading-relaxed">
@@ -750,7 +650,7 @@ export default function DeveloperIndex({
                     <div className="space-y-8">
                         <div>
                             <h3 className="text-lg font-bold">
-                                Interactive API Documentation
+                                Send messages from your own code
                             </h3>
                             <p className="text-xs text-muted-foreground">
                                 Automate broadcasts and free-text message
@@ -759,10 +659,10 @@ export default function DeveloperIndex({
                         </div>
 
                         {/* Request Headers Card */}
-                        <Card className="bg-zinc-50 dark:bg-zinc-900/50">
+                        <Card className="bg-slate-50 dark:bg-slate-900/50">
                             <CardHeader className="py-4">
-                                <CardTitle className="text-sm font-bold">
-                                    Global Authorization Headers
+                                <CardTitle>
+                                    Headers for every request
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-1.5 text-left font-mono text-xs">
@@ -783,29 +683,29 @@ export default function DeveloperIndex({
 
                         {/* API Endpoint: Send Text */}
                         <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                                <span className="rounded bg-sky-500 px-2 py-0.5 font-mono text-xs font-bold text-white">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded bg-sky-700 px-2 py-0.5 font-mono text-xs font-bold text-white">
                                     POST
                                 </span>
-                                <h4 className="font-mono text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                                <h4 className="font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
                                     /api/v1/messages/send-text
                                 </h4>
                                 <span className="text-xs text-muted-foreground">
-                                    — Send free-text session responses.
+                                    Send free-text session responses.
                                 </span>
                             </div>
 
-                            <div className="grid gap-4 lg:grid-cols-2">
+                            <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
                                 {/* Parameters */}
                                 <div className="space-y-3 rounded-lg border bg-card p-4">
-                                    <span className="block text-xs font-bold tracking-wider text-zinc-400 uppercase">
-                                        JSON Payload Fields
+                                    <span className="block text-xs font-bold text-slate-400">
+                                        Fields
                                     </span>
                                     <div className="space-y-2.5 text-xs">
                                         <div className="flex justify-between border-b pb-1.5">
                                             <span>
                                                 <code>phone_number_id</code>{' '}
-                                                <span className="font-bold text-rose-500">
+                                                <span className="font-bold text-rose-600 dark:text-rose-400">
                                                     *
                                                 </span>
                                             </span>
@@ -816,7 +716,7 @@ export default function DeveloperIndex({
                                         <div className="flex justify-between border-b pb-1.5">
                                             <span>
                                                 <code>to</code>{' '}
-                                                <span className="font-bold text-rose-500">
+                                                <span className="font-bold text-rose-600 dark:text-rose-400">
                                                     *
                                                 </span>
                                             </span>
@@ -827,7 +727,7 @@ export default function DeveloperIndex({
                                         <div className="flex justify-between pb-0.5">
                                             <span>
                                                 <code>body</code>{' '}
-                                                <span className="font-bold text-rose-500">
+                                                <span className="font-bold text-rose-600 dark:text-rose-400">
                                                     *
                                                 </span>
                                             </span>
@@ -839,15 +739,15 @@ export default function DeveloperIndex({
                                 </div>
 
                                 {/* Code Tab */}
-                                <div className="flex flex-col rounded-lg border bg-zinc-950 text-zinc-300">
-                                    <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2">
-                                        <span className="font-mono text-xs font-semibold text-zinc-500">
+                                <div className="flex flex-col rounded-lg border bg-slate-950 text-slate-300">
+                                    <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2">
+                                        <span className="font-mono text-xs font-semibold text-slate-500">
                                             cURL Request
                                         </span>
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            className="h-6 w-6 p-0 text-zinc-400 hover:text-white"
+                                            className="h-6 w-6 p-0 text-slate-400 hover:text-white"
                                             onClick={() =>
                                                 copyToClipboard(
                                                     curlSendText,
@@ -862,7 +762,7 @@ export default function DeveloperIndex({
                                             )}
                                         </Button>
                                     </div>
-                                    <pre className="overflow-x-auto p-4 text-left font-mono text-xs leading-relaxed text-emerald-400">
+                                    <pre className="overflow-x-auto p-4 text-left font-mono text-xs leading-relaxed text-brand-400">
                                         {curlSendText}
                                     </pre>
                                 </div>
@@ -871,29 +771,29 @@ export default function DeveloperIndex({
 
                         {/* API Endpoint: Send Template */}
                         <div className="space-y-3 border-t pt-6">
-                            <div className="flex items-center gap-2">
-                                <span className="rounded bg-sky-500 px-2 py-0.5 font-mono text-xs font-bold text-white">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded bg-sky-700 px-2 py-0.5 font-mono text-xs font-bold text-white">
                                     POST
                                 </span>
-                                <h4 className="font-mono text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                                <h4 className="font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
                                     /api/v1/messages/send-template
                                 </h4>
                                 <span className="text-xs text-muted-foreground">
-                                    — Broadcast pre-approved WhatsApp templates.
+                                    Broadcast pre-approved WhatsApp templates.
                                 </span>
                             </div>
 
-                            <div className="grid gap-4 lg:grid-cols-2">
+                            <div className="grid gap-4 *:min-w-0 lg:grid-cols-2">
                                 {/* Parameters */}
                                 <div className="space-y-3 rounded-lg border bg-card p-4">
-                                    <span className="block text-xs font-bold tracking-wider text-zinc-400 uppercase">
-                                        JSON Payload Fields
+                                    <span className="block text-xs font-bold text-slate-400">
+                                        Fields
                                     </span>
                                     <div className="space-y-2.5 text-xs">
                                         <div className="flex justify-between border-b pb-1.5">
                                             <span>
                                                 <code>phone_number_id</code>{' '}
-                                                <span className="font-bold text-rose-500">
+                                                <span className="font-bold text-rose-600 dark:text-rose-400">
                                                     *
                                                 </span>
                                             </span>
@@ -904,7 +804,7 @@ export default function DeveloperIndex({
                                         <div className="flex justify-between border-b pb-1.5">
                                             <span>
                                                 <code>to</code>{' '}
-                                                <span className="font-bold text-rose-500">
+                                                <span className="font-bold text-rose-600 dark:text-rose-400">
                                                     *
                                                 </span>
                                             </span>
@@ -915,7 +815,7 @@ export default function DeveloperIndex({
                                         <div className="flex justify-between border-b pb-1.5">
                                             <span>
                                                 <code>template_name</code>{' '}
-                                                <span className="font-bold text-rose-500">
+                                                <span className="font-bold text-rose-600 dark:text-rose-400">
                                                     *
                                                 </span>
                                             </span>
@@ -946,15 +846,15 @@ export default function DeveloperIndex({
                                 </div>
 
                                 {/* Code Tab */}
-                                <div className="flex flex-col rounded-lg border bg-zinc-950 text-zinc-300">
-                                    <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2">
-                                        <span className="font-mono text-xs font-semibold text-zinc-500">
+                                <div className="flex flex-col rounded-lg border bg-slate-950 text-slate-300">
+                                    <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2">
+                                        <span className="font-mono text-xs font-semibold text-slate-500">
                                             cURL Request
                                         </span>
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            className="h-6 w-6 p-0 text-zinc-400 hover:text-white"
+                                            className="h-6 w-6 p-0 text-slate-400 hover:text-white"
                                             onClick={() =>
                                                 copyToClipboard(
                                                     curlSendTemplate,
@@ -970,7 +870,7 @@ export default function DeveloperIndex({
                                             )}
                                         </Button>
                                     </div>
-                                    <pre className="overflow-x-auto p-4 text-left font-mono text-xs leading-relaxed text-emerald-400">
+                                    <pre className="overflow-x-auto p-4 text-left font-mono text-xs leading-relaxed text-brand-400">
                                         {curlSendTemplate}
                                     </pre>
                                 </div>
@@ -984,7 +884,7 @@ export default function DeveloperIndex({
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
                 <DialogContent className="sm:max-w-[400px]">
                     <DialogHeader>
-                        <DialogTitle>Generate Developer API Key</DialogTitle>
+                        <DialogTitle>Create an API key</DialogTitle>
                         <DialogDescription>
                             Name your token list for identification (e.g.,
                             Zapier CRM integration).
@@ -1021,11 +921,11 @@ export default function DeveloperIndex({
                                 type="submit"
                                 disabled={keyForm.processing}
                                 size="sm"
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                
                             >
                                 {keyForm.processing
-                                    ? 'Generating...'
-                                    : 'Generate Token'}
+                                    ? 'Creating…'
+                                    : 'Create key'}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -1061,7 +961,7 @@ export default function DeveloperIndex({
                                 }
                                 placeholder="https://yourdomain.com/webhooks/whatsapp"
                             />
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="text-2xs text-muted-foreground">
                                 Must be a valid HTTP/HTTPS URL. RAVISN sends
                                 real-time POST payloads to this URL.
                             </span>
@@ -1080,7 +980,7 @@ export default function DeveloperIndex({
                                 type="submit"
                                 disabled={webhookForm.processing}
                                 size="sm"
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                
                             >
                                 {webhookForm.processing
                                     ? 'Registering...'

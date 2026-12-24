@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Plus, Eye, Trash2 } from 'lucide-react';
 import * as React from 'react';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import type { Column } from '@/components/ui/data-table';
 import { DataTable } from '@/components/ui/data-table';
@@ -61,15 +62,15 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
 
     const columns: Column<CampaignLog>[] = [
         {
-            header: 'Campaign Name',
+            header: 'Name',
             accessorKey: 'name',
             className: 'font-semibold',
             cell: (row) => (
-                <div className="flex flex-col text-left">
+                <div className="flex min-w-36 flex-col text-left">
                     <span className="font-semibold text-foreground">
                         {row.name}
                     </span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
+                    <span className="tabular-nums text-2xs text-muted-foreground">
                         Channel: {row.phone_number}
                     </span>
                 </div>
@@ -85,10 +86,10 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
             accessorKey: 'message_label',
             cell: (row) => (
                 <div className="flex flex-col items-start gap-1">
-                    <span className="inline-flex items-center rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
+                    <span className="inline-flex items-center rounded bg-muted px-2 py-0.5 tabular-nums text-xs text-foreground">
                         {row.message_label}
                     </span>
-                    <span className="text-[10px] tracking-wide text-muted-foreground uppercase">
+                    <span className="text-2xs text-muted-foreground">
                         {row.message_type}
                     </span>
                 </div>
@@ -97,9 +98,9 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
         {
             header: 'Recipients',
             accessorKey: 'total_recipients',
-            className: 'text-center font-mono',
+            className: 'tabular-nums',
             cell: (row) => (
-                <span className="block text-center">
+                <span>
                     {row.total_recipients}
                 </span>
             ),
@@ -107,8 +108,8 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
         {
             header: 'Progress',
             cell: (row) => (
-                <div className="w-[140px] space-y-1.5 text-left">
-                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                <div className="w-[120px] space-y-1.5 text-left">
+                    <div className="flex justify-between text-2xs text-muted-foreground">
                         <span>{row.progress}%</span>
                         <span>
                             {row.sent_count}/{row.total_recipients}
@@ -124,12 +125,12 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
         {
             header: 'Schedule',
             accessorKey: 'scheduled_at',
-            className: 'font-mono text-xs text-muted-foreground',
+            className: 'tabular-nums text-xs text-muted-foreground',
             cell: (row) =>
                 row.scheduled_at ? (
                     <div className="flex flex-col">
                         <span>{row.scheduled_at}</span>
-                        <span className="text-[10px]">
+                        <span className="text-2xs">
                             {row.scheduled_timezone}
                         </span>
                     </div>
@@ -140,7 +141,7 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
         {
             header: 'Created',
             accessorKey: 'created_at',
-            className: 'font-mono text-xs text-muted-foreground',
+            className: 'hidden 2xl:table-cell tabular-nums text-xs text-muted-foreground',
         },
         {
             header: 'Actions',
@@ -153,17 +154,17 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
                             className="inline-flex items-center gap-1"
                         >
                             <Eye className="h-4 w-4" />
-                            <span>Trace</span>
+                            <span>Details</span>
                         </Link>
                     </Button>
                     <Button
                         size="sm"
                         variant="ghost"
-                        className="gap-1 text-rose-600 hover:bg-rose-500/5 hover:text-rose-700"
+                        className="gap-1 text-rose-600 dark:text-rose-400 hover:bg-rose-500/5 hover:text-rose-700"
                         onClick={() => setCampaignToDelete(row)}
                     >
                         <Trash2 className="h-4 w-4" />
-                        <span>Delete</span>
+                        <span className="lg:sr-only">Delete</span>
                     </Button>
                 </div>
             ),
@@ -175,27 +176,20 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
             <Head title="Campaigns" />
             <div className="flex flex-col gap-6 text-left">
                 {/* Heading */}
-                <div className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Outbound Campaigns
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Dispatch bulk template or direct messages to
-                            selected customer lists.
-                        </p>
-                    </div>
-
+                <PageHeader
+                    title="Campaigns"
+                    description="Send a template or a message to many customers at once."
+                >
                     <Button
-                        className="gap-2 self-start bg-emerald-600 text-white hover:bg-emerald-700 sm:self-auto"
+                        className="gap-2 self-start sm:self-auto"
                         asChild
                     >
                         <Link href="/dashboard/campaigns/create">
                             <Plus className="h-4 w-4" />
-                            <span>Create Campaign</span>
+                            <span>New campaign</span>
                         </Link>
                     </Button>
-                </div>
+                </PageHeader>
 
                 {/* Campaigns List */}
                 <DataTable
@@ -215,7 +209,7 @@ export default function CampaignsIndex({ campaigns }: CampaignsIndexProps) {
                             );
                         },
                     }}
-                    emptyMessage="No campaigns launched yet. Click 'Create Campaign' to start broadcasting."
+                    emptyMessage="No campaigns yet. Create one to message many customers at once."
                 />
 
                 {/* Delete Confirmation Dialog */}

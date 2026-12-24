@@ -2,6 +2,7 @@ import { Head, useForm, usePage, router } from '@inertiajs/react';
 import { Smartphone, Plus, Copy, Trash2, BookOpen } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import type { Column } from '@/components/ui/data-table';
 import { DataTable } from '@/components/ui/data-table';
@@ -187,18 +188,18 @@ export default function AccountsIndex({
             accessorKey: 'display_name',
             cell: (row) => (
                 <div className="flex items-center gap-2 text-left">
-                    <div className="rounded-lg bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
+                    <div className="rounded-lg bg-brand-500/10 p-2 text-brand-600 dark:text-brand-400">
                         <Smartphone className="h-4 w-4" />
                     </div>
                     <div>
                         <span className="font-semibold text-foreground">
                             {row.display_name || (
-                                <span className="text-zinc-400 italic">
+                                <span className="text-slate-400 italic">
                                     Not set
                                 </span>
                             )}
                         </span>
-                        <span className="block font-mono text-xs text-muted-foreground">
+                        <span className="block tabular-nums text-xs text-muted-foreground">
                             {row.phone_number}
                         </span>
                     </div>
@@ -234,9 +235,11 @@ export default function AccountsIndex({
             accessorKey: 'messaging_limit_tier',
             cell: (row) => {
                 const tier = row.messaging_limit_tier;
+
                 if (!tier) {
                     return <span className="text-xs text-muted-foreground">Not reported</span>;
                 }
+
                 const formatted = tier
                     .toUpperCase()
                     .replace('TIER_', '')
@@ -260,7 +263,7 @@ export default function AccountsIndex({
                 };
 
                 return (
-                    <div className="flex w-fit items-center gap-1.5 rounded border border-border/40 bg-slate-50 px-2 py-1 font-mono text-xs text-muted-foreground dark:bg-slate-900/50">
+                    <div className="flex w-fit items-center gap-1.5 rounded border border-border/40 bg-slate-50 px-2 py-1 tabular-nums text-xs text-muted-foreground dark:bg-slate-900/50">
                         <span>{row.phone_number_id}</span>
                         <button
                             onClick={handleCopy}
@@ -281,7 +284,7 @@ export default function AccountsIndex({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="text-zinc-600 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
+                        className="text-slate-600 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
                         onClick={() => {
                             setEditingAccount(row);
                             editForm.setData({
@@ -311,7 +314,7 @@ export default function AccountsIndex({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/20"
+                        className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/20"
                         onClick={() => handleDelete(row.id)}
                     >
                         <Trash2 className="h-4 w-4" />
@@ -323,615 +326,578 @@ export default function AccountsIndex({
 
     return (
         <>
-            <Head title="WhatsApp Numbers" />
+            <Head title="WhatsApp numbers" />
             <div className="flex flex-col gap-6 text-left">
                 {/* Heading */}
-                <div className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            WhatsApp Business Numbers
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Link, register, and verify phone numbers associated
-                            with your WhatsApp Business Account (WABA).
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-                        {/* Unified Connect Dialog */}
-                        <Dialog open={isLinkOpen} onOpenChange={setIsLinkOpen}>
-                            <DialogTrigger asChild>
-                                <Button className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
-                                    <Plus className="h-4 w-4" />
-                                    <span>Connect WhatsApp Number</span>
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent
-                                className={
-                                    activeTab === 'manual'
-                                        ? 'sm:max-w-[920px]'
-                                        : 'sm:max-w-[480px]'
-                                }
-                            >
-                                <DialogHeader>
-                                    <DialogTitle>
-                                        Connect WhatsApp Account
-                                    </DialogTitle>
-                                    <DialogDescription>
-                                        Choose your preferred method to link and
-                                        verify your WhatsApp Business number.
-                                    </DialogDescription>
-                                </DialogHeader>
-
-                                {/* Tabs Navigation */}
-                                <div className="my-4 flex border-b border-zinc-200 dark:border-zinc-800">
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('facebook')}
-                                        className={`flex-1 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
-                                            activeTab === 'facebook'
-                                                ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400'
-                                                : 'border-transparent text-muted-foreground hover:text-foreground'
-                                        }`}
-                                    >
-                                        Connect via Facebook
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('manual')}
-                                        className={`flex-1 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
-                                            activeTab === 'manual'
-                                                ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400'
-                                                : 'border-transparent text-muted-foreground hover:text-foreground'
-                                        }`}
-                                    >
-                                        Manual Setup
-                                    </button>
-                                </div>
-
-                                {/* Facebook Connection Tab */}
-                                {activeTab === 'facebook' && (
-                                    <div className="space-y-6 py-2">
-                                        <div className="text-xs leading-relaxed text-muted-foreground">
-                                            Log in with your Facebook account to
-                                            automatically discover, import, and
-                                            sync your WhatsApp Business Accounts
-                                            (WABA) and phone numbers.
-                                        </div>
-
-                                        <div className="flex justify-center py-2">
-                                            <Button
-                                                onClick={handleFacebookLogin}
-                                                className="w-full gap-2 bg-[#1877f2] py-5 text-white hover:bg-[#166fe5]"
+                <PageHeader
+                    title="WhatsApp numbers"
+                    description="The phone numbers you send and receive WhatsApp messages with."
+                >
+                    <Dialog open={isLinkOpen} onOpenChange={setIsLinkOpen}>
+                        <DialogTrigger asChild>
+                            <Button className="gap-2">
+                                <Plus className="h-4 w-4" />
+                                <span>Connect WhatsApp Number</span>
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent
+                            className={
+                                activeTab === 'manual'
+                                    ? 'sm:max-w-[920px]'
+                                    : 'sm:max-w-[480px]'
+                            }
+                        >
+                            <DialogHeader>
+                                <DialogTitle>
+                                    Connect WhatsApp Account
+                                </DialogTitle>
+                                <DialogDescription>
+                                    Choose your preferred method to link and
+                                    verify your WhatsApp Business number.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="my-4 flex border-b border-slate-200 dark:border-slate-800">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('facebook')}
+                                    className={`flex-1 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                                        activeTab === 'facebook'
+                                            ? 'border-brand-600 text-brand-600 dark:text-brand-400'
+                                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Connect via Facebook
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('manual')}
+                                    className={`flex-1 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                                        activeTab === 'manual'
+                                            ? 'border-brand-600 text-brand-600 dark:text-brand-400'
+                                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Manual Setup
+                                </button>
+                            </div>
+                            {activeTab === 'facebook' && (
+                                <div className="space-y-6 py-2">
+                                    <div className="text-xs leading-relaxed text-muted-foreground">
+                                        Log in with your Facebook account to
+                                        automatically discover, import, and
+                                        sync your WhatsApp Business Accounts and phone numbers.
+                                    </div>
+                                    <div className="flex justify-center py-2">
+                                        <Button
+                                            onClick={handleFacebookLogin}
+                                            className="w-full gap-2 bg-[#1877f2] py-5 text-white hover:bg-[#166fe5]"
+                                        >
+                                            <svg
+                                                className="h-4 w-4 fill-white"
+                                                viewBox="0 0 24 24"
                                             >
-                                                <svg
-                                                    className="h-4 w-4 fill-white"
-                                                    viewBox="0 0 24 24"
-                                                >
-                                                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                                                </svg>
-                                                <span>Link via Facebook</span>
+                                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                                            </svg>
+                                            <span>Link via Facebook</span>
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                            {activeTab === 'manual' && (
+                                <div className="grid gap-6 md:grid-cols-2">
+                                    <div className="flex flex-col justify-between gap-5 rounded-xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-800 dark:bg-slate-900/50">
+                                        <div className="space-y-4">
+                                            <div className="space-y-2.5">
+                                                <div className="flex gap-1.5">
+                                                    {[1, 2, 3].map(
+                                                        (step) => (
+                                                            <div
+                                                                key={step}
+                                                                className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
+                                                                    step <=
+                                                                    guideStep
+                                                                        ? 'bg-brand-500'
+                                                                        : 'dark:bg-slate-850 bg-slate-200'
+                                                                }`}
+                                                            />
+                                                        ),
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center justify-between border-b border-slate-200/60 pb-2 dark:border-slate-800">
+                                                    <h3 className="flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400">
+                                                        <BookOpen className="h-3.5 w-3.5" />
+                                                        <span>
+                                                            Step {guideStep}{' '}
+                                                            of 3
+                                                        </span>
+                                                    </h3>
+                                                    <span className="text-2xs font-semibold text-slate-500 dark:text-slate-400">
+                                                        {guideStep === 1
+                                                            ? 'Meta App Setup'
+                                                            : guideStep ===
+                                                                2
+                                                              ? 'Copy API Credentials'
+                                                              : 'Webhook Configuration'}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            {guideStep === 1 && (
+                                                <div className="space-y-4 text-left">
+                                                    <h4 className="text-sm font-semibold text-slate-950 dark:text-white">
+                                                        Create a Meta
+                                                        Developer
+                                                        Application
+                                                    </h4>
+                                                    <ol className="space-y-3 text-2xs text-muted-foreground">
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                1
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                Navigate to
+                                                                the{' '}
+                                                                <a
+                                                                    href="https://developers.facebook.com/"
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                    className="font-semibold text-brand-600 hover:underline"
+                                                                >
+                                                                    Meta for
+                                                                    Developers
+                                                                    Portal
+                                                                </a>{' '}
+                                                                and sign in
+                                                                with your
+                                                                Facebook
+                                                                account.
+                                                            </span>
+                                                        </li>
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                2
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                Click the{' '}
+                                                                <strong>
+                                                                    Create
+                                                                    App
+                                                                </strong>{' '}
+                                                                button in
+                                                                the
+                                                                top-right
+                                                                section of
+                                                                your app
+                                                                console.
+                                                            </span>
+                                                        </li>
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-655 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                3
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                Select{' '}
+                                                                <strong>
+                                                                    Business
+                                                                </strong>{' '}
+                                                                as the
+                                                                application
+                                                                type, type
+                                                                your App
+                                                                name/email,
+                                                                and submit.
+                                                            </span>
+                                                        </li>
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                4
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                Locate the{' '}
+                                                                <strong>
+                                                                    WhatsApp
+                                                                </strong>{' '}
+                                                                product card
+                                                                in the
+                                                                catalog and
+                                                                click{' '}
+                                                                <strong>
+                                                                    Set Up
+                                                                </strong>
+                                                                .
+                                                            </span>
+                                                        </li>
+                                                    </ol>
+                                                </div>
+                                            )}
+                                            {guideStep === 2 && (
+                                                <div className="space-y-4 text-left">
+                                                    <h4 className="text-sm font-semibold text-slate-950 dark:text-white">
+                                                        Retrieve API
+                                                        Identifiers & Tokens
+                                                    </h4>
+                                                    <ol className="space-y-3 text-2xs text-muted-foreground">
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                1
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                {
+                                                                    'Go to the left sidebar menu, expand WhatsApp and click API Setup.'
+                                                                }
+                                                            </span>
+                                                        </li>
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                2
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                {
+                                                                    'Copy both the Phone Number ID and WhatsApp Business account ID and paste them on the right.'
+                                                                }
+                                                            </span>
+                                                        </li>
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                3
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                <strong>
+                                                                    Access
+                                                                    Tokens:
+                                                                </strong>
+                                                                <ul className="mt-1 list-inside list-disc space-y-1 pl-2">
+                                                                    <li>
+                                                                        {
+                                                                            'Temporary (24 Hours): Copy the temporary token directly from the API Setup page.'
+                                                                        }
+                                                                    </li>
+                                                                    <li>
+                                                                        {
+                                                                            'Permanent: Head to Business Settings > System Users. Generate a token for a system user with whatsapp_business_messaging and whatsapp_business_management scopes.'
+                                                                        }
+                                                                    </li>
+                                                                </ul>
+                                                            </span>
+                                                        </li>
+                                                    </ol>
+                                                </div>
+                                            )}
+                                            {guideStep === 3 && (
+                                                <div className="space-y-4 text-left">
+                                                    <h4 className="text-sm font-semibold text-slate-950 dark:text-white">
+                                                        Configure Real-time
+                                                        Webhooks
+                                                    </h4>
+                                                    <ol className="space-y-3 text-2xs text-muted-foreground">
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-655 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                1
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                {
+                                                                    'Expand WhatsApp from the sidebar and select Configuration.'
+                                                                }
+                                                            </span>
+                                                        </li>
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                2
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                {
+                                                                    'Click Edit under Webhooks. Paste the Callback URL shown on the right, input the Verify Token (e.g. ravisn), and save.'
+                                                                }
+                                                            </span>
+                                                        </li>
+                                                        <li className="flex gap-2.5">
+                                                            <span className="text-brand-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-2xs font-bold dark:bg-brand-500/20 dark:text-brand-400">
+                                                                3
+                                                            </span>
+                                                            <span className="leading-relaxed">
+                                                                {
+                                                                    "Click Manage next to Webhook Fields, then click Subscribe next to the 'messages' row to receive incoming chats and delivery receipts."
+                                                                }
+                                                            </span>
+                                                        </li>
+                                                    </ol>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={guideStep === 1}
+                                                onClick={() =>
+                                                    setGuideStep(
+                                                        guideStep - 1,
+                                                    )
+                                                }
+                                            >
+                                                Previous
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={guideStep === 3}
+                                                onClick={() =>
+                                                    setGuideStep(
+                                                        guideStep + 1,
+                                                    )
+                                                }
+                                                className="dark:text-brand-450 border-brand-600/20 text-brand-600 hover:bg-brand-500/10"
+                                            >
+                                                Next Step
                                             </Button>
                                         </div>
                                     </div>
-                                )}
-
-                                {/* Manual Setup Tab */}
-                                {activeTab === 'manual' && (
-                                    <div className="grid gap-6 md:grid-cols-2">
-                                        {/* Left Column: Stepper Setup Guide Card */}
-                                        <div className="flex flex-col justify-between gap-5 rounded-xl border border-zinc-200 bg-zinc-50/50 p-5 dark:border-zinc-800 dark:bg-zinc-900/50">
-                                            <div className="space-y-4">
-                                                {/* Step Progress Bar and Header */}
-                                                <div className="space-y-2.5">
-                                                    <div className="flex gap-1.5">
-                                                        {[1, 2, 3].map(
-                                                            (step) => (
-                                                                <div
-                                                                    key={step}
-                                                                    className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-                                                                        step <=
-                                                                        guideStep
-                                                                            ? 'bg-emerald-500'
-                                                                            : 'dark:bg-zinc-850 bg-zinc-200'
-                                                                    }`}
-                                                                />
-                                                            ),
-                                                        )}
-                                                    </div>
-                                                    <div className="flex items-center justify-between border-b border-zinc-200/60 pb-2 dark:border-zinc-800">
-                                                        <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
-                                                            <BookOpen className="h-3.5 w-3.5" />
-                                                            <span>
-                                                                Step {guideStep}{' '}
-                                                                of 3
-                                                            </span>
-                                                        </h3>
-                                                        <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-                                                            {guideStep === 1
-                                                                ? 'Meta App Setup'
-                                                                : guideStep ===
-                                                                    2
-                                                                  ? 'Copy API Credentials'
-                                                                  : 'Webhook Configuration'}
-                                                        </span>
-                                                    </div>
+                                    <form
+                                        onSubmit={handleLinkSubmit}
+                                        className="flex flex-col justify-between gap-5 space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/20"
+                                    >
+                                        <div className="space-y-4">
+                                            <div className="space-y-2 rounded-lg border border-brand-500/10 bg-brand-500/5 p-3 text-left">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-semibold text-brand-800 dark:text-brand-300">
+                                                        Your webhook URL
+                                                    </span>
+                                                    <span className="inline-flex items-center gap-1 rounded bg-brand-100/80 px-2 py-0.5 text-2xs font-medium text-brand-800 dark:bg-brand-950/40 dark:text-brand-400">
+                                                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"></span>
+                                                        Connected
+                                                    </span>
                                                 </div>
-
-                                                {/* Step 1 Content */}
-                                                {guideStep === 1 && (
-                                                    <div className="space-y-4 text-left">
-                                                        <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
-                                                            Create a Meta
-                                                            Developer
-                                                            Application
-                                                        </h4>
-                                                        <ol className="space-y-3 text-[11px] text-muted-foreground">
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    1
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    Navigate to
-                                                                    the{' '}
-                                                                    <a
-                                                                        href="https://developers.facebook.com/"
-                                                                        target="_blank"
-                                                                        rel="noreferrer"
-                                                                        className="font-semibold text-emerald-600 hover:underline"
-                                                                    >
-                                                                        Meta for
-                                                                        Developers
-                                                                        Portal
-                                                                    </a>{' '}
-                                                                    and sign in
-                                                                    with your
-                                                                    Facebook
-                                                                    account.
-                                                                </span>
-                                                            </li>
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    2
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    Click the{' '}
-                                                                    <strong>
-                                                                        Create
-                                                                        App
-                                                                    </strong>{' '}
-                                                                    button in
-                                                                    the
-                                                                    top-right
-                                                                    section of
-                                                                    your app
-                                                                    console.
-                                                                </span>
-                                                            </li>
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-655 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    3
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    Select{' '}
-                                                                    <strong>
-                                                                        Business
-                                                                    </strong>{' '}
-                                                                    as the
-                                                                    application
-                                                                    type, type
-                                                                    your App
-                                                                    name/email,
-                                                                    and submit.
-                                                                </span>
-                                                            </li>
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    4
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    Locate the{' '}
-                                                                    <strong>
-                                                                        WhatsApp
-                                                                    </strong>{' '}
-                                                                    product card
-                                                                    in the
-                                                                    catalog and
-                                                                    click{' '}
-                                                                    <strong>
-                                                                        Set Up
-                                                                    </strong>
-                                                                    .
-                                                                </span>
-                                                            </li>
-                                                        </ol>
-                                                    </div>
-                                                )}
-
-                                                {/* Step 2 Content */}
-                                                {guideStep === 2 && (
-                                                    <div className="space-y-4 text-left">
-                                                        <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
-                                                            Retrieve API
-                                                            Identifiers & Tokens
-                                                        </h4>
-                                                        <ol className="space-y-3 text-[11px] text-muted-foreground">
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    1
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    {
-                                                                        'Go to the left sidebar menu, expand WhatsApp and click API Setup.'
-                                                                    }
-                                                                </span>
-                                                            </li>
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    2
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    {
-                                                                        'Copy both the Phone Number ID and WhatsApp Business Account ID (WABA ID) and paste them on the right.'
-                                                                    }
-                                                                </span>
-                                                            </li>
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    3
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    <strong>
-                                                                        Access
-                                                                        Tokens:
-                                                                    </strong>
-                                                                    <ul className="mt-1 list-inside list-disc space-y-1 pl-2">
-                                                                        <li>
-                                                                            {
-                                                                                'Temporary (24 Hours): Copy the temporary token directly from the API Setup page.'
-                                                                            }
-                                                                        </li>
-                                                                        <li>
-                                                                            {
-                                                                                'Permanent: Head to Business Settings > System Users. Generate a token for a system user with whatsapp_business_messaging and whatsapp_business_management scopes.'
-                                                                            }
-                                                                        </li>
-                                                                    </ul>
-                                                                </span>
-                                                            </li>
-                                                        </ol>
-                                                    </div>
-                                                )}
-
-                                                {/* Step 3 Content */}
-                                                {guideStep === 3 && (
-                                                    <div className="space-y-4 text-left">
-                                                        <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
-                                                            Configure Real-time
-                                                            Webhooks
-                                                        </h4>
-                                                        <ol className="space-y-3 text-[11px] text-muted-foreground">
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-655 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    1
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    {
-                                                                        'Expand WhatsApp from the sidebar and select Configuration.'
-                                                                    }
-                                                                </span>
-                                                            </li>
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    2
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    {
-                                                                        'Click Edit under Webhooks. Paste the Callback URL shown on the right, input the Verify Token (e.g. ravisn), and save.'
-                                                                    }
-                                                                </span>
-                                                            </li>
-                                                            <li className="flex gap-2.5">
-                                                                <span className="text-emerald-650 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold dark:bg-emerald-500/20 dark:text-emerald-400">
-                                                                    3
-                                                                </span>
-                                                                <span className="leading-relaxed">
-                                                                    {
-                                                                        "Click Manage next to Webhook Fields, then click Subscribe next to the 'messages' row to receive incoming chats and delivery receipts."
-                                                                    }
-                                                                </span>
-                                                            </li>
-                                                        </ol>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <div className="mt-2 flex justify-between border-t border-zinc-200 pt-3 dark:border-zinc-800">
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    disabled={guideStep === 1}
-                                                    onClick={() =>
-                                                        setGuideStep(
-                                                            guideStep - 1,
-                                                        )
-                                                    }
-                                                >
-                                                    Previous
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    disabled={guideStep === 3}
-                                                    onClick={() =>
-                                                        setGuideStep(
-                                                            guideStep + 1,
-                                                        )
-                                                    }
-                                                    className="dark:text-emerald-450 border-emerald-600/20 text-emerald-600 hover:bg-emerald-500/10"
-                                                >
-                                                    Next Step
-                                                </Button>
-                                            </div>
-                                        </div>
-
-                                        {/* Right Column: Credentials Form Card */}
-                                        <form
-                                            onSubmit={handleLinkSubmit}
-                                            className="flex flex-col justify-between gap-5 space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/20"
-                                        >
-                                            <div className="space-y-4">
-                                                {/* Webhook URL Section */}
-                                                <div className="space-y-2 rounded-lg border border-emerald-500/10 bg-emerald-500/5 p-3 text-left">
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                                                            Your webhook URL
-                                                        </span>
-                                                        <span className="inline-flex items-center gap-1 rounded bg-emerald-100/80 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
-                                                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"></span>
-                                                            Connected
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex gap-2">
-                                                        <Input
-                                                            value={webhook_url}
-                                                            readOnly
-                                                            className="h-auto flex-1 bg-background py-1.5 font-mono text-[11px] text-muted-foreground select-all"
-                                                        />
-                                                        <Button
-                                                            type="button"
-                                                            variant="outline"
-                                                            size="sm"
-                                                            className="h-auto border-emerald-600/20 px-2.5 py-1.5 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-400"
-                                                            onClick={() => {
-                                                                navigator.clipboard.writeText(
-                                                                    webhook_url,
-                                                                );
-                                                                toast.success(
-                                                                    'Webhook URL copied to clipboard!',
-                                                                );
-                                                            }}
-                                                        >
-                                                            <Copy className="h-3.5 w-3.5" />
-                                                        </Button>
-                                                    </div>
+                                                <div className="flex gap-2">
+                                                    <Input
+                                                        value={webhook_url}
+                                                        readOnly
+                                                        className="h-auto flex-1 bg-background py-1.5 tabular-nums text-2xs text-muted-foreground select-all"
+                                                    />
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="h-auto border-brand-600/20 px-2.5 py-1.5 text-brand-700 hover:bg-brand-500/10 dark:text-brand-400"
+                                                        onClick={() => {
+                                                            navigator.clipboard.writeText(
+                                                                webhook_url,
+                                                            );
+                                                            toast.success(
+                                                                'Webhook URL copied to clipboard!',
+                                                            );
+                                                        }}
+                                                    >
+                                                        <Copy className="h-3.5 w-3.5" />
+                                                    </Button>
                                                 </div>
-
-                                                {/* Meta Credentials Grid */}
-                                                <div className="grid grid-cols-2 gap-3">
-                                                    <div className="flex flex-col gap-1.5 text-left">
-                                                        <Label
-                                                            htmlFor="phone_number_id"
-                                                            className="text-xs"
-                                                        >
-                                                            Phone Number ID
-                                                        </Label>
-                                                        <Input
-                                                            id="phone_number_id"
-                                                            value={
-                                                                linkForm.data
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="flex flex-col gap-1.5 text-left">
+                                                    <Label
+                                                        htmlFor="phone_number_id"
+                                                        className="text-xs"
+                                                    >
+                                                        Phone Number ID
+                                                    </Label>
+                                                    <Input
+                                                        id="phone_number_id"
+                                                        value={
+                                                            linkForm.data
+                                                                .phone_number_id
+                                                        }
+                                                        onChange={(e) =>
+                                                            linkForm.setData(
+                                                                'phone_number_id',
+                                                                e.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder="XXXXXXXX"
+                                                        required
+                                                    />
+                                                    {linkForm.errors
+                                                        .phone_number_id && (
+                                                        <span className="text-xs text-rose-600 dark:text-rose-400">
+                                                            {
+                                                                linkForm
+                                                                    .errors
                                                                     .phone_number_id
                                                             }
-                                                            onChange={(e) =>
-                                                                linkForm.setData(
-                                                                    'phone_number_id',
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="XXXXXXXX"
-                                                            required
-                                                        />
-                                                        {linkForm.errors
-                                                            .phone_number_id && (
-                                                            <span className="text-xs text-rose-500">
-                                                                {
-                                                                    linkForm
-                                                                        .errors
-                                                                        .phone_number_id
-                                                                }
-                                                            </span>
-                                                        )}
-                                                    </div>
-
-                                                    <div className="flex flex-col gap-1.5 text-left">
-                                                        <Label
-                                                            htmlFor="waba_id"
-                                                            className="text-xs"
-                                                        >
-                                                            WhatsApp Business
-                                                            Account ID (WABA)
-                                                        </Label>
-                                                        <Input
-                                                            id="waba_id"
-                                                            value={
-                                                                linkForm.data
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="flex flex-col gap-1.5 text-left">
+                                                    <Label
+                                                        htmlFor="waba_id"
+                                                        className="text-xs"
+                                                    >
+                                                        WhatsApp Business
+                                                        account ID
+                                                    </Label>
+                                                    <Input
+                                                        id="waba_id"
+                                                        value={
+                                                            linkForm.data
+                                                                .waba_id
+                                                        }
+                                                        onChange={(e) =>
+                                                            linkForm.setData(
+                                                                'waba_id',
+                                                                e.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder="XXXXXXXX"
+                                                        required
+                                                    />
+                                                    {linkForm.errors
+                                                        .waba_id && (
+                                                        <span className="text-xs text-rose-600 dark:text-rose-400">
+                                                            {
+                                                                linkForm
+                                                                    .errors
                                                                     .waba_id
                                                             }
-                                                            onChange={(e) =>
-                                                                linkForm.setData(
-                                                                    'waba_id',
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="XXXXXXXX"
-                                                            required
-                                                        />
-                                                        {linkForm.errors
-                                                            .waba_id && (
-                                                            <span className="text-xs text-rose-500">
-                                                                {
-                                                                    linkForm
-                                                                        .errors
-                                                                        .waba_id
-                                                                }
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-3">
-                                                    <div className="flex flex-col gap-1.5 text-left">
-                                                        <Label
-                                                            htmlFor="app_id"
-                                                            className="text-xs"
-                                                        >
-                                                            App ID
-                                                        </Label>
-                                                        <Input
-                                                            id="app_id"
-                                                            value={
-                                                                linkForm.data
-                                                                    .app_id
-                                                            }
-                                                            onChange={(e) =>
-                                                                linkForm.setData(
-                                                                    'app_id',
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="XXXXXXXX"
-                                                        />
-                                                        {linkForm.errors
-                                                            .app_id && (
-                                                            <span className="text-xs text-rose-500">
-                                                                {
-                                                                    linkForm
-                                                                        .errors
-                                                                        .app_id
-                                                                }
-                                                            </span>
-                                                        )}
-                                                    </div>
-
-                                                    <div className="flex flex-col gap-1.5 text-left">
-                                                        <Label
-                                                            htmlFor="access_token"
-                                                            className="text-xs"
-                                                        >
-                                                            Access Token
-                                                        </Label>
-                                                        <Input
-                                                            id="access_token"
-                                                            type="password"
-                                                            value={
-                                                                linkForm.data
-                                                                    .access_token
-                                                            }
-                                                            onChange={(e) =>
-                                                                linkForm.setData(
-                                                                    'access_token',
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="Leave empty to keep unchanged"
-                                                        />
-                                                        {linkForm.errors
-                                                            .access_token && (
-                                                            <span className="text-xs text-rose-500">
-                                                                {
-                                                                    linkForm
-                                                                        .errors
-                                                                        .access_token
-                                                                }
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-3">
-                                                    <div></div>
-                                                    <div className="flex flex-col gap-1.5 text-left">
-                                                        <Label
-                                                            htmlFor="app_secret"
-                                                            className="text-xs"
-                                                        >
-                                                            App Secret
-                                                        </Label>
-                                                        <Input
-                                                            id="app_secret"
-                                                            type="password"
-                                                            value={
-                                                                linkForm.data
-                                                                    .app_secret
-                                                            }
-                                                            onChange={(e) =>
-                                                                linkForm.setData(
-                                                                    'app_secret',
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="Leave empty to keep unchanged"
-                                                        />
-                                                        {linkForm.errors
-                                                            .app_secret && (
-                                                            <span className="text-xs text-rose-500">
-                                                                {
-                                                                    linkForm
-                                                                        .errors
-                                                                        .app_secret
-                                                                }
-                                                            </span>
-                                                        )}
-                                                    </div>
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
-
-                                            <DialogFooter className="mt-auto border-t pt-2">
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        setIsLinkOpen(false)
-                                                    }
-                                                >
-                                                    Cancel
-                                                </Button>
-                                                <Button
-                                                    type="submit"
-                                                    disabled={
-                                                        linkForm.processing
-                                                    }
-                                                    size="sm"
-                                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
-                                                >
-                                                    Link Account
-                                                </Button>
-                                            </DialogFooter>
-                                        </form>
-                                    </div>
-                                )}
-                            </DialogContent>
-                        </Dialog>
-                    </div>
-                </div>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="flex flex-col gap-1.5 text-left">
+                                                    <Label
+                                                        htmlFor="app_id"
+                                                        className="text-xs"
+                                                    >
+                                                        App ID
+                                                    </Label>
+                                                    <Input
+                                                        id="app_id"
+                                                        value={
+                                                            linkForm.data
+                                                                .app_id
+                                                        }
+                                                        onChange={(e) =>
+                                                            linkForm.setData(
+                                                                'app_id',
+                                                                e.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder="XXXXXXXX"
+                                                    />
+                                                    {linkForm.errors
+                                                        .app_id && (
+                                                        <span className="text-xs text-rose-600 dark:text-rose-400">
+                                                            {
+                                                                linkForm
+                                                                    .errors
+                                                                    .app_id
+                                                            }
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="flex flex-col gap-1.5 text-left">
+                                                    <Label
+                                                        htmlFor="access_token"
+                                                        className="text-xs"
+                                                    >
+                                                        Access Token
+                                                    </Label>
+                                                    <Input
+                                                        id="access_token"
+                                                        type="password"
+                                                        value={
+                                                            linkForm.data
+                                                                .access_token
+                                                        }
+                                                        onChange={(e) =>
+                                                            linkForm.setData(
+                                                                'access_token',
+                                                                e.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder="Leave empty to keep unchanged"
+                                                    />
+                                                    {linkForm.errors
+                                                        .access_token && (
+                                                        <span className="text-xs text-rose-600 dark:text-rose-400">
+                                                            {
+                                                                linkForm
+                                                                    .errors
+                                                                    .access_token
+                                                            }
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div></div>
+                                                <div className="flex flex-col gap-1.5 text-left">
+                                                    <Label
+                                                        htmlFor="app_secret"
+                                                        className="text-xs"
+                                                    >
+                                                        App Secret
+                                                    </Label>
+                                                    <Input
+                                                        id="app_secret"
+                                                        type="password"
+                                                        value={
+                                                            linkForm.data
+                                                                .app_secret
+                                                        }
+                                                        onChange={(e) =>
+                                                            linkForm.setData(
+                                                                'app_secret',
+                                                                e.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder="Leave empty to keep unchanged"
+                                                    />
+                                                    {linkForm.errors
+                                                        .app_secret && (
+                                                        <span className="text-xs text-rose-600 dark:text-rose-400">
+                                                            {
+                                                                linkForm
+                                                                    .errors
+                                                                    .app_secret
+                                                            }
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <DialogFooter className="mt-auto border-t pt-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() =>
+                                                    setIsLinkOpen(false)
+                                                }
+                                            >
+                                                Cancel
+                                            </Button>
+                                            <Button
+                                                type="submit"
+                                                disabled={
+                                                    linkForm.processing
+                                                }
+                                                size="sm"
+                                                
+                                            >
+                                                Link Account
+                                            </Button>
+                                        </DialogFooter>
+                                    </form>
+                                </div>
+                            )}
+                        </DialogContent>
+                    </Dialog>
+                </PageHeader>
 
                 {/* Edit Account Dialog */}
                 <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
@@ -972,7 +938,7 @@ export default function AccountsIndex({
                                         required
                                     />
                                     {editForm.errors.phone_number_id && (
-                                        <span className="text-xs text-rose-500">
+                                        <span className="text-xs text-rose-600 dark:text-rose-400">
                                             {editForm.errors.phone_number_id}
                                         </span>
                                     )}
@@ -983,7 +949,7 @@ export default function AccountsIndex({
                                         htmlFor="edit_waba_id"
                                         className="text-xs"
                                     >
-                                        WhatsApp Business Account ID (WABA)
+                                        WhatsApp Business account ID
                                     </Label>
                                     <Input
                                         id="edit_waba_id"
@@ -998,7 +964,7 @@ export default function AccountsIndex({
                                         required
                                     />
                                     {editForm.errors.waba_id && (
-                                        <span className="text-xs text-rose-500">
+                                        <span className="text-xs text-rose-600 dark:text-rose-400">
                                             {editForm.errors.waba_id}
                                         </span>
                                     )}
@@ -1025,7 +991,7 @@ export default function AccountsIndex({
                                         placeholder="XXXXXXXX"
                                     />
                                     {editForm.errors.app_id && (
-                                        <span className="text-xs text-rose-500">
+                                        <span className="text-xs text-rose-600 dark:text-rose-400">
                                             {editForm.errors.app_id}
                                         </span>
                                     )}
@@ -1051,7 +1017,7 @@ export default function AccountsIndex({
                                         placeholder="Leave blank to keep current"
                                     />
                                     {editForm.errors.access_token && (
-                                        <span className="text-xs text-rose-500">
+                                        <span className="text-xs text-rose-600 dark:text-rose-400">
                                             {editForm.errors.access_token}
                                         </span>
                                     )}
@@ -1080,7 +1046,7 @@ export default function AccountsIndex({
                                         placeholder="Leave blank to keep current"
                                     />
                                     {editForm.errors.app_secret && (
-                                        <span className="text-xs text-rose-500">
+                                        <span className="text-xs text-rose-600 dark:text-rose-400">
                                             {editForm.errors.app_secret}
                                         </span>
                                     )}
@@ -1100,7 +1066,7 @@ export default function AccountsIndex({
                                     type="submit"
                                     disabled={editForm.processing}
                                     size="sm"
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                    
                                 >
                                     Update Credentials
                                 </Button>
