@@ -23,6 +23,13 @@ export function initializeEcho(): void {
         return;
     }
 
+    // Without a key Pusher throws and takes the whole page down with it.
+    if (!import.meta.env.VITE_REVERB_APP_KEY) {
+        console.warn('VITE_REVERB_APP_KEY is not set: live updates are off.');
+
+        return;
+    }
+
     const csrfToken =
         (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)
             ?.content || '';

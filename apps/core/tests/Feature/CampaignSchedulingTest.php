@@ -47,6 +47,7 @@ it('stores scheduled campaign times in utc using the selected timezone', functio
             'direct_message_body' => 'We will send this later.',
             'scheduled_at' => '2030-01-01T10:00',
             'scheduled_timezone' => 'Africa/Cairo',
+            'opt_in_confirmed' => true,
             'recipients' => [
                 ['phone_number' => '+15557654321'],
             ],

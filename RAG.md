@@ -1,56 +1,36 @@
-# Hybrid RAG & Corrective RAG (CRAG) Specification — RAVISN
+# Document Search (RAG)
 
-## 1. Hybrid Retrieval Architecture
-
-The RAVISN knowledge engine combines dense semantic similarity and sparse lexical scoring to achieve high retrieval accuracy without keyword blindspots.
+How the assistant finds the business's own facts, and what it does when there are none. Code: `apps/agent/src/services/hybrid_retriever.py`, `reranker.py` and `graph/nodes/rag_retriever_node.py`.
 
 ```mermaid
 graph TD
-    QUERY[User Inbound Query] --> DENSE[pgvector Cosine Distance Search]
-    QUERY --> SPARSE[PostgreSQL Full-Text Search FTS]
-    
-    DENSE -->|Top-K Dense Candidates| FUSION[Reciprocal Rank & Score Fusion]
-    SPARSE -->|Top-K Lexical Candidates| FUSION
-    
-    FUSION --> RERANK[Cross-Encoder Reranker]
-    RERANK --> CRAG[CRAG Quality Grading]
-    
-    CRAG -->|HIGH >= 0.70| PASS[Inject into Prompt Context]
-    CRAG -->|MEDIUM 0.45 - 0.70| PASS
-    CRAG -->|LOW < 0.45| SUPPRESS[Suppress Context & Query Model Directly]
+    Q[Customer's question] --> D[Meaning: pgvector cosine, top 10]
+    Q --> B[Words: BM25, top 10]
+    D --> F[Reciprocal Rank Fusion, k = 60]
+    B --> F
+    F --> R[Cross-encoder BAAI/bge-reranker-base, keep 3]
+    R --> G{Best score}
+    G -->|0.70 or more| A[Answer from these passages]
+    G -->|below 0.70| W[Rewrite the question once in English, search again]
+    W --> G2{Best score}
+    G2 -->|0.45 or more| A
+    G2 -->|below 0.45| N[Say it is not known and offer a person]
 ```
 
----
+- **Upload:** PDF, DOCX, TXT and CSV. Text is split into 600 characters with 80 overlap; each question and answer row of a CSV is one passage. Uploading a document with the same title replaces its old passages in one step; if embedding fails, the old version stays.
+- **BM25** is computed in SQL over the generated `tsv_content` column (GIN index), with k1 = 1.2 and b = 0.75.
+- **Business isolation:** every search is limited to one `tenant_id`; without one it returns nothing.
+- **Prompt safety:** passages are given to the model inside `<knowledge>` tags as data, and the IDs used are saved with the reply (inbox, "AI Reasoning").
+- **No re-ranker available:** the model loads in the background when the service starts. Until it is ready, or if it cannot be loaded, the service uses a simple score and says so in the log. The thresholds were chosen for the re-ranker, so fix this before relying on answers.
 
-## 2. Mathematical Scoring Model
+`EVIDENCE_STRONG`, `EVIDENCE_WEAK` and `RERANKER_MODEL` are settings. The design document asks for the thresholds to be calibrated on the team's labelled questions; until that is done they are starting values. `bge-reranker-base` was trained on English and Chinese, so Roman Urdu questions depend on the rewriting step.
 
-The combined hybrid score $S(d, q)$ for a document chunk $d$ given query $q$ is defined as:
+A first look at the real model (16 invented questions on 4 passages; this is not an evaluation):
 
-$$S(d, q) = w_{\text{dense}} \cdot S_{\text{dense}}(d, q) + w_{\text{sparse}} \cdot S_{\text{sparse}}(d, q)$$
+- Plain Roman Urdu questions scored about 0, even with the right passage first. "What are your opening hours?" scored 0.003.
+- Written as short English queries (by hand, 10 of them), 9 had the right passage first and scored above every unanswerable question (highest: 0.09). One of those 9, about the shop's address, got only 0.18, so the assistant would say that it does not know.
+- So questions must be rewritten below 0.45 too, and `EVIDENCE_WEAK` may be too strict. Calibrate it on labelled questions.
+- `BAAI/bge-reranker-v2-m3-int8` is multilingual, needs about half the memory and put the right passage first more often on the original questions (10 of 11, against 8). Compare both with `evaluate_retrieval`.
+- Scoring 20 full passages took about 1.8 seconds on two CPU threads, far more than the 76 ms that the report plans for the whole search.
 
-Where:
-- $w_{\text{dense}} = 0.70$ (Semantic representation weight)
-- $w_{\text{sparse}} = 0.30$ (Keyword lexical match weight)
-- $S_{\text{dense}}(d, q) = 1 - \text{cosine\_distance}(\vec{v}_d, \vec{v}_q)$
-- $S_{\text{sparse}}(d, q) = \text{ts\_rank\_cd}(\text{to\_tsvector}(d.\text{content}), \text{to\_tsquery}(q))$
-
----
-
-## 3. Corrective RAG (CRAG) Context Quality Grading
-
-To eliminate hallucinations caused by low-relevance chunks:
-- **`HIGH` Quality ($\ge 0.70$):** High confidence; chunks injected into LLM prompt directly.
-- **`MEDIUM` Quality ($0.45 - 0.70$):** Moderate confidence; chunks included with grounding instructions.
-- **`LOW` Quality ($< 0.45$):** Low confidence; chunks suppressed to avoid misleading the generative model.
-
----
-
-## 4. Benchmark & RAGAS Evaluation Results
-
-| Metric | Target SLA | Benchmark Result | Status |
-| :--- | :--- | :--- | :--- |
-| **Faithfulness** | $\ge 0.9200$ | **$1.0000$** | **PASS** |
-| **Context Precision** | $\ge 0.9000$ | **$0.9893$** | **PASS** |
-| **Context Recall** | $\ge 0.8500$ | **$1.0000$** | **PASS** |
-| **Answer Relevance** | $\ge 0.8500$ | **$0.7460$** | **PASS** |
-| **Retrieval Latency** | $<100\text{ ms}$ | **$28.93\text{ ms}$** | **PASS** |
+Results are not published yet; see [apps/agent/training/README.md](apps/agent/training/README.md).

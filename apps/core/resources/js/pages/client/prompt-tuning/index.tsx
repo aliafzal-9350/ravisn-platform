@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -41,6 +42,16 @@ interface Variable {
     description: string;
 }
 
+interface BusinessHours {
+    enabled: boolean;
+    days: number[];
+    open: string;
+    close: string;
+    timezone: string;
+}
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
 interface PromptTuningProps {
     config: {
         system_prompt: string;
@@ -48,6 +59,8 @@ interface PromptTuningProps {
         prohibited_topics: string;
         temperature: number;
         active_preset?: string;
+        frustration_threshold: number;
+        business_hours: BusinessHours;
     };
     presets: Preset[];
     variables: Variable[];
@@ -59,6 +72,8 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
     const [prohibitedTopics, setProhibitedTopics] = React.useState(config.prohibited_topics || '');
     const [temperature, setTemperature] = React.useState(config.temperature ?? 0.3);
     const [activePreset, setActivePreset] = React.useState(config.active_preset || 'sales_specialist');
+    const [threshold, setThreshold] = React.useState(config.frustration_threshold);
+    const [hours, setHours] = React.useState(config.business_hours);
     const [isSaving, setIsSaving] = React.useState(false);
 
     // Live embedded simulation state
@@ -104,8 +119,12 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
             prohibited_topics: prohibitedTopics,
             temperature: parseFloat(temperature.toString()),
             active_preset: activePreset,
+            frustration_threshold: threshold,
+            business_hours: { ...hours },
         }, {
-            onSuccess: () => toast.success('Prompt directives saved and synchronized across all LangGraph workers.'),
+            preserveScroll: true,
+            onSuccess: () => toast.success('AI settings saved.'),
+            onError: (errors) => toast.error(Object.values(errors)[0]),
             onFinish: () => setIsSaving(false),
         });
     };
@@ -276,6 +295,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                         </div>
                                         <input
                                             type="range"
+                                            aria-label="Creativity (temperature)"
                                             min="0"
                                             max="1"
                                             step="0.05"
@@ -288,6 +308,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                     <div className="flex flex-col gap-1">
                                         <Label className="text-xs">Conversational Tone</Label>
                                         <select
+                                            aria-label="Conversational tone"
                                             value={aiTone}
                                             onChange={(e) => setAiTone(e.target.value)}
                                             className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
@@ -319,6 +340,88 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                 </CardContent>
                             </Card>
                         </div>
+
+                        <Card className="border-border/80 bg-card shadow-xs">
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-xs font-bold text-foreground">Handing over to your team</CardTitle>
+                                <CardDescription className="text-xs">
+                                    A customer who asks for a person always gets one. These settings cover the rest.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-4 text-xs">
+                                <div className="flex flex-col gap-1">
+                                    <div className="flex items-center justify-between">
+                                        <Label htmlFor="frustration-threshold" className="text-xs">
+                                            Hand over when frustration reaches
+                                        </Label>
+                                        <span className="font-mono text-xs font-bold">{Math.round(threshold * 100)}%</span>
+                                    </div>
+                                    <input
+                                        id="frustration-threshold"
+                                        type="range"
+                                        min="0.7"
+                                        max="0.95"
+                                        step="0.05"
+                                        value={threshold}
+                                        onChange={(e) => setThreshold(parseFloat(e.target.value))}
+                                        className="w-full accent-emerald-600"
+                                    />
+                                    <p className="text-muted-foreground">Lower hands over sooner.</p>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <Checkbox
+                                        id="hours-enabled"
+                                        checked={hours.enabled}
+                                        onCheckedChange={(checked) => setHours({ ...hours, enabled: checked === true })}
+                                    />
+                                    <Label htmlFor="hours-enabled" className="text-xs">
+                                        Tell customers when the team is closed
+                                    </Label>
+                                </div>
+
+                                {hours.enabled && (
+                                    <>
+                                        <fieldset>
+                                            <legend className="mb-2 font-medium">Open days</legend>
+                                            <div className="flex flex-wrap gap-3">
+                                                {DAYS.map((name, index) => (
+                                                    <div key={name} className="flex items-center gap-1.5">
+                                                        <Checkbox
+                                                            id={`open-${name}`}
+                                                            checked={hours.days.includes(index + 1)}
+                                                            onCheckedChange={(checked) =>
+                                                                setHours({
+                                                                    ...hours,
+                                                                    days: checked === true
+                                                                        ? [...hours.days, index + 1].sort()
+                                                                        : hours.days.filter((day) => day !== index + 1),
+                                                                })
+                                                            }
+                                                        />
+                                                        <Label htmlFor={`open-${name}`} className="text-xs">{name}</Label>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </fieldset>
+                                        <div className="grid gap-3 sm:grid-cols-3">
+                                            <div className="grid gap-1">
+                                                <Label htmlFor="team-opens" className="text-xs">Opens</Label>
+                                                <Input id="team-opens" type="time" value={hours.open} onChange={(e) => setHours({ ...hours, open: e.target.value })} />
+                                            </div>
+                                            <div className="grid gap-1">
+                                                <Label htmlFor="team-closes" className="text-xs">Closes</Label>
+                                                <Input id="team-closes" type="time" value={hours.close} onChange={(e) => setHours({ ...hours, close: e.target.value })} />
+                                            </div>
+                                            <div className="grid gap-1">
+                                                <Label htmlFor="team-timezone" className="text-xs">Timezone</Label>
+                                                <Input id="team-timezone" value={hours.timezone} onChange={(e) => setHours({ ...hours, timezone: e.target.value })} />
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+                            </CardContent>
+                        </Card>
                     </div>
 
                     {/* Right 5 Cols: EMBEDDED LIVE SIMULATOR TESTER */}
@@ -360,7 +463,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                                     <Bot className="h-3 w-3" />
                                                     <span>{simResponse.provider_route}</span>
                                                 </span>
-                                                <span>{simResponse.telemetry?.total_ms ?? 180} ms</span>
+                                                <span>{simResponse.telemetry?.total_ms != null ? `${simResponse.telemetry.total_ms} ms` : '—'}</span>
                                             </div>
                                             <p>{simResponse.response}</p>
                                         </div>
@@ -374,9 +477,9 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                                 </Badge>
                                             </div>
                                             <div className="flex items-center justify-between">
-                                                <span className="text-muted-foreground">Lead Score Impact:</span>
+                                                <span className="text-muted-foreground">Lead Score:</span>
                                                 <span className="font-bold text-foreground">
-                                                    +{simResponse.lead_score_impact?.delta} (Score: {simResponse.lead_score_impact?.new_score})
+                                                    {simResponse.lead_score?.score != null ? `${simResponse.lead_score.score} / 100` : 'Not scored'}
                                                 </span>
                                             </div>
                                         </div>
@@ -395,12 +498,14 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                     placeholder="Type customer message to test prompt..."
                                     value={testQuery}
                                     onChange={(e) => setTestQuery(e.target.value)}
+                                    aria-label="Send test message"
                                     disabled={simLoading}
                                     className="text-xs border-border bg-background"
                                 />
                                 <Button
                                     type="submit"
                                     size="sm"
+                                    aria-label="Send test message"
                                     disabled={simLoading || !testQuery.trim()}
                                     className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
                                 >

@@ -76,7 +76,7 @@ class EmbeddingService:
 
         try:
             from openai import AsyncOpenAI
-            client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY, max_retries=0, timeout=4.0)
+            client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY, max_retries=0, timeout=30.0)
 
             cleaned_texts = [t.replace("\n", " ") for t in texts]
             response = await client.embeddings.create(

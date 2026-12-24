@@ -40,7 +40,7 @@ test('uploading a document file dispatches an async ingestion job instead of pro
 test('ingestion job parses, chunks, embeds and completes for a text file', function () {
     Storage::fake('local');
     Http::fake([
-        '*/api/v1/knowledge/embed' => Http::response(['embedding' => fakeEmbeddingResponse()], 200),
+        '*/api/v1/knowledge/embed-batch' => fn ($request) => Http::response(['embeddings' => array_fill(0, count($request['texts']), fakeEmbeddingResponse())]),
     ]);
 
     $kb = KnowledgeBase::forTenantOrCreate(Tenant::factory()->create());
@@ -71,7 +71,7 @@ test('ingestion job parses, chunks, embeds and completes for a text file', funct
 test('ingestion job fails loudly and indexes nothing when the embedding service is unavailable', function () {
     Storage::fake('local');
     Http::fake([
-        '*/api/v1/knowledge/embed' => Http::response([], 500),
+        '*/api/v1/knowledge/embed-batch' => Http::response([], 500),
     ]);
 
     $kb = KnowledgeBase::forTenantOrCreate(Tenant::factory()->create());
@@ -96,4 +96,34 @@ test('ingestion job fails loudly and indexes nothing when the embedding service 
 
     $chunksAfter = KnowledgeChunk::where('knowledge_base_id', $kb->id)->count();
     expect($chunksAfter)->toBe($chunksBefore);
+});
+
+test('uploading a document again replaces its old passages, and an outage leaves them alone', function () {
+    Storage::fake('local');
+    $works = true;
+    Http::fake(['*/api/v1/knowledge/embed-batch' => function ($request) use (&$works) {
+        return $works
+            ? Http::response(['embeddings' => array_fill(0, count($request['texts']), fakeEmbeddingResponse())])
+            : Http::response([], 503);
+    }]);
+    $kb = KnowledgeBase::forTenantOrCreate(Tenant::factory()->create());
+    $ingest = function (string $csv) use ($kb) {
+        $job = KnowledgeIngestionJob::create([
+            'knowledge_base_id' => $kb->id, 'title' => 'faq.csv', 'original_filename' => 'faq.csv', 'status' => 'pending',
+            'file_path' => Storage::disk('local')->put('kb-uploads', UploadedFile::fake()->createWithContent('faq.csv', $csv)),
+        ]);
+        (new ProcessKnowledgeIngestionJob((string) $job->id))->handle(app(DocumentParser::class));
+
+        return $job->refresh()->status;
+    };
+    $answers = fn () => KnowledgeChunk::where('knowledge_base_id', $kb->id)->get()->pluck('metadata.answer')->sort()->values()->all();
+
+    expect($ingest("\u{FEFF}question,answer\nHours?,\"9 to 5\nSunday closed\"\nCOD?,Yes\n"))->toBe('completed')
+        ->and($answers())->toBe(["9 to 5\nSunday closed", 'Yes']);
+
+    $works = false;
+    expect($ingest("question,answer\nHours?,10 to 6\n"))->toBe('failed')->and($answers())->toHaveCount(2);
+
+    $works = true;
+    expect($ingest("question,answer\nHours?,10 to 6\n"))->toBe('completed')->and($answers())->toBe(['10 to 6']);
 });

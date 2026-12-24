@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Events\MessageCreatedEvent;
 use App\Events\ThreadUpdatedEvent;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\ChannelIdentity;
 use App\Models\Message;
 use App\Models\MessageTemplate;
 use App\Models\Thread;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,41 +53,21 @@ class ChatController extends Controller
      */
     public static function computeSessionWindow(Thread $thread): array
     {
-        // 24-hour window starts from the customer's last inbound message
-        $lastInbound = $thread->messages()
+        // The window belongs to the customer: only their own message opens it.
+        // (The messages relation is sorted oldest first, hence reorder.)
+        $lastInboundAt = $thread->messages()
             ->where('direction', 'inbound')
-            ->latest('created_at')
-            ->first();
+            ->reorder()
+            ->max('created_at');
 
-        $sessionRemaining = 0;
-        $isSessionOpen = false;
-        $sessionFormatted = 'Expired';
-        $sessionCountdown = '00:00:00';
-
-        if ($lastInbound && $lastInbound->created_at) {
-            $diffSeconds = 86400 - (int) now()->diffInSeconds($lastInbound->created_at);
-            if ($diffSeconds > 0) {
-                $sessionRemaining = $diffSeconds;
-                $isSessionOpen = true;
-                $hours = floor($diffSeconds / 3600);
-                $mins = floor(($diffSeconds % 3600) / 60);
-                $secs = $diffSeconds % 60;
-                $sessionFormatted = sprintf('%02dh %02dm', $hours, $mins);
-                $sessionCountdown = sprintf('%02d:%02d:%02d', $hours, $mins, $secs);
-            }
-        } elseif ($thread->last_message_at) {
-            // If no message tagged inbound yet, fallback to thread last_message_at
-            $diffSeconds = 86400 - (int) now()->diffInSeconds($thread->last_message_at);
-            if ($diffSeconds > 0) {
-                $sessionRemaining = $diffSeconds;
-                $isSessionOpen = true;
-                $hours = floor($diffSeconds / 3600);
-                $mins = floor(($diffSeconds % 3600) / 60);
-                $secs = $diffSeconds % 60;
-                $sessionFormatted = sprintf('%02dh %02dm', $hours, $mins);
-                $sessionCountdown = sprintf('%02d:%02d:%02d', $hours, $mins, $secs);
-            }
-        }
+        $sessionRemaining = $lastInboundAt
+            ? max(0, Carbon::parse($lastInboundAt)->addDay()->getTimestamp() - now()->getTimestamp())
+            : 0;
+        $isSessionOpen = $sessionRemaining > 0;
+        $hours = intdiv($sessionRemaining, 3600);
+        $mins = intdiv($sessionRemaining % 3600, 60);
+        $sessionFormatted = $isSessionOpen ? sprintf('%02dh %02dm', $hours, $mins) : 'Expired';
+        $sessionCountdown = sprintf('%02d:%02d:%02d', $hours, $mins, $sessionRemaining % 60);
 
         return [
             'session_remaining' => $sessionRemaining,
@@ -101,11 +83,11 @@ class ChatController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Thread::forTenant($this->tenantId($request))->with([
+        $query = Thread::forTenant($this->tenantId($request))->withConversation()->with([
             'contact',
             'channelIdentity',
             'messages' => function ($q) {
-                $q->latest('created_at')->limit(1);
+                $q->reorder()->latest('created_at')->limit(1);
             },
         ]);
 
@@ -210,21 +192,10 @@ class ChatController extends Controller
         $contact = $thread->contact;
         $session = self::computeSessionWindow($thread);
 
-        $messages = Message::where('thread_id', $thread->id)
+        $messages = Message::with('campaign')->where('thread_id', $thread->id)
             ->orderBy('created_at', 'asc')
             ->get()
             ->map(function (Message $m) {
-                $rawPayload = $m->raw_payload;
-                $whisperTranscript = is_array($rawPayload)
-                    ? ($rawPayload['transcript'] ?? $rawPayload['whisper_transcript'] ?? null)
-                    : null;
-                if (! $whisperTranscript && in_array($m->message_type, ['audio', 'voice'])) {
-                    $whisperTranscript = $m->content;
-                }
-
-                $telemetry = is_array($rawPayload) ? ($rawPayload['telemetry'] ?? null) : null;
-                $citedChunk = is_array($telemetry) ? ($telemetry['cited_chunk'] ?? null) : null;
-
                 return [
                     'id' => (string) $m->id,
                     'thread_id' => (string) $m->thread_id,
@@ -233,15 +204,9 @@ class ChatController extends Controller
                     'content' => $m->content ?? '',
                     'media_url' => $m->mediaUrl(),
                     'media_mime_type' => $m->media_mime_type,
-                    'whisper_transcript' => $whisperTranscript,
+                    ...$m->insight(),
                     'status' => $m->status ?? 'sent',
                     'is_ai_generated' => (bool) $m->is_ai_generated,
-                    'ai_model' => $m->ai_model,
-                    'detected_intent' => $m->detected_intent,
-                    'latency_ms' => $m->latency_ms,
-                    'confidence_score' => $m->confidence_score,
-                    'telemetry' => $telemetry,
-                    'rag_chunk' => $citedChunk,
                     'created_at' => $m->created_at?->toISOString() ?? now()->toISOString(),
                     'formatted_time' => $m->created_at ? $m->created_at->format('g:i A') : now()->format('g:i A'),
                     'date_group' => $m->created_at && $m->created_at->isToday() ? 'TODAY' : ($m->created_at ? $m->created_at->format('M d, Y') : 'TODAY'),
@@ -309,6 +274,7 @@ class ChatController extends Controller
         if (! $lastInboundAt) {
             $lastInboundMsg = $thread->messages()
                 ->where('direction', 'inbound')
+                ->reorder()
                 ->latest('created_at')
                 ->first();
             $lastInboundAt = $lastInboundMsg?->created_at;
@@ -356,6 +322,7 @@ class ChatController extends Controller
         }
 
         $externalMsgId = null;
+        $sendFailed = false;
 
         // 1. Dispatch outbound reply via Meta Graph API v21.0 if channel token exists (Strictly skipped for internal notes)
         if (! $isNote && $channel && $channel->access_token && $senderId && ! str_contains($channel->access_token, 'sandbox')) {
@@ -404,23 +371,25 @@ class ChatController extends Controller
                 if ($response->successful()) {
                     $externalMsgId = $response->json('messages.0.id') ?? $response->json('message_id');
                 } else {
+                    $sendFailed = true;
                     Log::warning('[ChatController] Meta Graph API error: '.$response->body());
                 }
             } catch (\Throwable $e) {
+                $sendFailed = true;
                 Log::error('[ChatController] Failed to dispatch Meta Graph message: '.$e->getMessage());
             }
         }
 
         // 2. Persist Message & update Thread state in PostgreSQL
         $messageType = $isNote ? 'note' : ($isTemplatePayload ? 'template' : 'text');
-        $initialStatus = $isNote ? 'delivered' : 'sent';
+        $initialStatus = $isNote ? 'delivered' : ($sendFailed ? 'failed' : 'sent');
         $aiModel = $isNote ? 'staff_note' : 'human_agent';
 
         $message = DB::transaction(function () use ($thread, $request, $content, $mediaUrl, $externalMsgId, $messageType, $initialStatus, $aiModel, $isNote) {
             $msg = Message::create([
                 'thread_id' => $thread->id,
                 'contact_id' => $thread->contact_id,
-                'user_id' => (Str::isUuid($request->user()?->id ?? '') ? $request->user()?->id : null),
+                'user_id' => $request->user()?->id,
                 'direction' => 'outbound',
                 'channel_type' => $thread->channel_type ?? 'whatsapp',
                 'external_message_id' => $externalMsgId,
@@ -437,6 +406,8 @@ class ChatController extends Controller
                 $thread->update([
                     'bot_active' => false,
                     'status' => 'human_takeover',
+                    'assigned_user_id' => $request->user()?->id ?? $thread->assigned_user_id,
+                    'resolved_at' => null,
                     'last_message_at' => now(),
                 ]);
             }
@@ -449,7 +420,7 @@ class ChatController extends Controller
         event(new ThreadUpdatedEvent($thread));
 
         return response()->json([
-            'status' => 'sent',
+            'status' => $message->status === 'failed' ? 'failed' : 'sent',
             'message' => [
                 'id' => (string) $message->id,
                 'thread_id' => (string) $message->thread_id,
@@ -481,16 +452,50 @@ class ChatController extends Controller
         $thread = $this->tenantThread($request, $id);
 
         $botActive = $request->has('bot_active')
-            ? (bool) $request->input('bot_active')
+            ? $request->boolean('bot_active')
             : ! $thread->bot_active;
-
-        $newStatus = $botActive ? 'open' : 'human_takeover';
 
         $thread->update([
             'bot_active' => $botActive,
-            'status' => $newStatus,
+            'status' => $botActive ? 'open' : 'human_takeover',
+            'assigned_user_id' => $botActive ? null : $request->user()?->id,
+            'resolved_at' => null,
         ]);
+        if ($request->user() instanceof User) {
+            AuditLog::record($request->user(), $botActive ? 'conversation.returned_to_ai' : 'conversation.taken_over', (string) $thread->id);
+        }
 
+        return $this->threadStateChanged($thread);
+    }
+
+    /**
+     * Close a conversation. bot_active keeps saying who was handling it, which
+     * is what the containment rate is measured from; the customer's next
+     * message reopens the conversation (Thread::reopenForInbound).
+     */
+    public function resolve(Request $request, string $id): JsonResponse
+    {
+        $thread = $this->tenantThread($request, $id);
+        $thread->update(['status' => 'resolved', 'resolved_at' => now()]);
+
+        return $this->threadStateChanged($thread);
+    }
+
+    /**
+     * Mark the customer's messages in a conversation as seen by staff.
+     */
+    public function markRead(Request $request, string $id): JsonResponse
+    {
+        $this->tenantThread($request, $id)->messages()
+            ->where('direction', 'inbound')
+            ->where('status', '!=', 'read')
+            ->update(['status' => 'read']);
+
+        return response()->json(['status' => 'success']);
+    }
+
+    private function threadStateChanged(Thread $thread): JsonResponse
+    {
         event(new ThreadUpdatedEvent($thread));
 
         try {
@@ -499,8 +504,8 @@ class ChatController extends Controller
                 json_encode([
                     'event' => 'ThreadUpdated',
                     'thread_id' => (string) $thread->id,
-                    'bot_active' => $botActive,
-                    'status' => $newStatus,
+                    'bot_active' => (bool) $thread->bot_active,
+                    'status' => $thread->status,
                 ])
             );
         } catch (\Throwable $e) {
@@ -510,8 +515,8 @@ class ChatController extends Controller
         return response()->json([
             'status' => 'success',
             'thread_id' => (string) $thread->id,
-            'bot_active' => $botActive,
-            'thread_status' => $newStatus,
+            'bot_active' => (bool) $thread->bot_active,
+            'thread_status' => $thread->status,
         ]);
     }
 }

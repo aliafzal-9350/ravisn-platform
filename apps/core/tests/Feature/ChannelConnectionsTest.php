@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\ChannelIdentity;
+use App\Models\Contact;
+use App\Models\Message;
 use App\Models\Tenant;
+use App\Models\Thread;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -161,11 +164,32 @@ test('webhook token can be updated', function () {
     $response->assertRedirect();
 });
 
-test('test ping endpoint dispatches successfully', function () {
-    $response = $this->actingAs($this->user)
-        ->post(route('client.connect.test-ping', ['channel' => 'whatsapp']));
+test('the webhook check never claims a latency or success it did not measure', function () {
+    $check = fn () => $this->actingAs($this->user)
+        ->postJson(route('client.connect.test-ping', ['channel' => 'whatsapp']))
+        ->assertOk()
+        ->assertJsonMissingPath('latency_ms');
 
-    $response->assertRedirect();
+    $check()->assertJson(['success' => false, 'status' => 'not_connected']);
+
+    $channel = ChannelIdentity::create([
+        'tenant_id' => $this->tenant->id,
+        'channel_type' => 'whatsapp',
+        'account_name' => '+1 555',
+        'external_id' => '777000111',
+        'access_token' => 'token',
+        'webhook_verify_token' => 'verify',
+        'is_active' => true,
+    ]);
+    $check()->assertJson(['success' => false, 'status' => 'no_events', 'last_inbound_at' => null]);
+
+    $contact = Contact::create(['tenant_id' => $this->tenant->id, 'phone_number' => '+15550001', 'name' => 'Real Customer']);
+    $thread = Thread::create(['contact_id' => $contact->id, 'channel_identity_id' => $channel->id, 'channel_type' => 'whatsapp', 'status' => 'open']);
+    Message::create([
+        'thread_id' => $thread->id, 'contact_id' => $contact->id, 'direction' => 'inbound',
+        'channel_type' => 'whatsapp', 'message_type' => 'text', 'content' => 'Hi', 'status' => 'received',
+    ]);
+    $check()->assertJson(['success' => true, 'status' => 'receiving']);
 });
 
 test('channel can be disconnected', function () {

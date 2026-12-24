@@ -30,6 +30,12 @@ const NONE = '—';
 const formatCost = (cost: string | null | undefined) => (cost == null ? NONE : `$${cost}`);
 const formatRate = (rate: number | null | undefined) => (rate == null ? NONE : `${rate}%`);
 
+const formatWait = (seconds: number | null) => {
+    if (seconds == null) return 'Not tracked';
+    if (seconds < 60) return `${seconds} s`;
+    return seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`;
+};
+
 export default function Dashboard({
     overview,
     usage = {
@@ -268,6 +274,29 @@ export default function Dashboard({
                             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                         </div>
                     </Link>
+                </section>
+
+                <section aria-label="Customer service" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    {[
+                        {
+                            label: 'Resolved without a person',
+                            value: telemetry.resolution_rate == null ? 'Not tracked' : `${telemetry.resolution_rate}%`,
+                            hint: telemetry.resolution_rate == null ? 'No conversation is resolved yet' : 'Of all resolved conversations',
+                        },
+                        {
+                            label: 'Median first reply',
+                            value: formatWait(telemetry.median_first_reply_seconds),
+                            hint: 'From first message to first answer',
+                        },
+                        { label: 'Waiting for a person', value: telemetry.waiting_for_person, hint: 'Handed over or taken over' },
+                        { label: 'AI and staff replies', value: `${telemetry.ai_replies} / ${telemetry.staff_replies}`, hint: 'Sent by the AI / by your team' },
+                    ].map(({ label, value, hint }) => (
+                        <div key={label} className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs">
+                            <p className="text-xs font-medium text-muted-foreground">{label}</p>
+                            <p className="mt-2 text-xl font-bold tracking-tight text-foreground">{value}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+                        </div>
+                    ))}
                 </section>
 
                 {/* ============================================================ */}
@@ -1023,7 +1052,7 @@ export default function Dashboard({
                                                         </span>
                                                     </div>
                                                     <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                                                        {camp.status || 'Completed'}
+                                                        {camp.status || 'unknown'}
                                                     </span>
                                                 </div>
 

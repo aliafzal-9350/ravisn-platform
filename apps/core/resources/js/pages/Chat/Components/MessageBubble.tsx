@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+    AlertCircle,
     Check,
     CheckCheck,
     ChevronDown,
@@ -7,6 +8,7 @@ import {
     Eye,
     FileText,
     Lock,
+    Megaphone,
     Mic,
     Pause,
     Play,
@@ -16,7 +18,7 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { ThreadMessage } from './MessageThread';
 
-// Turns 'general_inquiry' into 'General inquiry' for display.
+// Turns 'order_support' into 'Order support' for display.
 function formatIntentLabel(intent: string): string {
     const spaced = intent.replace(/_/g, ' ');
     return spaced.charAt(0).toUpperCase() + spaced.slice(1);
@@ -116,6 +118,13 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         const status = message.status?.toLowerCase() || 'sent';
 
         switch (status) {
+            case 'failed':
+                return (
+                    <span className="inline-flex items-center gap-1 font-medium text-rose-700 dark:text-rose-400">
+                        <AlertCircle className="h-3.5 w-3.5" />
+                        Not sent
+                    </span>
+                );
             case 'read':
                 // Double blue ticks (WhatsApp #3B82F6)
                 return (
@@ -141,7 +150,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         }
     };
 
-    const transcriptText = message.whisper_transcript || (isAudio ? message.content : null);
+    const transcriptText = message.whisper_transcript;
+    const documents = message.telemetry?.documents ?? [];
+    const tools = message.telemetry?.tools ?? [];
 
     return (
         <div
@@ -183,6 +194,13 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                             : 'rounded-tr-sm bg-[#F0FDFA] dark:bg-teal-950/40 border-[#99F6E4] dark:border-teal-800/80 text-[#0F172A] dark:text-[#F8FAFC]'
                     }`}
                 >
+                    {message.campaign_name && (
+                        <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-teal-800 dark:text-teal-300">
+                            <Megaphone className="h-3 w-3" />
+                            Campaign: {message.campaign_name}
+                        </p>
+                    )}
+
                     {!message.media_url && (isImage || isPdf || isAudio) && (
                         <p className="mb-2 text-[11px] italic text-muted-foreground">
                             {isAudio ? 'Voice note is being fetched…' : 'Attachment is being fetched…'}
@@ -330,7 +348,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                 <div className="mt-2.5 p-3 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 text-emerald-950 dark:text-emerald-100 shadow-xs animate-in fade-in duration-200">
                                     <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">
                                         <Mic className="h-3 w-3 stroke-[2.2]" />
-                                        <span>Transcribed by Whisper ASR</span>
+                                        <span>Voice note transcript</span>
                                     </div>
                                     <p className="text-xs leading-relaxed italic text-foreground/90 break-words">
                                         "{transcriptText}"
@@ -347,8 +365,8 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                         </p>
                     )}
 
-                    {/* E. Collapsible AI Reasoning Trace — matched intent, model latency,
-                        and the specific RAG chunk cited for this response. */}
+                    {/* E. Collapsible AI Reasoning Trace — intent, model, the documents found
+                        and the actions taken for this reply. */}
                     {message.is_ai_generated && (message.detected_intent || message.telemetry) && (
                         <Collapsible open={showReasoning} onOpenChange={setShowReasoning} className="mt-2">
                             <CollapsibleTrigger asChild>
@@ -388,10 +406,34 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                         {message.telemetry.crag_quality}
                                     </p>
                                 )}
+                                {message.telemetry?.rag_rewritten_query && (
+                                    <p>
+                                        <span className="font-medium text-foreground/60">Searched again as:</span>{' '}
+                                        {message.telemetry.rag_rewritten_query}
+                                    </p>
+                                )}
+                                {tools.length > 0 && (
+                                    <p>
+                                        <span className="font-medium text-foreground/60">Actions:</span>{' '}
+                                        {tools.map((tool) => `${formatIntentLabel(tool.name)} (${tool.status})`).join(', ')}
+                                    </p>
+                                )}
                                 {message.telemetry?.guardrail_triggered && (
                                     <p className="text-amber-700 dark:text-amber-400">
                                         Guardrail triggered on this response.
                                     </p>
+                                )}
+                                {documents.length > 0 && (
+                                    <div>
+                                        <p className="font-medium text-foreground/60">Documents found:</p>
+                                        <ul className="list-disc pl-4">
+                                            {documents.map((doc, index) => (
+                                                <li key={index} className="break-words">
+                                                    {doc.title} ({Math.round(doc.score * 100)}%)
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
                                 )}
                                 {message.rag_chunk && (
                                     <div className="mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
@@ -407,6 +449,15 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                 )}
                             </CollapsibleContent>
                         </Collapsible>
+                    )}
+
+                    {/* What the AI understood from the customer's message */}
+                    {isInbound && message.detected_intent && (
+                        <p className="mt-2 text-[11px] text-muted-foreground">
+                            {formatIntentLabel(message.detected_intent)}
+                            {message.frustration_score != null &&
+                                ` · Frustration ${Math.round(message.frustration_score * 100)}%`}
+                        </p>
                     )}
 
                     {/* Footer: Timestamp & WhatsApp Status Checkmarks */}

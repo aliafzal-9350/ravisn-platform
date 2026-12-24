@@ -56,19 +56,15 @@ RAVISN is an enterprise-grade omnichannel autonomous AI agent and outreach CRM p
 ## 4. Testing & Verification Workflows
 
 ```bash
-# Laravel Core Feature & Unit Tests (69 tests)
+# Laravel Core Feature & Unit Tests
 docker compose exec core php artisan test
 
-# FastAPI & LangGraph Pytest Suite (9 tests)
+# FastAPI & LangGraph Pytest Suite
 docker compose exec agent pytest tests/ -v
 
 # Frontend Production Build
 docker compose exec core npm run build
 
-# Performance & RAGAS Benchmarks
-python scripts/benchmark_outbound.py
-python scripts/benchmark_inbound_text.py
-python scripts/benchmark_voice_asr.py
-python scripts/benchmark_rag.py
-python scripts/evaluate_ragas.py
+# AI quality (needs the team's labelled data; see apps/agent/training/README.md)
+python -m training.evaluate_intents --help
 ```

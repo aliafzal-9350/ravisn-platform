@@ -72,6 +72,14 @@ class SimulatorController extends Controller
             return $this->unavailable();
         }
 
+        // Every AI provider failed and the agent sent its fixed acknowledgement;
+        // showing that as the AI's answer would hide the outage.
+        if (str_starts_with((string) $response->json('telemetry.model'), 'fallback:')) {
+            Log::warning('[SimulatorController] No AI provider could answer');
+
+            return $this->unavailable();
+        }
+
         $data = $response->json();
         $telemetry = $data['telemetry'] ?? [];
         $leadScoring = $telemetry['lead_scoring'] ?? null;

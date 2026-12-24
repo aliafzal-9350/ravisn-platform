@@ -20,7 +20,9 @@ class AgentState(TypedDict):
     rag_context: str
     intent: str
     final_response: str
-    decision: str  # 'reply' | 'handoff' | 'ignore'
+    decision: str  # 'reply' | 'handoff' | 'ignore' (a person already has the conversation: send nothing)
     telemetry: Dict[str, Any]
     # Per-tenant AI behaviour set on the Prompt Tuning page (may be empty).
     ai_config: Optional[Dict[str, Any]]
+    # Open proposal and latest records of this customer (see action_nodes).
+    action_context: Optional[Dict[str, Any]]

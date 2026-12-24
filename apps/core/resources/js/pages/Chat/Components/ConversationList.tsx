@@ -1,5 +1,6 @@
 import { MessageSquare, Search } from 'lucide-react';
 import * as React from 'react';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 export interface ContactDetails {
     id: string;
@@ -36,6 +37,7 @@ interface ConversationListProps {
     selectedThreadId: string | null;
     onSelectThread: (threadId: string) => void;
     openCount?: number;
+    className?: string;
 }
 
 export function ConversationList({
@@ -43,6 +45,7 @@ export function ConversationList({
     selectedThreadId,
     onSelectThread,
     openCount = 0,
+    className = 'flex',
 }: ConversationListProps) {
     const [searchQuery, setSearchQuery] = React.useState('');
     const [channelFilter, setChannelFilter] = React.useState<
@@ -53,7 +56,7 @@ export function ConversationList({
     >('open');
 
     const filteredThreads = React.useMemo(() => {
-        return threads.filter((thread) => {
+        const matching = threads.filter((thread) => {
             // Channel filter
             if (
                 channelFilter !== 'all' &&
@@ -101,6 +104,12 @@ export function ConversationList({
 
             return true;
         });
+
+        // Conversations waiting for a person come first; the rest keep their order.
+        return [
+            ...matching.filter((t) => t.status === 'human_takeover'),
+            ...matching.filter((t) => t.status !== 'human_takeover'),
+        ];
     }, [threads, channelFilter, statusTab, searchQuery]);
 
     const getInitials = (name?: string) => {
@@ -177,10 +186,11 @@ export function ConversationList({
     };
 
     return (
-        <aside className="flex h-full w-[300px] max-w-[310px] min-w-[280px] shrink-0 flex-col overflow-hidden border-r border-[#E2E8F0] bg-[#FFFFFF] select-none dark:border-[#1E293B] dark:bg-[#131B2E]">
+        <aside className={`${className} h-full w-full shrink-0 flex-col md:w-[300px] overflow-hidden border-r border-[#E2E8F0] bg-[#FFFFFF] select-none dark:border-[#1E293B] dark:bg-[#131B2E]`}>
             {/* Header & Count */}
             <div className="flex items-center justify-between p-3.5 pb-2.5">
                 <div className="flex items-center gap-2">
+                    <SidebarTrigger className="-ml-1 md:hidden" />
                     <h2 className="text-base font-bold tracking-tight text-foreground">
                         Inbox
                     </h2>
@@ -193,9 +203,10 @@ export function ConversationList({
             {/* Search Bar */}
             <div className="px-3 pb-2.5">
                 <div className="relative">
-                    <Search className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted-foreground/70" />
+                    <Search className="absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted-foreground" />
                     <input
                         type="text"
+                        aria-label="Search messages and contacts"
                         placeholder="Search messages, contacts..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -295,10 +306,12 @@ export function ConversationList({
                         );
 
                         return (
-                            <div
+                            <button
                                 key={thread.id}
+                                type="button"
+                                aria-current={isSelected}
                                 onClick={() => onSelectThread(thread.id)}
-                                className={`cursor-pointer border-l-3 p-3.5 transition-all ${
+                                className={`block w-full cursor-pointer border-l-3 p-3.5 text-left transition-all ${
                                     isSelected
                                         ? 'border-y border-y-[#99F6E4]/70 border-l-[#16A34A] bg-[#F0FDFA] dark:border-y-teal-800/50 dark:bg-teal-950/30'
                                         : 'border-l-transparent bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800/30'
@@ -347,18 +360,7 @@ export function ConversationList({
                                                 {thread.session_formatted}
                                             </span>
 
-                                            {/* Human Escalation Badge */}
-                                            {(!thread.bot_active ||
-                                                thread.status ===
-                                                    'human_takeover') && (
-                                                <span
-                                                    className="flex shrink-0 items-center gap-1 rounded-full border border-rose-500/20 bg-rose-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-rose-600 dark:text-rose-400"
-                                                    title="Human Escalation Active: Bot auto-replies paused"
-                                                >
-                                                    <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-rose-500" />
-                                                    Human Escalation
-                                                </span>
-                                            )}
+                                            <StateBadge thread={thread} />
 
                                             {/* Unread count badge */}
                                             {Boolean(
@@ -372,11 +374,42 @@ export function ConversationList({
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                            </button>
                         );
                     })
                 )}
             </div>
         </aside>
+    );
+}
+
+/** Who is handling the conversation: the AI, a person, or nobody any more. */
+export function StateBadge({
+    thread,
+}: {
+    thread: Pick<ThreadItem, 'status' | 'bot_active'>;
+}) {
+    const [label, style] =
+        thread.status === 'resolved'
+            ? [
+                  'Resolved',
+                  'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+              ]
+            : !thread.bot_active || thread.status === 'human_takeover'
+              ? [
+                    'Human',
+                    'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+                ]
+              : [
+                    'AI',
+                    'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
+                ];
+
+    return (
+        <span
+            className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${style}`}
+        >
+            {label}
+        </span>
     );
 }

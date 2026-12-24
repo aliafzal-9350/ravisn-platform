@@ -9,6 +9,8 @@ import {
     Send,
     MessageSquare,
     Trash2,
+    Ban,
+    Download,
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -40,6 +42,9 @@ interface CampaignDetail {
     delivered_count: number;
     failed_count: number;
     read_count: number;
+    replied_count: number;
+    skipped_count: number;
+    daily_limit: number | null;
     total_cost: string;
     progress: number;
     scheduled_at: string | null;
@@ -57,6 +62,7 @@ interface RecipientRow {
     sent_at: string | null;
     delivered_at: string | null;
     read_at: string | null;
+    replied_at: string | null;
 }
 
 interface PaginatedRecipients {
@@ -75,6 +81,7 @@ export default function CampaignShow({
     campaign,
     recipients,
 }: CampaignShowProps) {
+    const [cancelAsked, setCancelAsked] = React.useState(false);
     const [actioning, setActioning] = React.useState(false);
     const [refreshing, setRefreshing] = React.useState(false);
     const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
@@ -119,6 +126,16 @@ export default function CampaignShow({
                 onFinish: () => setActioning(false),
             },
         );
+    };
+
+    const handleCancel = () => {
+        if (!cancelAsked) {
+            setCancelAsked(true);
+            return;
+        }
+        setCancelAsked(false);
+        setActioning(true);
+        router.post(`/dashboard/campaigns/${campaign.id}/cancel`, {}, { onFinish: () => setActioning(false) });
     };
 
     const confirmDelete = () => {
@@ -166,6 +183,12 @@ export default function CampaignShow({
             accessorKey: 'read_at',
             className: 'font-mono text-xs text-muted-foreground',
             cell: (row) => row.read_at || '--',
+        },
+        {
+            header: 'Replied',
+            accessorKey: 'replied_at',
+            className: 'font-mono text-xs text-muted-foreground',
+            cell: (row) => row.replied_at || '--',
         },
     ];
 
@@ -221,7 +244,7 @@ export default function CampaignShow({
                         )}
                     </div>
 
-                    <div className="flex items-center gap-2 self-start sm:self-auto">
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                         <Button
                             onClick={handleRefresh}
                             disabled={refreshing}
@@ -263,6 +286,20 @@ export default function CampaignShow({
                                 <span>Pause Campaign</span>
                             </Button>
                         )}
+
+                        {['draft', 'scheduled', 'processing', 'paused'].includes(campaign.status) && (
+                            <Button onClick={handleCancel} disabled={actioning} variant="outline" size="sm" className="gap-1.5">
+                                <Ban className="h-4 w-4" />
+                                <span>{cancelAsked ? 'Yes, skip everyone not sent yet' : 'Cancel campaign'}</span>
+                            </Button>
+                        )}
+
+                        <Button asChild variant="outline" size="sm" className="gap-1.5">
+                            <a href={`/dashboard/campaigns/${campaign.id}/export`} download>
+                                <Download className="h-4 w-4" />
+                                <span>Export CSV</span>
+                            </a>
+                        </Button>
 
                         {/* Delete action */}
                         <Button
@@ -321,8 +358,15 @@ export default function CampaignShow({
                     </div>
                 )}
 
+                {campaign.daily_limit !== null && campaign.total_recipients > campaign.daily_limit && ['draft', 'scheduled'].includes(campaign.status) && (
+                    <p role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+                        This list has {campaign.total_recipients.toLocaleString()} customers, but Meta lets this number start{' '}
+                        {campaign.daily_limit.toLocaleString()} conversations a day. The rest will fail. Split the list over several days.
+                    </p>
+                )}
+
                 {/* Stats cards Grid */}
-                <div className="grid gap-4 md:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
                     <StatCard
                         title="Sent"
                         value={campaign.sent_count}
@@ -342,6 +386,13 @@ export default function CampaignShow({
                         icon={MessageSquare}
                         className="border-blue-500/20 bg-blue-500/5 text-blue-600"
                     />
+                    <StatCard
+                        title="Replied"
+                        value={campaign.replied_count}
+                        description="Recipients who wrote back"
+                        icon={MessageSquare}
+                    />
+                    <StatCard title="Skipped" value={campaign.skipped_count} description="Opted out or cancelled" icon={Ban} />
                     <StatCard
                         title="Failed"
                         value={campaign.failed_count}

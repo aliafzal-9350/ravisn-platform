@@ -295,6 +295,7 @@ export default function SimulatorIndex({ initialConfig, samplePrompts = [] }: Si
                                 <Button
                                     type="submit"
                                     size="sm"
+                                    aria-label="Send test message"
                                     disabled={isLoading || !inputText.trim()}
                                     className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 px-4"
                                 >

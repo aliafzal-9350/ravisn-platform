@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateApiKey;
+use App\Http\Middleware\AuthenticateInternalToken;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsClient;
 use App\Http\Middleware\HandleAppearance;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'client' => EnsureUserIsClient::class,
             'role' => EnsureUserHasRole::class,
             'auth.api' => AuthenticateApiKey::class,
+            'internal' => AuthenticateInternalToken::class,
         ]);
 
         // Reject a forbidden role before route-model binding, so agents can't probe which records exist.

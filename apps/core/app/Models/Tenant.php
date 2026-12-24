@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\AI\BusinessHours;
+use App\Services\AiActions\ActionSettings;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -139,13 +141,17 @@ class Tenant extends Model
     public function aiConfig(): array
     {
         $settings = $this->settings ?? [];
+        $actions = ActionSettings::for($this);
 
         return array_filter([
+            'ai_actions' => $actions->enabled ? $actions->toArray() : null,
             'system_prompt' => $settings['system_prompt'] ?? null,
             'ai_tone' => $settings['ai_tone'] ?? null,
             'prohibited_topics' => $settings['prohibited_topics'] ?? null,
             'temperature' => $settings['temperature'] ?? null,
             'company_name' => $this->name,
+            'frustration_threshold' => $settings['frustration_threshold'] ?? null,
+            'open_now' => BusinessHours::isOpen($this),
         ], fn ($value) => $value !== null && $value !== '');
     }
 }

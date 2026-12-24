@@ -3,12 +3,12 @@
 namespace App\Jobs;
 
 use App\Models\OutgoingWebhook;
+use App\Services\Http\PublicHttp;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class SendOutgoingWebhook implements ShouldQueue
@@ -42,7 +42,7 @@ class SendOutgoingWebhook implements ShouldQueue
         $signature = 'sha256='.hash_hmac('sha256', $jsonPayload, $this->webhook->secret_token);
 
         try {
-            $response = Http::timeout(10)
+            $response = app(PublicHttp::class)->to($this->webhook->url)
                 ->withHeaders([
                     'X-Hub-Signature-256' => $signature,
                     'Content-Type' => 'application/json',

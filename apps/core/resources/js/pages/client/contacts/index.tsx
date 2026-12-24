@@ -482,6 +482,7 @@ export default function ContactsIndex({
                     <Button
                         size="sm"
                         variant="ghost"
+                        aria-label="Edit contact"
                         className="h-8 w-8 p-0 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                         onClick={() => {
                             setEditingContact(row);
@@ -494,6 +495,7 @@ export default function ContactsIndex({
                         <Button
                             size="sm"
                             variant="ghost"
+                            aria-label="Delete contact"
                             className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/20"
                             onClick={() => handleDeleteContact(row)}
                         >
@@ -549,6 +551,7 @@ export default function ContactsIndex({
                                     <Button
                                         size="sm"
                                         variant="ghost"
+                                        aria-label="Add group"
                                         className="h-6 w-6 p-0 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
                                         onClick={() => {
                                             setEditingGroup(null);

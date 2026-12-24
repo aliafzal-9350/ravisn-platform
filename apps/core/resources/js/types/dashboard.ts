@@ -5,9 +5,9 @@ export interface ChannelOverview {
     username?: string;
     page_name?: string;
     quality_rating?: string | null;
-    tier_limit?: number;
+    tier_limit?: number | null;
     daily_sent?: number;
-    consumption_pct?: number;
+    consumption_pct?: number | null;
 }
 
 export interface DashboardProps {
@@ -28,6 +28,12 @@ export interface DashboardProps {
         total_cost_usd: string | null;
     };
     telemetry: {
+        /** Share of resolved conversations that never needed a person; null when none is resolved. */
+        resolution_rate: number | null;
+        median_first_reply_seconds: number | null;
+        waiting_for_person: number;
+        ai_replies: number;
+        staff_replies: number;
         total_contacts?: number;
         open_threads?: number;
         total_sent: number;
@@ -37,7 +43,6 @@ export interface DashboardProps {
         total_inbound: number;
         avg_latency_ms: number | null;
         total_failed: number;
-        resolution_rate: number | null;
         qualified_leads: number;
         demos_booked: number;
     };

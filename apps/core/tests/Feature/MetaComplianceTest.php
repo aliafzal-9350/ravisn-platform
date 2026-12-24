@@ -215,9 +215,9 @@ class MetaComplianceTest extends TestCase
         $job->handle($whatsAppApi);
 
         $recipient->refresh();
-        $this->assertEquals('failed', $recipient->status);
+        $this->assertEquals('skipped', $recipient->status);
         $this->assertEquals('Contact opted out.', $recipient->error_message);
-        $this->assertEquals(1, $campaign->fresh()->failed_count);
+        $this->assertEquals(1, $campaign->fresh()->skipped_count);
     }
 
     /**

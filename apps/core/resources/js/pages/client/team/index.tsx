@@ -72,7 +72,7 @@ function RoleSelect({
 }) {
     return (
         <Select value={value} onValueChange={(v) => onChange(v as Role)} disabled={disabled}>
-            <SelectTrigger className="h-9 w-32">
+            <SelectTrigger aria-label="Role" className="h-9 w-32">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>

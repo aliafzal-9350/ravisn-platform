@@ -2,6 +2,7 @@
 
 use App\Models\Tenant;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -99,4 +100,22 @@ test('the tenant\'s prompt settings travel with every AI task', function () {
         'temperature' => 0.4,
         'company_name' => 'Alpha Co',
     ]);
+});
+
+test('the handover threshold and opening hours are saved and reach the agent', function () use ($payload) {
+    $tenant = Tenant::create(['name' => 'Alpha', 'email' => 'alpha@example.com', 'status' => 'active']);
+    $hours = ['enabled' => true, 'days' => [1, 2], 'open' => '09:00', 'close' => '17:00', 'timezone' => 'Asia/Karachi'];
+    $user = promptUser('Alpha', $tenant);
+    $save = fn (array $extra) => $this->actingAs($user)
+        ->post(route('client.prompt-tuning.update'), [...$payload, ...$extra]);
+
+    $save(['frustration_threshold' => 0.75, 'business_hours' => $hours])->assertSessionHasNoErrors();
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-21 10:00', 'Asia/Karachi')); // Monday
+    expect($tenant->refresh()->aiConfig())->toMatchArray(['frustration_threshold' => 0.75, 'open_now' => true]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-23 10:00', 'Asia/Karachi')); // Wednesday
+    expect($tenant->aiConfig()['open_now'])->toBeFalse();
+
+    $save(['frustration_threshold' => 0.5])->assertSessionHasErrors('frustration_threshold');
+    $save(['business_hours' => [...$hours, 'close' => '08:00']])->assertSessionHasErrors('business_hours.close');
 });

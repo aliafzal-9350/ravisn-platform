@@ -2,8 +2,10 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     BookOpen,
+    Bot,
     Calendar,
     FileText,
+    FlaskConical,
     LayoutDashboard,
     Megaphone,
     MessageSquare,
@@ -79,6 +81,12 @@ const navItems: WorkspaceNavItem[] = [
         icon: Calendar,
     },
     {
+        title: 'AI Actions',
+        adminOnly: true,
+        href: '/dashboard/ai-actions',
+        icon: Bot,
+    },
+    {
         title: 'Knowledge Base',
         adminOnly: true,
         href: '/dashboard/knowledge',
@@ -89,6 +97,12 @@ const navItems: WorkspaceNavItem[] = [
         adminOnly: true,
         href: '/dashboard/prompt-tuning',
         icon: Sliders,
+    },
+    {
+        title: 'AI Simulator',
+        adminOnly: true,
+        href: '/dashboard/simulator',
+        icon: FlaskConical,
     },
     {
         title: 'Developer API',

@@ -85,3 +85,9 @@ apps/whatsapp-qr-service/.wwebjs_cache/
 pgdata/
 redisdata/
 qr_sessions/
+dump.rdb
+
+# Training: real customer messages, model files and results stay out of the repository
+apps/agent/training/data/
+apps/agent/training/output/
+apps/agent/training/results/

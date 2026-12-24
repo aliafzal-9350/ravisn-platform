@@ -99,7 +99,12 @@ export default function Inbox({
         initialThread?.messages || []
     );
     const [loadingMessages, setLoadingMessages] = React.useState(false);
-    const [showCustomerDetails, setShowCustomerDetails] = React.useState(true);
+    // Beside the chat on wide screens; on narrower ones it covers the chat, so it starts closed.
+    const [showCustomerDetails, setShowCustomerDetails] = React.useState(
+        () => typeof window === 'undefined' || window.matchMedia('(min-width: 1280px)').matches
+    );
+    // Phones show one pane at a time: the list, or the open conversation.
+    const [mobileChatOpen, setMobileChatOpen] = React.useState(false);
 
     // Keep threadList in sync if initialThreads prop changes from Inertia
     React.useEffect(() => {
@@ -165,6 +170,24 @@ export default function Inbox({
         }
     }, [selectedThreadId, fetchThreadData]);
 
+    // Opening a conversation marks its messages as seen.
+    React.useEffect(() => {
+        if (!selectedThreadId || !threadList.find((t) => t.id === selectedThreadId)?.unread_count) {
+            return;
+        }
+
+        fetch(`/api/v1/threads/${selectedThreadId}/read`, { method: 'POST', headers: jsonHeaders() })
+            .then((res) => {
+                if (res.ok) {
+                    setThreadList((prev) =>
+                        prev.map((t) => (t.id === selectedThreadId ? { ...t, unread_count: 0 } : t))
+                    );
+                }
+            })
+            .catch(() => {});
+        // Only when another conversation is opened, not on every list update.
+    }, [selectedThreadId]);
+
     // Request desktop notification permission on first user interaction
     React.useEffect(() => {
         const handleUserGesture = () => {
@@ -179,6 +202,8 @@ export default function Inbox({
     // subscriptions are not torn down and re-joined on every incoming message.
     const selectedThreadIdRef = React.useRef(selectedThreadId);
     const threadListRef = React.useRef(threadList);
+    // Conversations this user took over: no alert for those.
+    const ownTakeoverRef = React.useRef(new Set<string>());
     const refreshTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
     React.useEffect(() => {
@@ -266,7 +291,13 @@ export default function Inbox({
                 );
             },
             (threadUpdate) => {
-                if (threadUpdate.bot_active === false || threadUpdate.status === 'human_takeover') {
+                const known = threadListRef.current.find((t) => t.id === threadUpdate.id);
+                const isNewEscalation =
+                    threadUpdate.status === 'human_takeover' &&
+                    known?.status !== 'human_takeover' &&
+                    !ownTakeoverRef.current.has(threadUpdate.id);
+
+                if (isNewEscalation) {
                     playNotificationChime();
                     toast.error('Human escalation: AI auto-replies are paused for a conversation that needs an agent.', {
                         duration: 7000,
@@ -352,6 +383,7 @@ export default function Inbox({
     // Send Outbound Message / Internal Staff Note handler
     const handleSendMessage = async (content: string, isInternalNote: boolean): Promise<boolean> => {
         if (!selectedThreadId) return false;
+        if (!isInternalNote) ownTakeoverRef.current.add(selectedThreadId);
 
         try {
             const res = await fetch(`/api/v1/inbox/threads/${selectedThreadId}/messages`, {
@@ -372,6 +404,10 @@ export default function Inbox({
                         if (prev.some((m) => m.id === data.message.id)) return prev;
                         return [...prev, data.message];
                     });
+                }
+
+                if (data.status === 'failed') {
+                    toast.error('Meta did not accept this message, so the customer has not received it.');
                 }
 
                 // If note, also optionally update contact's internal notes CRM field
@@ -401,6 +437,8 @@ export default function Inbox({
                                   ...t,
                                   last_message_at: new Date().toISOString(),
                                   last_message_preview: isInternalNote ? `[Note] ${content}` : content,
+                                  // Replying takes the conversation over from the AI.
+                                  ...(isInternalNote ? {} : { bot_active: false, status: 'human_takeover' as const }),
                               }
                             : t
                     )
@@ -464,45 +502,60 @@ export default function Inbox({
         );
     };
 
-    const handleToggleBot = async () => {
+    const changeThreadState = async (action: 'take-over' | 'return-to-ai' | 'resolve') => {
         if (!selectedThreadId) return;
+        const threadId = selectedThreadId;
+        const [path, body, success] = {
+            'take-over': ['toggle-bot', { bot_active: false }, 'You are handling this conversation. The AI is paused.'],
+            'return-to-ai': ['toggle-bot', { bot_active: true }, 'The AI is answering this conversation again.'],
+            resolve: ['resolve', {}, 'Conversation resolved. It reopens if the customer writes again.'],
+        }[action] as [string, object, string];
+
+        if (action === 'take-over') {
+            ownTakeoverRef.current.add(threadId);
+        } else {
+            ownTakeoverRef.current.delete(threadId);
+        }
+
         try {
-            const res = await fetch(`/api/v1/threads/${selectedThreadId}/toggle-bot`, {
+            const res = await fetch(`/api/v1/threads/${threadId}/${path}`, {
                 method: 'POST',
                 headers: jsonHeaders(),
-                body: JSON.stringify({ bot_active: true }),
+                body: JSON.stringify(body),
             });
-            if (res.ok) {
-                toast.success('AI Bot resumed for this conversation.');
-                setThreadList((prev) =>
-                    prev.map((t) =>
-                        t.id === selectedThreadId
-                            ? { ...t, bot_active: true, status: 'open' }
-                            : t
-                    )
-                );
-            }
+            if (!res.ok) throw new Error(String(res.status));
+            const data = await res.json();
+            setThreadList((prev) =>
+                prev.map((t) =>
+                    t.id === threadId ? { ...t, bot_active: data.bot_active, status: data.thread_status } : t
+                )
+            );
+            toast.success(success);
         } catch {
-            toast.error('Failed to resume AI Bot.');
+            toast.error('That did not work. Please try again.');
         }
     };
 
     const calculatedOpenCount = threadList.filter(
-        (t) => t.status === 'open' || !t.status
+        (t) => t.status !== 'resolved'
     ).length;
 
     return (
         <>
             <Head title="Omnichannel Inbox - RAVISN Platform" />
 
-            <div className="flex h-screen w-full overflow-hidden bg-[#F4F7F9] dark:bg-[#0B0F17]">
+            <div className="flex h-full w-full overflow-hidden bg-[#F4F7F9] dark:bg-[#0B0F17]">
                 {/* 3-Column Split Layout */}
-                <div className="flex flex-1 h-full w-full min-w-0 overflow-hidden">
+                <div className="relative flex flex-1 h-full w-full min-w-0 overflow-hidden">
                     {/* Column 1: Conversations List (300px Compact Width) */}
                     <ConversationList
                         threads={threadList}
                         selectedThreadId={activeThread?.id ?? null}
-                        onSelectThread={(id) => setSelectedThreadId(id)}
+                        onSelectThread={(id) => {
+                            setSelectedThreadId(id);
+                            setMobileChatOpen(true);
+                        }}
+                        className={mobileChatOpen ? 'hidden md:flex' : 'flex'}
                         openCount={calculatedOpenCount || openCount}
                     />
 
@@ -515,7 +568,9 @@ export default function Inbox({
                         loading={loadingMessages}
                         showCustomerDetails={showCustomerDetails}
                         onToggleCustomerDetails={() => setShowCustomerDetails(!showCustomerDetails)}
-                        onToggleBot={handleToggleBot}
+                        onChangeState={changeThreadState}
+                        onBack={() => setMobileChatOpen(false)}
+                        className={mobileChatOpen ? 'flex' : 'hidden md:flex'}
                         templates={templateList}
                         onSendTemplate={handleSendTemplate}
                     />
@@ -538,7 +593,7 @@ export default function Inbox({
 Inbox.layout = (page: React.ReactNode) => (
     <AppShell variant="sidebar">
         <ClientSidebar />
-        <main className="flex-1 h-screen overflow-hidden flex flex-col bg-[#F4F7F9] dark:bg-[#0B0F17]">
+        <main className="flex-1 h-dvh min-w-0 overflow-hidden flex flex-col bg-[#F4F7F9] dark:bg-[#0B0F17]">
             {page}
         </main>
     </AppShell>

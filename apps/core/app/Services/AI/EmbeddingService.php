@@ -39,4 +39,28 @@ class EmbeddingService
 
         return $embedding;
     }
+
+    /**
+     * Embeddings of several texts, in the same order, with one request.
+     *
+     * @param  list<string>  $texts
+     * @return list<list<float>>
+     *
+     * @throws EmbeddingUnavailableException
+     */
+    public function embedMany(array $texts): array
+    {
+        try {
+            $response = $this->agent->request()->timeout(60)->post('/api/v1/knowledge/embed-batch', ['texts' => $texts]);
+        } catch (\Throwable $e) {
+            throw new EmbeddingUnavailableException('AI embedding service is unreachable: '.$e->getMessage(), previous: $e);
+        }
+
+        $embeddings = $response->json('embeddings');
+        if (! $response->successful() || ! is_array($embeddings) || count($embeddings) !== count($texts)) {
+            throw new EmbeddingUnavailableException('AI embedding service returned no usable embeddings (HTTP '.$response->status().').');
+        }
+
+        return $embeddings;
+    }
 }

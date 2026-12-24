@@ -34,6 +34,9 @@ class Message extends Model
         'latency_ms',
         'confidence_score',
         'raw_payload',
+        'transcript',
+        'frustration_score',
+        'campaign_id',
     ];
 
     protected function casts(): array
@@ -45,6 +48,7 @@ class Message extends Model
             'latency_ms' => 'integer',
             'confidence_score' => 'float',
             'raw_payload' => 'array',
+            'frustration_score' => 'float',
         ];
     }
 
@@ -61,6 +65,45 @@ class Message extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** What was said in a voice note, if it could be understood. */
+    public function spokenText(): ?string
+    {
+        return $this->transcript
+            ?? $this->raw_payload['transcript']
+            ?? $this->raw_payload['whisper_transcript']
+            ?? (in_array($this->message_type, ['audio', 'voice'], true) ? $this->content : null);
+    }
+
+    /**
+     * What the inbox shows about how a message was sent and understood.
+     *
+     * @return array<string, mixed>
+     */
+    public function insight(): array
+    {
+        $telemetry = $this->raw_payload['telemetry'] ?? null;
+
+        return [
+            'whisper_transcript' => $this->spokenText(),
+            'ai_model' => $this->ai_model,
+            'detected_intent' => $this->detected_intent,
+            'frustration_score' => $this->frustration_score,
+            'latency_ms' => $this->latency_ms,
+            'prompt_tokens' => $this->prompt_tokens,
+            'completion_tokens' => $this->completion_tokens,
+            'confidence_score' => $this->confidence_score,
+            'telemetry' => $telemetry,
+            'rag_chunk' => $telemetry['cited_chunk'] ?? null,
+            'campaign_name' => $this->campaign?->name,
+            'send_error' => isset($this->raw_payload['send_error']) ? true : null,
+        ];
+    }
+
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(Campaign::class);
     }
 
     /**

@@ -23,6 +23,7 @@ class Thread extends Model
         'status',
         'bot_active',
         'last_message_at',
+        'resolved_at',
         'metadata',
     ];
 
@@ -31,6 +32,7 @@ class Thread extends Model
         return [
             'bot_active' => 'boolean',
             'last_message_at' => 'datetime',
+            'resolved_at' => 'datetime',
             'metadata' => 'array',
         ];
     }
@@ -48,6 +50,14 @@ class Thread extends Model
         return $query->whereHas('channelIdentity', fn (Builder $channel) => $channel->where('tenant_id', (string) $tenantId));
     }
 
+    /** Leaves out people who only received a campaign and never answered it. */
+    public function scopeWithConversation(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $thread) => $thread
+            ->whereDoesntHave('messages')
+            ->orWhereHas('messages', fn (Builder $message) => $message->whereNull('campaign_id')));
+    }
+
     /**
      * The owning tenant: the channel's tenant, falling back to the contact's.
      */
@@ -56,6 +66,21 @@ class Thread extends Model
         $tenantId = $this->channelIdentity?->tenant_id ?? $this->contact?->tenant_id;
 
         return $tenantId === null ? null : (string) $tenantId;
+    }
+
+    /**
+     * A customer writing into a resolved conversation starts a new one: it is
+     * open again and the AI answers, unless the customer opted out.
+     */
+    public function reopenForInbound(): void
+    {
+        if ($this->status === 'resolved') {
+            $this->update([
+                'status' => 'open',
+                'resolved_at' => null,
+                'bot_active' => ! $this->contact?->opted_out,
+            ]);
+        }
     }
 
     public function contact(): BelongsTo

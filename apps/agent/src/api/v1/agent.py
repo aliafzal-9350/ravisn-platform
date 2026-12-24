@@ -1,7 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+import json
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter
 from pydantic import BaseModel
-from typing import Optional, Dict, Any, List
+
 from src.graph.graph import compiled_agent_graph
+from src.services.llm_factory import LLMFactory
 
 router = APIRouter(prefix="/agent", tags=["AI Agent"])
 
@@ -63,44 +67,20 @@ async def execute_agent_pipeline(request: DirectAgentRequest) -> Dict[str, Any]:
 
 @router.post("/copilot/suggest")
 async def copilot_suggest(request: CopilotRequest) -> Dict[str, Any]:
-    """Generates suggested replies for human CRM agents."""
-    from src.config import settings
-
-    if not settings.OPENAI_API_KEY:
-        return {
-            "suggested_replies": [
-                "Hello! How can I assist you today?",
-                "Thank you for contacting us. Let me check that for you."
-            ]
-        }
-
+    """Two suggested replies for the member of staff who is answering."""
+    conversation = "\n".join(f"{m.get('role', 'user')}: {m.get('content', '')}" for m in request.conversation_history[-5:])
+    result = await LLMFactory.complete([{"role": "user", "content": (
+        "You help a customer service agent answer a customer.\n"
+        f"Recent conversation:\n{conversation}\n"
+        f"Latest customer message: \"{request.latest_message}\"\n"
+        "Write 2 distinct, professional, concise replies the agent could send, in the customer's language. Do not invent facts. "
+        'Answer only with JSON: {"suggestions": ["...", "..."]}'
+    )}], temperature=0.7, max_tokens=500)
+    if result is None:
+        return {"suggested_replies": [], "error": "No AI provider is configured or available."}
     try:
-        from openai import AsyncOpenAI
-        client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
-
-        history_prompt = "\n".join([f"{m.get('role', 'user')}: {m.get('content', '')}" for m in request.conversation_history[-5:]])
-        prompt = (
-            "You are an AI Copilot aiding a customer service agent.\n"
-            f"Recent Conversation:\n{history_prompt}\n"
-            f"Latest Customer Message: \"{request.latest_message}\"\n"
-            "Provide 2 distinct, professional, concise suggested replies for the human agent. "
-            "Format as JSON with key 'suggestions' as an array of strings."
-        )
-
-        resp = await client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[{"role": "user", "content": prompt}],
-            response_format={"type": "json_object"},
-            temperature=0.7
-        )
-
-        import json
-        data = json.loads(resp.choices[0].message.content)
-        return {"suggested_replies": data.get("suggestions", [])}
-    except Exception as e:
-        return {
-            "suggested_replies": [
-                "Thank you for reaching out! How can I assist you today?"
-            ],
-            "error": str(e)
-        }
+        raw = result["content"]
+        suggestions = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])["suggestions"]
+    except (ValueError, KeyError, TypeError):
+        return {"suggested_replies": [], "error": "The AI gave an unusable answer."}
+    return {"suggested_replies": [str(suggestion) for suggestion in suggestions][:2]}

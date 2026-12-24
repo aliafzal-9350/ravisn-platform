@@ -45,7 +45,7 @@ async def load_history(
     try:
         async with async_session_factory() as session:
             rows = (await session.execute(
-                select(Message.id, Message.direction, Message.message_type, Message.content, Message.raw_payload)
+                select(Message.id, Message.direction, Message.message_type, Message.content, Message.transcript, Message.raw_payload)
                 .where(Message.thread_id == thread_uuid)
                 .order_by(Message.created_at.desc())
                 .limit(limit + 1)
@@ -61,7 +61,7 @@ async def load_history(
         if row.message_type == "note" or (isinstance(row.raw_payload, dict) and row.raw_payload.get("system")):
             continue
 
-        text = (row.content or "").strip() or _PLACEHOLDERS.get(row.message_type or "", "")
+        text = (row.content or row.transcript or "").strip() or _PLACEHOLDERS.get(row.message_type or "", "")
         if not text:
             continue
 

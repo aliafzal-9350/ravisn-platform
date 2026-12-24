@@ -5,7 +5,6 @@ import {
     FileText,
     Lock,
     MessageSquare,
-    Paperclip,
     Search,
     Send,
     Sparkles,
@@ -424,6 +423,7 @@ export function MessageComposer({
                         )}
                         <textarea
                             ref={textareaRef}
+                            aria-label={mode === 'note' ? 'Internal note' : `Message to ${customerName}`}
                             rows={2}
                             value={text}
                             onChange={handleInput}
@@ -446,15 +446,6 @@ export function MessageComposer({
                     <div className="px-3 pb-2.5 pt-1 flex items-center justify-between gap-2 border-t border-[#E2E8F0]/40 dark:border-[#1E293B]/40">
                         {/* Left Action Pills */}
                         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                            <button
-                                type="button"
-                                disabled={isTextLocked}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                                <Paperclip className="h-3 w-3 text-slate-500" />
-                                <span>Attach</span>
-                            </button>
-
                             <button
                                 type="button"
                                 onClick={() => setShowTemplatesModal(true)}
@@ -482,25 +473,11 @@ export function MessageComposer({
                                 <Zap className="h-3 w-3 text-amber-500" />
                                 <span>/ Canned</span>
                             </button>
-
-                            {/* Internal Note Toggle Pill */}
-                            <button
-                                type="button"
-                                onClick={() => setMode(mode === 'note' ? 'reply' : 'note')}
-                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors shrink-0 cursor-pointer ${
-                                    mode === 'note'
-                                        ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700'
-                                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'
-                                }`}
-                            >
-                                <Lock className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                                <span>Internal Note</span>
-                            </button>
                         </div>
 
                         {/* Right Send Button */}
                         <div className="flex items-center gap-2 shrink-0">
-                            <span className="hidden md:inline text-[10px] text-muted-foreground/70">
+                            <span className="hidden md:inline text-[10px] text-muted-foreground">
                                 ↵ Send
                             </span>
                             <button

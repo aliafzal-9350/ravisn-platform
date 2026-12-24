@@ -25,7 +25,7 @@ async def test_langgraph_general_inquiry_flow():
 
     final_state = await compiled_agent_graph.ainvoke(initial_state)
 
-    assert final_state["intent"] in ["faq", "general_inquiry"]
+    assert final_state["intent"] == "faq_inquiry"
     assert final_state["decision"] == "reply"
     assert len(final_state["final_response"]) > 0
 
@@ -55,4 +55,4 @@ async def test_langgraph_human_escalation_branch():
 
     assert final_state["intent"] == "human_escalation"
     assert final_state["decision"] == "handoff"
-    assert "human" in final_state["final_response"].lower() or "agent" in final_state["final_response"].lower()
+    assert "human support team" in final_state["final_response"]

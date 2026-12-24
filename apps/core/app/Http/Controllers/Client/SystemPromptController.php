@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -70,6 +72,10 @@ class SystemPromptController extends Controller
                 'prohibited_topics' => $prohibitedTopics,
                 'temperature' => (float) $temperature,
                 'active_preset' => $settings['active_preset'] ?? 'sales_specialist',
+                'frustration_threshold' => (float) ($settings['frustration_threshold'] ?? 0.85),
+                'business_hours' => $settings['business_hours'] ?? [
+                    'enabled' => false, 'days' => [1, 2, 3, 4, 5, 6], 'open' => '09:00', 'close' => '18:00', 'timezone' => 'Asia/Karachi',
+                ],
             ],
             'presets' => $presets,
             'variables' => [
@@ -92,6 +98,14 @@ class SystemPromptController extends Controller
             'prohibited_topics' => ['nullable', 'string', 'max:2000'],
             'temperature' => ['required', 'numeric', 'min:0', 'max:1.0'],
             'active_preset' => ['nullable', 'string'],
+            'frustration_threshold' => ['sometimes', 'numeric', 'between:0.70,0.95'],
+            'business_hours' => ['sometimes', 'array'],
+            'business_hours.enabled' => ['required_with:business_hours', 'boolean'],
+            'business_hours.days' => ['present_with:business_hours', 'array'],
+            'business_hours.days.*' => ['integer', 'between:1,7', 'distinct'],
+            'business_hours.open' => ['required_with:business_hours', 'date_format:H:i'],
+            'business_hours.close' => ['required_with:business_hours', 'date_format:H:i', 'after:business_hours.open'],
+            'business_hours.timezone' => ['required_with:business_hours', 'timezone'],
         ]);
 
         $tenant = $this->tenant($request);
@@ -102,10 +116,12 @@ class SystemPromptController extends Controller
         $settings['prohibited_topics'] = $validated['prohibited_topics'] ?? '';
         $settings['temperature'] = (float) $validated['temperature'];
         $settings['active_preset'] = $validated['active_preset'] ?? null;
+        $settings = [...$settings, ...Arr::only($validated, ['frustration_threshold', 'business_hours'])];
 
         $tenant->settings = $settings;
         $tenant->save();
+        AuditLog::record($request->user(), 'settings.ai_changed', null, ['fields' => array_keys($validated)]);
 
-        return back()->with('toast', ['type' => 'success', 'message' => 'System prompt directives updated and synchronized across all AI workers.']);
+        return back()->with('toast', ['type' => 'success', 'message' => 'AI settings saved. They apply from the next customer message.']);
     }
 }

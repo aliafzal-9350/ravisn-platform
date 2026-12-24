@@ -328,7 +328,7 @@ class WebhookHandler
             // Update campaign recipient status if applicable
             $recipient = CampaignRecipient::where('whatsapp_message_id', $messageId)->first();
 
-            if ($recipient) {
+            if ($recipient && self::moves($recipient->status, $statusValue)) {
                 $this->updateRecipientStatus($recipient, $statusValue, $timestamp);
             }
 
@@ -349,7 +349,7 @@ class WebhookHandler
             // Update Omnichannel Message model & broadcast read receipt
             if ($newStatus) {
                 $omniMessage = Message::where('external_message_id', $messageId)->first();
-                if ($omniMessage) {
+                if ($omniMessage && self::moves($omniMessage->status, $newStatus)) {
                     $omniMessage->update(['status' => $newStatus]);
                     $tenantId = $omniMessage->thread?->contact?->tenant_id ?? $omniMessage->contact?->tenant_id;
 
@@ -384,6 +384,14 @@ class WebhookHandler
     /**
      * Update a campaign recipient's status based on the webhook event.
      */
+    /** Meta's updates can arrive out of order: "delivered" after "read" changes nothing. */
+    private static function moves(?string $from, string $to): bool
+    {
+        $order = ['sent' => 1, 'delivered' => 2, 'read' => 3];
+
+        return ! isset($order[$from], $order[$to]) || $order[$to] > $order[$from];
+    }
+
     protected function updateRecipientStatus(CampaignRecipient $recipient, string $status, ?string $timestamp): void
     {
         $dateTime = $timestamp ? now()->setTimestamp((int) $timestamp) : now();
@@ -443,7 +451,7 @@ class WebhookHandler
         ]);
 
         // Check if campaign is completed
-        $processedCount = $campaign->sent_count + $campaign->failed_count;
+        $processedCount = $campaign->sent_count + $campaign->failed_count + $campaign->skipped_count;
 
         if ($processedCount >= $campaign->total_recipients && $campaign->status === 'processing') {
             $campaign->update([

@@ -4,16 +4,14 @@ namespace App\Jobs;
 
 use App\Events\KnowledgeIngestionProgressEvent;
 use App\Exceptions\EmbeddingUnavailableException;
-use App\Models\KnowledgeChunk;
 use App\Models\KnowledgeIngestionJob;
-use App\Services\AI\EmbeddingService;
+use App\Services\AI\KnowledgeWriter;
 use App\Services\DocumentParser;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -69,24 +67,14 @@ class ProcessKnowledgeIngestionJob implements ShouldQueue
     protected function ingestPlainText(KnowledgeIngestionJob $job, string $text): void
     {
         $this->transition($job, 'chunking');
+        $chunks = KnowledgeWriter::split($text);
 
-        $chunks = [];
-        $len = mb_strlen($text);
-        $start = 0;
-        while ($start < $len) {
-            $chunkText = trim(mb_substr($text, $start, 600));
-            if (! empty($chunkText)) {
-                $chunks[] = $chunkText;
-            }
-            $start += 520; // 600 - 80 overlap
-        }
-
-        $this->embedAndStoreChunks($job, $chunks, fn (string $chunk, int $index): array => [
+        $this->embedAndStore($job, array_map(fn (string $chunk, int $index) => ['content' => $chunk, 'metadata' => [
             'source' => $job->title,
             'chunk_index' => $index,
             'total_chunks' => count($chunks),
             'title' => $job->title,
-        ]);
+        ]], $chunks, array_keys($chunks)));
     }
 
     /**
@@ -96,8 +84,14 @@ class ProcessKnowledgeIngestionJob implements ShouldQueue
     {
         $this->transition($job, 'chunking');
 
-        $rows = array_map('str_getcsv', file($absolutePath));
-        $header = array_shift($rows);
+        // fgetcsv, not line by line: an answer may contain line breaks.
+        $rows = [];
+        $handle = fopen($absolutePath, 'r');
+        while (($row = fgetcsv($handle, escape: '')) !== false) {
+            $rows[] = $row;
+        }
+        fclose($handle);
+        $header = array_map(fn ($cell) => preg_replace('/^\x{FEFF}/u', '', (string) $cell), array_shift($rows) ?? []);
         $qIdx = 0;
         $aIdx = 1;
 
@@ -127,51 +121,35 @@ class ProcessKnowledgeIngestionJob implements ShouldQueue
 
         $job->update(['char_count' => array_sum(array_map(fn ($pair) => mb_strlen($pair[0]) + mb_strlen($pair[1]), $qaPairs))]);
 
-        $chunks = array_map(fn ($pair) => "Question: {$pair[0]}\n\nAnswer: {$pair[1]}", $qaPairs);
+        if ($qaPairs === []) {
+            $this->fail($job, 'No rows with both a question and an answer were found. Name the columns "question" and "answer".');
 
-        $this->embedAndStoreChunks($job, $chunks, fn (string $chunk, int $index): array => [
+            return;
+        }
+
+        $this->embedAndStore($job, array_map(fn ($pair) => ['content' => "Question: {$pair[0]}\n\nAnswer: {$pair[1]}", 'metadata' => [
             'type' => 'qa',
-            'question' => $qaPairs[$index][0],
-            'answer' => $qaPairs[$index][1],
-            'title' => $qaPairs[$index][0],
+            'question' => $pair[0],
+            'answer' => $pair[1],
+            'title' => $pair[0],
             'source' => $job->title,
-        ]);
+        ]], $qaPairs));
     }
 
     /**
-     * Embed and persist each chunk. Fails the whole job loudly the moment
-     * the embedding service becomes unavailable, rather than silently
-     * indexing a non-semantic placeholder vector for the remaining chunks.
+     * Store the passages in place of the document's earlier version, or fail
+     * the job and change nothing.
      *
-     * @param  \Closure(string, int): array  $metadataFor
+     * @param  list<array{content: string, metadata: array<string, mixed>}>  $passages
      */
-    protected function embedAndStoreChunks(KnowledgeIngestionJob $job, array $chunks, \Closure $metadataFor): void
+    protected function embedAndStore(KnowledgeIngestionJob $job, array $passages): void
     {
         $this->transition($job, 'embedding');
 
-        $embeddingService = app(EmbeddingService::class);
-        $indexed = 0;
-
         try {
-            foreach ($chunks as $index => $chunkText) {
-                $embedding = $embeddingService->embed($chunkText);
-
-                $chunk = KnowledgeChunk::create([
-                    'knowledge_base_id' => $job->knowledge_base_id,
-                    'content' => $chunkText,
-                    'metadata' => $metadataFor($chunkText, $index),
-                ]);
-
-                if (DB::getDriverName() === 'pgsql') {
-                    $vectorString = '['.implode(',', $embedding).']';
-                    DB::statement('UPDATE knowledge_chunks SET embedding = ?::vector WHERE id = ?', [$vectorString, $chunk->id]);
-                }
-
-                $indexed++;
-            }
-        } catch (EmbeddingUnavailableException $e) {
-            $job->update(['chunks_indexed' => $indexed]);
-            $this->fail($job, "AI embedding service is currently unavailable. Indexed {$indexed} of ".count($chunks).' chunks before failing.');
+            $indexed = app(KnowledgeWriter::class)->store($job->knowledgeBase, $passages, replaces: $job->title);
+        } catch (EmbeddingUnavailableException) {
+            $this->fail($job, 'AI embedding service is currently unavailable. Nothing was changed; upload the document again later.');
 
             return;
         }

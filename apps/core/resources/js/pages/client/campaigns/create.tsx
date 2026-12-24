@@ -21,6 +21,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,6 +38,7 @@ interface WabaAccount {
     id: string | number;
     phone_number: string;
     display_name: string | null;
+    daily_limit: number | null;
 }
 
 interface TemplateComponent {
@@ -70,9 +72,21 @@ interface CampaignCreateProps {
     defaultTimezone: string;
 }
 
-interface ParsedRecipient {
-    phone_number: string;
-    variables: string[] | null;
+interface ListCheck {
+    summary: { valid: number; invalid: number; duplicate: number; opted_out: number };
+    preview: { variables: string[] } | null;
+    rejected: { row: number; name: string; phone: string; reason: string; cells: string[] }[];
+}
+
+/** The refused rows as a file the administrator can correct and upload again. */
+function downloadRejected(rejected: ListCheck['rejected']) {
+    const lines = [['row', 'name', 'phone', 'reason'], ...rejected.map((row) => row.cells)];
+    const csv = lines.map((cells) => cells.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv' }));
+    link.download = 'rejected-rows.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
 }
 
 export default function CampaignCreate({
@@ -92,7 +106,8 @@ export default function CampaignCreate({
     const [targetType, setTargetType] = React.useState<'file' | 'group'>(
         'file',
     );
-    const [recipients, setRecipients] = React.useState<ParsedRecipient[]>([]);
+    const [listCheck, setListCheck] = React.useState<ListCheck | null>(null);
+    const [listError, setListError] = React.useState<string | null>(null);
     const [parsing, setParsing] = React.useState(false);
     const [imagePreviewUrl, setImagePreviewUrl] = React.useState<string | null>(
         null,
@@ -120,7 +135,9 @@ export default function CampaignCreate({
             ? browserTimezone
             : defaultTimezone,
         contact_group_id: '',
-        recipients: [] as any[],
+        recipients_file: null as File | null,
+        default_name: 'Customer',
+        opt_in_confirmed: false,
     });
 
     // Filter templates to only show the ones created for the selected phone number
@@ -162,79 +179,16 @@ export default function CampaignCreate({
         }
     }, [messageType, setData]);
 
-    React.useEffect(() => {
-        if (targetType === 'file') {
-            setData('contact_group_id', '');
-            setTimeout(() => setRecipients([]), 0);
-        } else {
-            setData('recipients', []);
-            setTimeout(() => setRecipients([]), 0);
-        }
-    }, [targetType, setData]);
-
-    const handleGroupSelect = (val: string) => {
-        setData('contact_group_id', val);
-        const selectedGroup = groups.find((g) => String(g.id) === val);
-
-        if (selectedGroup) {
-            // Set dummy preview recipient mapping name as first parameter
-            setRecipients([
-                { phone_number: '+1234567890', variables: ['[Contact Name]'] },
-            ]);
-        } else {
-            setRecipients([]);
-        }
+    const chooseTarget = (target: 'file' | 'group') => {
+        setTargetType(target);
+        setListCheck(null);
+        setListError(null);
+        setData((previous) => ({ ...previous, contact_group_id: '', recipients_file: null }));
     };
 
     const activeTemplate = React.useMemo(() => {
         return templates.find((t) => String(t.id) === selectedTempId);
     }, [templates, selectedTempId]);
-
-    // Detect expected variable count from active template body
-    const expectedBodyVarCount = React.useMemo(() => {
-        if (!activeTemplate || messageType !== 'template') {
-            return 0;
-        }
-
-        const bodyComp = activeTemplate.components?.find(
-            (c) => c.type.toUpperCase() === 'BODY',
-        );
-        if (!bodyComp?.text) {
-            return 0;
-        }
-
-        const matches = bodyComp.text.match(/\{\{([^}]+)\}\}/g);
-        return matches ? matches.length : 0;
-    }, [activeTemplate, messageType]);
-
-    // Sanitize recipient variable list to strictly match template placeholder count
-    const sanitizeRecipients = React.useCallback(
-        (list: ParsedRecipient[], varCount: number) => {
-            return list.map((r) => {
-                if (varCount === 0 || !r.variables || r.variables.length === 0) {
-                    return {
-                        phone_number: r.phone_number,
-                        variables: null,
-                    };
-                }
-
-                return {
-                    phone_number: r.phone_number,
-                    variables: r.variables.slice(0, varCount),
-                };
-            });
-        },
-        [],
-    );
-
-    // Sync recipients when active template or expected body variable count changes
-    React.useEffect(() => {
-        if (targetType === 'file' && recipients.length > 0) {
-            const sanitized = sanitizeRecipients(recipients, expectedBodyVarCount);
-            setRecipients(sanitized);
-            setData('recipients', sanitized);
-        }
-    }, [expectedBodyVarCount]);
 
     // Detect if the active template has an IMAGE header
     const hasImageHeader = React.useMemo(() => {
@@ -268,12 +222,13 @@ export default function CampaignCreate({
         setImagePreviewUrl(null);
     };
 
-    // Handle recipient CSV file upload
+    // The server checks the list here and again when the campaign is created.
     const handleFileSelect = async (file: File | null) => {
-        if (!file) {
-            setRecipients([]);
-            setData('recipients', []);
+        setListCheck(null);
+        setListError(null);
+        setData('recipients_file', null);
 
+        if (!file) {
             return;
         }
 
@@ -282,48 +237,37 @@ export default function CampaignCreate({
         formData.append('file', file);
 
         try {
-            // Get CSRF Token from cookie
-            const response = await fetch(
-                '/dashboard/campaigns/upload-recipients',
-                {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        // Laravel checks this automatically if session/cookies exist
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                },
-            );
+            const response = await fetch('/dashboard/campaigns/upload-recipients', {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+            });
+            const result = await response.json();
 
             if (!response.ok) {
-                throw new Error('Failed to parse file.');
+                setListError(result.message || 'This file could not be read.');
+                return;
             }
 
-            const resData = await response.json();
-            const rawRecipients: ParsedRecipient[] = resData.recipients || [];
-            const sanitized = sanitizeRecipients(rawRecipients, expectedBodyVarCount);
-            setRecipients(sanitized);
-            setData('recipients', sanitized);
-            toast.success(`Successfully parsed ${resData.count} recipients!`);
-        } catch (e: any) {
-            toast.error(e.message || 'Failed to parse recipient file.');
-            setRecipients([]);
-            setData('recipients', []);
+            setListCheck(result);
+            setData('recipients_file', file);
+        } catch {
+            setListError('This file could not be uploaded. Check your connection and choose it again.');
         } finally {
             setParsing(false);
         }
     };
 
+    // The server reports problems with the list as a whole under "recipients".
+    const listErrors = (errors as Record<string, string>).recipients;
+    const recipientCount =
+        targetType === 'file'
+            ? (listCheck?.summary.valid ?? 0)
+            : (groups.find((group) => String(group.id) === data.contact_group_id)?.contacts_count ?? 0);
+    const dailyLimit = accounts.find((account) => String(account.id) === selectedAccId)?.daily_limit ?? null;
+
     const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-
-        if (targetType === 'file' && recipients.length === 0) {
-            toast.error(
-                'Please upload a valid CSV list containing recipient phone numbers.',
-            );
-
-            return;
-        }
 
         if (targetType === 'group' && !data.contact_group_id) {
             toast.error('Please select a contact group.');
@@ -366,17 +310,12 @@ export default function CampaignCreate({
 
     // Render preview variable values from the first recipient in list
     const firstRecipientVars = React.useMemo(() => {
-        if (recipients.length === 0 || !recipients[0].variables) {
-            return {};
-        }
+        const variables = targetType === 'group' ? ['[Contact name]'] : (listCheck?.preview?.variables ?? []);
 
-        const vars: Record<string, string> = {};
-        recipients[0].variables.forEach((val, idx) => {
-            vars[String(idx + 1)] = val;
-        });
-
-        return vars;
-    }, [recipients]);
+        return Object.fromEntries(
+            variables.map((value, index) => [String(index + 1), index === 0 ? value || data.default_name : value]),
+        );
+    }, [targetType, listCheck, data.default_name]);
 
     // Extract template specs for visual mockup preview
     const templateSpecs = React.useMemo(() => {
@@ -554,7 +493,7 @@ export default function CampaignCreate({
                                                 setSelectedTempId(''); // reset template
                                             }}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger aria-label="WhatsApp number">
                                                 <SelectValue placeholder="Select Number" />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -592,7 +531,7 @@ export default function CampaignCreate({
                                                     0
                                                 }
                                             >
-                                                <SelectTrigger>
+                                                <SelectTrigger aria-label="Template">
                                                     <SelectValue
                                                         placeholder={
                                                             filteredTemplates.length >
@@ -846,7 +785,7 @@ export default function CampaignCreate({
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                setTargetType('file')
+                                                chooseTarget('file')
                                             }
                                             className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:flex-initial ${
                                                 targetType === 'file'
@@ -859,7 +798,7 @@ export default function CampaignCreate({
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                setTargetType('group')
+                                                chooseTarget('group')
                                             }
                                             className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:flex-initial ${
                                                 targetType === 'group'
@@ -876,25 +815,53 @@ export default function CampaignCreate({
                                             <FileUpload
                                                 onFileSelect={handleFileSelect}
                                             />
-                                            {recipients.length > 0 && (
-                                                <div className="flex items-center justify-between rounded-lg border border-emerald-100 bg-emerald-50/50 p-3 text-xs dark:border-emerald-900 dark:bg-emerald-950/20">
-                                                    <span>
-                                                        Contacts loaded:{' '}
-                                                        <strong className="font-mono text-sm text-emerald-700 dark:text-emerald-400">
-                                                            {recipients.length}
-                                                        </strong>
-                                                    </span>
-                                                    <span className="font-medium text-muted-foreground">
-                                                        Variables:{' '}
-                                                        {recipients[0].variables
-                                                            ?.length || 0}{' '}
-                                                        columns
-                                                    </span>
+                                            <p className="text-xs text-muted-foreground">
+                                                Two columns, name and phone, up to 20,000 customers.{' '}
+                                                <a href="/samples/campaign-list.csv" download className="font-medium text-emerald-700 underline dark:text-emerald-400">
+                                                    Download a sample file
+                                                </a>
+                                            </p>
+                                            {listError && (
+                                                <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+                                                    {listError}
+                                                </p>
+                                            )}
+                                            {listCheck && (
+                                                <div className="rounded-lg border bg-muted/30 p-3 text-xs">
+                                                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                                        {(
+                                                            [
+                                                                ['Will be sent to', listCheck.summary.valid],
+                                                                ['Invalid number', listCheck.summary.invalid],
+                                                                ['Duplicate', listCheck.summary.duplicate],
+                                                                ['Opted out', listCheck.summary.opted_out],
+                                                            ] as const
+                                                        ).map(([label, count]) => (
+                                                            <div key={label}>
+                                                                <dt className="text-muted-foreground">{label}</dt>
+                                                                <dd className="text-lg font-semibold">{count.toLocaleString()}</dd>
+                                                            </div>
+                                                        ))}
+                                                    </dl>
+                                                    {listCheck.rejected.length > 0 && (
+                                                        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => downloadRejected(listCheck.rejected)}>
+                                                            Download the rows that are left out
+                                                        </Button>
+                                                    )}
                                                 </div>
                                             )}
-                                            {errors.recipients && (
+                                            <div className="grid gap-1.5 sm:max-w-xs">
+                                                <Label htmlFor="default_name">Used when a name is empty</Label>
+                                                <Input
+                                                    id="default_name"
+                                                    maxLength={60}
+                                                    value={data.default_name}
+                                                    onChange={(e) => setData('default_name', e.target.value)}
+                                                />
+                                            </div>
+                                            {listErrors && (
                                                 <span className="text-xs text-rose-500">
-                                                    {errors.recipients}
+                                                    {listErrors}
                                                 </span>
                                             )}
                                         </div>
@@ -905,11 +872,9 @@ export default function CampaignCreate({
                                             </Label>
                                             <Select
                                                 value={data.contact_group_id}
-                                                onValueChange={
-                                                    handleGroupSelect
-                                                }
+                                                onValueChange={(value) => setData('contact_group_id', value)}
                                             >
-                                                <SelectTrigger>
+                                                <SelectTrigger aria-label="Contact group">
                                                     <SelectValue
                                                         placeholder={
                                                             groups.length > 0
@@ -940,9 +905,9 @@ export default function CampaignCreate({
                                                     {errors.contact_group_id}
                                                 </span>
                                             )}
-                                            {errors.recipients && (
+                                            {listErrors && (
                                                 <span className="text-xs text-rose-500">
-                                                    {errors.recipients}
+                                                    {listErrors}
                                                 </span>
                                             )}
                                         </div>
@@ -1024,6 +989,29 @@ export default function CampaignCreate({
                                     </div>
                                 </div>
 
+                                {dailyLimit !== null && recipientCount > dailyLimit && (
+                                    <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+                                        This list has {recipientCount.toLocaleString()} customers, but Meta lets this number start{' '}
+                                        {dailyLimit.toLocaleString()} conversations a day. The rest will fail. Split the list over several days.
+                                    </p>
+                                )}
+
+                                <div className="border-t pt-5">
+                                    <div className="flex items-start gap-2">
+                                        <Checkbox
+                                            id="opt_in_confirmed"
+                                            checked={data.opt_in_confirmed}
+                                            onCheckedChange={(checked) => setData('opt_in_confirmed', checked === true)}
+                                        />
+                                        <Label htmlFor="opt_in_confirmed" className="leading-snug">
+                                            These customers agreed to receive WhatsApp messages from my business.
+                                        </Label>
+                                    </div>
+                                    {errors.opt_in_confirmed && (
+                                        <p className="mt-1 text-xs text-rose-600">Confirm this before you create the campaign.</p>
+                                    )}
+                                </div>
+
                                 <div className="flex justify-end gap-2 border-t pt-4">
                                     <Button variant="outline" asChild>
                                         <Link href="/dashboard/campaigns">
@@ -1035,8 +1023,9 @@ export default function CampaignCreate({
                                         disabled={
                                             processing ||
                                             parsing ||
+                                            !data.opt_in_confirmed ||
                                             (targetType === 'file'
-                                                ? recipients.length === 0
+                                                ? !data.recipients_file
                                                 : !data.contact_group_id) ||
                                             (messageType === 'template'
                                                 ? !data.message_template_id

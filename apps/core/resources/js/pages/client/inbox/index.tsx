@@ -11,14 +11,16 @@ export default function ClientInboxIndex(props: any) {
                   status: 'open',
                   bot_active: Boolean(c.is_ai_active),
                   last_message_at: c.last_message_at,
-                  last_message_preview: c.last_message_preview || 'Active chat',
+                  last_message_preview: c.last_message_preview || 'No messages yet',
                   unread_count: c.unread_count || 0,
-                  session_remaining: c.session_remaining ?? 86400,
-                  is_session_open: Boolean(c.is_session_open ?? true),
+                  session_remaining: c.session_remaining ?? 0,
+                  is_session_open: Boolean(c.is_session_open),
                   session_formatted:
-                      c.is_session_open ?? true
-                          ? `${Math.floor((c.session_remaining || 86400) / 3600)}h left`
-                          : 'Expired',
+                      c.is_session_open && c.session_remaining
+                          ? `${Math.floor(c.session_remaining / 3600)}h left`
+                          : c.is_session_open === false
+                            ? 'Expired'
+                            : 'Unknown',
                   contact: {
                       id: String(c.id),
                       name: c.customer_name || c.customer_phone,

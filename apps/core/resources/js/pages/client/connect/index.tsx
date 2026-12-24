@@ -292,11 +292,8 @@ export default function ConnectChannels(props: ConnectProps) {
         router.post(
             `/dashboard/connect/${channelType}/test-ping`,
             {},
-            {
-                onSuccess: () => {
-                    toast.success(`Test ping dispatched for ${channelType.toUpperCase()}. Latency: 14.2ms (OK).`);
-                },
-            }
+            // The server answers with what it actually knows, as a flash toast.
+            { preserveScroll: true }
         );
     };
 
@@ -558,7 +555,7 @@ export default function ConnectChannels(props: ConnectProps) {
                                         </h3>
                                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                             {instagram.is_connected
-                                                ? `@${instagram.username || 'instagram_account'} • ${instagram.profile_name || instagram.account_type || 'Professional Account'}`
+                                                ? `@${instagram.username || 'instagram_account'} • ${instagram.profile_name || instagram.account_type || 'Connected'}`
                                                 : 'Direct Messaging • Not Connected'}
                                         </p>
                                     </div>
@@ -628,7 +625,7 @@ export default function ConnectChannels(props: ConnectProps) {
                                     <div className="flex items-center justify-between">
                                         <span className="text-slate-500 dark:text-slate-400">Linked Meta Portfolio</span>
                                         <span className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[180px]">
-                                            {instagram.meta_portfolio || instagram.profile_name || instagram.username || 'Linked Account'}
+                                            {instagram.meta_portfolio || instagram.profile_name || instagram.username || '—'}
                                         </span>
                                     </div>
 
@@ -636,7 +633,7 @@ export default function ConnectChannels(props: ConnectProps) {
                                     <div className="flex items-center justify-between">
                                         <span className="text-slate-500 dark:text-slate-400">Account Type</span>
                                         <span className="font-medium text-slate-900 dark:text-slate-100">
-                                            {instagram.account_type || 'Professional Business'}
+                                            {instagram.account_type || '—'}
                                         </span>
                                     </div>
 
@@ -644,7 +641,7 @@ export default function ConnectChannels(props: ConnectProps) {
                                     <div className="flex items-center justify-between">
                                         <span className="text-slate-500 dark:text-slate-400">Permissions</span>
                                         <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                            {instagram.permissions || 'Direct Messaging & Story Replies'}
+                                            {instagram.permissions || '—'}
                                         </span>
                                     </div>
 
@@ -652,7 +649,7 @@ export default function ConnectChannels(props: ConnectProps) {
                                     <div className="flex items-center justify-between">
                                         <span className="text-slate-500 dark:text-slate-400">Handover Mode</span>
                                         <span className="font-medium text-slate-900 dark:text-slate-100">
-                                            {instagram.handover_mode || 'Standby Protocol Active'}
+                                            {instagram.handover_mode || '—'}
                                         </span>
                                     </div>
                                 </div>
@@ -778,7 +775,7 @@ export default function ConnectChannels(props: ConnectProps) {
                                     <div className="flex items-center justify-between">
                                         <span className="text-slate-500 dark:text-slate-400">Linked Facebook Page</span>
                                         <span className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[180px]">
-                                            {messenger.linked_page || messenger.page_name || 'Facebook Page'}
+                                            {messenger.linked_page || messenger.page_name || '—'}
                                         </span>
                                     </div>
 
@@ -958,7 +955,7 @@ export default function ConnectChannels(props: ConnectProps) {
                         <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-1.5">
                             <div className="font-semibold text-foreground">Subscribed Event Fields</div>
                             <p className="font-mono text-[11px] text-foreground">
-                                {messenger.subscribed_fields || 'messages, messaging_postbacks, message_reads, message_deliveries'}
+                                {messenger.subscribed_fields || 'Not reported by Meta'}
                             </p>
                         </div>
                     </div>

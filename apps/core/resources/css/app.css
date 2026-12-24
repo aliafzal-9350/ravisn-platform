@@ -17,6 +17,15 @@
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
 
+    /* The stock 600 shades miss WCAG AA (4.5:1) as text on our light surfaces. */
+    --color-emerald-600: #007350;
+    --color-emerald-700: #005f43;
+    --color-sky-600: #0069a8;
+    --color-amber-600: #a84300;
+    --color-rose-500: #d60038;
+    --color-rose-600: #c70036;
+    --color-slate-500: #56677f;
+
     --color-background: var(--background);
     --color-foreground: var(--foreground);
 
@@ -68,14 +77,14 @@
     --card-foreground: #101114;
     --popover: oklch(1 0 0);
     --popover-foreground: #101114;
-    --primary: #00a88f;
+    --primary: #007565;
     --primary-foreground: #ffffff;
     --secondary: #e1e4e9;
     --secondary-foreground: #1f2328;
     --muted: #f4f6f8;
     --muted-foreground: #5f636d;
     --accent: #d9f4ee;
-    --accent-foreground: #008f7a;
+    --accent-foreground: #007565;
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: #e4e7eb;
@@ -89,10 +98,10 @@
     --radius: 0.5rem;
     --sidebar: #ffffff;
     --sidebar-foreground: #111214;
-    --sidebar-primary: #00a88f;
+    --sidebar-primary: #007565;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #d9f4ee;
-    --sidebar-accent-foreground: #00a88f;
+    --sidebar-accent-foreground: #007565;
     --sidebar-border: #edf0f3;
     --sidebar-ring: #63ead5;
 }

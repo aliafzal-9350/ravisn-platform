@@ -25,7 +25,7 @@ ravisn-platform/
 │   ├── restore_postgres.sh            # Database restoration script
 │   ├── nginx/conf.d/ravisn.conf       # High-performance reverse proxy configuration
 │   └── supervisor/                    # Multi-worker process management
-├── scripts/                           # Outbound, Inbound, ASR, RAG, & RAGAS Benchmarks
+├── scripts/                           # Backups and developer helpers
 ├── docker-compose.yml                 # 7-Container Production Topology
 └── .github/workflows/ci.yml           # CI/CD Automated Test Matrix
 ```

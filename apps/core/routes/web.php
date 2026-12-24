@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\TeamInvitationController;
+use App\Http\Controllers\Client\AiActionController;
 use App\Http\Controllers\Client\AutomationFlowController;
 use App\Http\Controllers\Client\BookingController;
 use App\Http\Controllers\Client\CampaignController;
@@ -141,6 +142,12 @@ Route::middleware(['auth', 'verified'])
                 Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');
                 Route::get('bookings/{contact}/summary', [BookingController::class, 'showSummary'])->name('bookings.summary');
 
+                // Bookings, orders and follow-ups the AI takes in chat
+                Route::get('ai-actions', [AiActionController::class, 'index'])->name('ai-actions.index');
+                Route::put('ai-actions/settings', [AiActionController::class, 'updateSettings'])->name('ai-actions.settings');
+                Route::patch('ai-actions/{type}/{id}', [AiActionController::class, 'update'])
+                    ->whereIn('type', ['booking', 'order', 'follow_up'])->whereUuid('id')->name('ai-actions.update');
+
                 // Knowledge Base Manager (pgvector RAG)
                 Route::get('knowledge', [KnowledgeController::class, 'index'])->name('knowledge.index');
                 Route::post('knowledge/entry', [KnowledgeController::class, 'storeEntry'])->name('knowledge.entry.store');
@@ -214,6 +221,8 @@ Route::middleware(['auth', 'verified'])
                 Route::delete('campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
                 Route::post('campaigns/{campaign}/start', [CampaignController::class, 'start'])->name('campaigns.start');
                 Route::post('campaigns/{campaign}/pause', [CampaignController::class, 'pause'])->name('campaigns.pause');
+                Route::post('campaigns/{campaign}/cancel', [CampaignController::class, 'cancel'])->name('campaigns.cancel');
+                Route::get('campaigns/{campaign}/export', [CampaignController::class, 'export'])->name('campaigns.export');
                 Route::post('campaigns/upload-recipients', [CampaignController::class, 'uploadRecipients'])->name('campaigns.upload-recipients');
 
                 // Team management

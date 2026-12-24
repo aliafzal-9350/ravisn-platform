@@ -60,8 +60,8 @@ class DashboardController extends Controller
             ->where('created_at', '>=', $rolling24hStart)
             ->count();
 
-        $tierLimit = $whatsappChannel?->meta_tier_limit ?? 100000;
-        $consumptionPercent = $tierLimit > 0 ? round(($dailySent24h / $tierLimit) * 100, 2) : 0;
+        $tierLimit = $whatsappChannel?->meta_tier_limit;
+        $consumptionPercent = $tierLimit > 0 ? round(($dailySent24h / $tierLimit) * 100, 2) : null;
 
         // 3. Meta API Usage & Category Cost (USD), only when messages record their
         // Meta pricing category. Without it the split and spend are unknown, and
@@ -106,6 +106,16 @@ class DashboardController extends Controller
         $avgLatencyMs = $messagesQuery()
             ->whereNotNull('latency_ms')
             ->avg('latency_ms');
+
+        // Seconds from a customer's first message to the first answer, whoever gave it.
+        $medianFirstReply = DB::query()->fromSub(
+            $messagesQuery()->selectRaw("MIN(created_at) FILTER (WHERE direction = 'inbound') AS asked, thread_id")->groupBy('thread_id'),
+            'first_messages'
+        )->selectRaw("percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (
+            SELECT MIN(reply.created_at) FROM messages reply
+            WHERE reply.thread_id = first_messages.thread_id AND reply.created_at >= first_messages.asked
+              AND reply.direction = 'outbound' AND reply.campaign_id IS NULL AND reply.message_type <> 'note'
+        ) - asked)) AS seconds")->value('seconds');
 
         // 5. 7-Day Trend Series (Every day guaranteed)
         $sevenDaysAgo = Carbon::now()->subDays(6)->startOfDay();
@@ -163,7 +173,7 @@ class DashboardController extends Controller
                     'id' => (string) $camp->id,
                     'name' => $camp->name,
                     'template_name' => $camp->messageTemplate?->name ?? $camp->name,
-                    'status' => $camp->status ?? 'Completed',
+                    'status' => $camp->status ?? 'unknown',
                     'sent_count' => (int) ($camp->sent_count ?? 0),
                     'delivered_count' => (int) ($camp->delivered_count ?? 0),
                     'target_count' => (int) ($camp->total_recipients ?? 0),
@@ -351,6 +361,12 @@ class DashboardController extends Controller
                 'avg_latency_ms' => $avgLatencyMs === null ? null : (int) round($avgLatencyMs),
                 'total_failed' => $totalFailed,
                 'resolution_rate' => $resolutionRate,
+                'median_first_reply_seconds' => $medianFirstReply === null ? null : (int) round((float) $medianFirstReply),
+                'waiting_for_person' => $threadsQuery()->where('status', 'human_takeover')->count(),
+                'ai_replies' => $messagesQuery()->where('direction', 'outbound')->where('is_ai_generated', true)->count(),
+                'staff_replies' => $messagesQuery()->where('direction', 'outbound')->where('message_type', '!=', 'note')
+                    // Replies from before users were recorded carry only the marker.
+                    ->where(fn ($query) => $query->whereNotNull('user_id')->orWhere('ai_model', 'human_agent'))->count(),
                 'qualified_leads' => $qualifiedLeads,
                 'demos_booked' => $demosBooked,
             ],

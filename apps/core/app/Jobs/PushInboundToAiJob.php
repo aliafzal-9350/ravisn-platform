@@ -8,9 +8,13 @@ use App\Models\Contact;
 use App\Models\Message;
 use App\Models\Tenant;
 use App\Models\Thread;
+use App\Services\AI\AiIntelligenceEngine;
 use App\Services\AI\AiJobQueue;
+use App\Services\Inbox\CampaignChat;
 use App\Services\Inbox\InboundChannelResolver;
+use App\Services\Inbox\MessagingConsent;
 use App\Services\Meta\WebhookEventDeduplicator;
+use App\Support\PhoneNumber;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -64,6 +68,27 @@ class PushInboundToAiJob implements ShouldQueue
         $tenant = $tenantId ? Tenant::find($tenantId) : null;
 
         return $tenant === null || $tenant->aiRepliesEnabled();
+    }
+
+    /**
+     * A clear request for a person, or clear anger, does not wait for the AI:
+     * it is paused, staff are alerted and the customer is told right away.
+     */
+    protected function escalateIfAsked(Thread $thread, string $content, ?string $tenantId): void
+    {
+        $engine = app(AiIntelligenceEngine::class);
+        $evaluation = $engine->evaluate($content, $thread);
+        if (! $evaluation['is_escalated']) {
+            return;
+        }
+
+        // Someone already has it: neither staff nor the customer need to hear it again.
+        $wasActive = $thread->bot_active;
+        $engine->triggerHumanEscalation($thread, $evaluation['reason']);
+        if ($wasActive && $this->tenantAllowsAi($tenantId)) {
+            $tenant = $tenantId ? Tenant::find($tenantId) : null;
+            SendAutomaticNotice::dispatch((string) $thread->id, AiIntelligenceEngine::handoffNotice($tenant), 'handoff');
+        }
     }
 
     public function handle(): void
@@ -151,7 +176,7 @@ class PushInboundToAiJob implements ShouldQueue
 
                 $contact = Contact::query()
                     ->when($tenantId, fn ($query) => $query->where('tenant_id', $tenantId))
-                    ->where(fn ($query) => $query->where('phone_number', $senderPhone)->orWhere('phone', $senderPhone))
+                    ->where(fn ($query) => $query->whereIn('phone_number', PhoneNumber::forms($senderPhone))->orWhereIn('phone', PhoneNumber::forms($senderPhone)))
                     ->first();
 
                 if (! $contact) {
@@ -195,6 +220,8 @@ class PushInboundToAiJob implements ShouldQueue
                 }
 
                 $contact->update(['last_inbound_at' => now()]);
+                $thread->reopenForInbound();
+                app(CampaignChat::class)->markReplied($contact);
 
                 $message = Message::create([
                     'thread_id' => $thread->id,
@@ -216,60 +243,7 @@ class PushInboundToAiJob implements ShouldQueue
 
                 $thread->update(['last_message_at' => now()]);
 
-                // Mandatory Opt-Out Logic: Regex check for ^(stop|unsubscribe|cancel)$ (case-insensitive)
-                $isOptOut = false;
-                if ($messageType === 'text' && is_string($content) && preg_match('/^(stop|unsubscribe|cancel)$/i', trim($content))) {
-                    $isOptOut = true;
-                    $contact->update(['opted_out' => true]);
-                    $thread->update(['bot_active' => false]);
-
-                    // Dispatch an internal system message to the thread ("Customer opted out")
-                    $systemMsg = Message::create([
-                        'thread_id' => $thread->id,
-                        'contact_id' => $contact->id,
-                        'direction' => 'outbound',
-                        'channel_type' => 'whatsapp',
-                        'message_type' => 'text',
-                        'content' => 'Customer opted out',
-                        'status' => 'delivered',
-                        'is_ai_generated' => false,
-                        'raw_payload' => ['system' => true, 'action' => 'opt_out'],
-                    ]);
-
-                    try {
-                        event(new MessageCreatedEvent($systemMsg));
-                    } catch (\Throwable $e) {
-                        Log::warning('[PushInboundToAiJob] Direct Reverb opt-out broadcast skipped: ' . $e->getMessage());
-                    }
-
-                    try {
-                        Redis::connection('bridge')->publish(
-                            config('services.meta.crm_broadcast_channel', env('CRM_BROADCAST_CHANNEL', 'crm_channel_updates')),
-                            json_encode([
-                                'event' => 'MessageCreated',
-                                'thread_id' => (string) $thread->id,
-                                'message_id' => (string) $systemMsg->id,
-                                'direction' => 'outbound',
-                                'channel' => 'whatsapp',
-                                'content' => 'Customer opted out',
-                                'sender' => 'System',
-                                'message' => [
-                                    'id' => (string) $systemMsg->id,
-                                    'thread_id' => (string) $thread->id,
-                                    'contact_id' => (string) $contact->id,
-                                    'direction' => 'outbound',
-                                    'channel_type' => 'whatsapp',
-                                    'content' => 'Customer opted out',
-                                    'is_ai_generated' => false,
-                                    'status' => 'delivered',
-                                    'created_at' => $systemMsg->created_at->toISOString(),
-                                ]
-                            ])
-                        );
-                    } catch (\Throwable $e) {
-                        Log::warning('[PushInboundToAiJob] Opt-out broadcast skipped: ' . $e->getMessage());
-                    }
-                }
+                $isConsentWord = app(MessagingConsent::class)->handle($thread, $contact, $messageType === 'text' ? $content : null);
 
                 // Notify CRM UI in real-time
                 try {
@@ -306,16 +280,13 @@ class PushInboundToAiJob implements ShouldQueue
                     Log::warning('[PushInboundToAiJob] Redis Pub/Sub broadcast skipped: ' . $e->getMessage());
                 }
 
-                // Task 3.1: Human Takeover Sentiment Trigger
-                $sentimentEngine = app(\App\Services\AI\AiIntelligenceEngine::class);
-                $sentimentEval = $sentimentEngine->evaluate((string) $content, $thread);
-                if ($sentimentEval['is_escalated']) {
-                    $sentimentEngine->triggerHumanEscalation($thread, $sentimentEval['reason'], $senderPhone);
+                if (! $isConsentWord) {
+                    $this->escalateIfAsked($thread, (string) $content, $tenantId);
                 }
 
-                // Forward to AI Engine if bot handling is active and customer hasn't opted out and not escalated
+                // Forward to AI Engine if bot handling is active and customer did not only write STOP or START, and not escalated
                 $thread->refresh();
-                if ($thread->bot_active && ! $isOptOut && $this->tenantAllowsAi($tenantId)) {
+                if ($thread->bot_active && ! $isConsentWord && $this->tenantAllowsAi($tenantId)) {
                     $aiJobPayload = json_encode([
                         'event_id' => (string) Str::uuid(),
                         'channel' => 'whatsapp',
@@ -383,6 +354,7 @@ class PushInboundToAiJob implements ShouldQueue
                     );
 
                     $contact->update(['last_inbound_at' => now()]);
+                    $thread->reopenForInbound();
 
                     $content = $msgEvent['message']['text'] ?? null;
                     $attachment = $msgEvent['message']['attachments'][0] ?? null;
@@ -413,59 +385,7 @@ class PushInboundToAiJob implements ShouldQueue
 
                     $thread->update(['last_message_at' => now()]);
 
-                    // Mandatory Opt-Out Logic: Regex check for ^(stop|unsubscribe|cancel)$
-                    $isOptOut = false;
-                    if (is_string($content) && preg_match('/^(stop|unsubscribe|cancel)$/i', trim($content))) {
-                        $isOptOut = true;
-                        $contact->update(['opted_out' => true]);
-                        $thread->update(['bot_active' => false]);
-
-                        $systemMsg = Message::create([
-                            'thread_id' => $thread->id,
-                            'contact_id' => $contact->id,
-                            'direction' => 'outbound',
-                            'channel_type' => $channelType,
-                            'message_type' => 'text',
-                            'content' => 'Customer opted out',
-                            'status' => 'delivered',
-                            'is_ai_generated' => false,
-                            'raw_payload' => ['system' => true, 'action' => 'opt_out'],
-                        ]);
-
-                        try {
-                            event(new MessageCreatedEvent($systemMsg));
-                        } catch (\Throwable $e) {
-                            Log::warning('[PushInboundToAiJob] Direct Reverb opt-out broadcast skipped: ' . $e->getMessage());
-                        }
-
-                        try {
-                            Redis::connection('bridge')->publish(
-                                config('services.meta.crm_broadcast_channel', env('CRM_BROADCAST_CHANNEL', 'crm_channel_updates')),
-                                json_encode([
-                                    'event' => 'MessageCreated',
-                                    'thread_id' => (string) $thread->id,
-                                    'message_id' => (string) $systemMsg->id,
-                                    'direction' => 'outbound',
-                                    'channel' => $channelType,
-                                    'content' => 'Customer opted out',
-                                    'sender' => 'System',
-                                    'message' => [
-                                        'id' => (string) $systemMsg->id,
-                                        'thread_id' => (string) $thread->id,
-                                        'contact_id' => (string) $contact->id,
-                                        'direction' => 'outbound',
-                                        'channel_type' => $channelType,
-                                        'content' => 'Customer opted out',
-                                        'is_ai_generated' => false,
-                                        'status' => 'delivered',
-                                        'created_at' => $systemMsg->created_at->toISOString(),
-                                    ]
-                                ])
-                            );
-                        } catch (\Throwable $e) {
-                            Log::warning('[PushInboundToAiJob] Opt-out broadcast skipped: ' . $e->getMessage());
-                        }
-                    }
+                    $isConsentWord = app(MessagingConsent::class)->handle($thread, $contact, $content);
 
                     // Notify CRM UI in real-time
                     try {
@@ -502,15 +422,12 @@ class PushInboundToAiJob implements ShouldQueue
                         Log::warning('[PushInboundToAiJob] Redis Pub/Sub broadcast skipped: ' . $e->getMessage());
                     }
 
-                    // Task 3.1: Human Takeover Sentiment Trigger
-                    $sentimentEngine = app(\App\Services\AI\AiIntelligenceEngine::class);
-                    $sentimentEval = $sentimentEngine->evaluate((string) $content, $thread);
-                    if ($sentimentEval['is_escalated']) {
-                        $sentimentEngine->triggerHumanEscalation($thread, $sentimentEval['reason'], $senderId);
+                    if (! $isConsentWord) {
+                        $this->escalateIfAsked($thread, (string) $content, $tenantId);
                     }
 
                     $thread->refresh();
-                    if ($thread->bot_active && ! $isOptOut && $this->tenantAllowsAi($tenantId)) {
+                    if ($thread->bot_active && ! $isConsentWord && $this->tenantAllowsAi($tenantId)) {
                         $aiJobPayload = json_encode([
                             'event_id' => (string) Str::uuid(),
                             'channel' => $channelType,
@@ -519,7 +436,9 @@ class PushInboundToAiJob implements ShouldQueue
                             'contact_id' => (string) $contact->id,
                             'message_id' => (string) $message->id,
                             'sender_id' => $senderId,
-                            'message_type' => 'text',
+                            // The agent cannot fetch these voice notes, so it must
+                            // know it is one and hand it to a person.
+                            'message_type' => $storedType === 'audio' ? 'audio' : 'text',
                             'content' => $content,
                             'media_id' => null,
                             'tenant_id' => $tenantId,

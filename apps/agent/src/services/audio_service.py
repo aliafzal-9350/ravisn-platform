@@ -14,10 +14,14 @@ class AudioService:
     async def transcribe_audio(
         audio_bytes: bytes,
         filename: str = "audio.ogg"
-    ) -> Tuple[Optional[str], float, Dict[str, Any]]:
+    ) -> Tuple[Optional[str], Optional[float], Dict[str, Any]]:
         """
         Transcribe audio bytes using Groq Whisper or OpenAI Whisper.
         Returns: (transcription_text, confidence_score, telemetry_metrics)
+
+        The text is None whenever no provider produced a transcript. It is never
+        replaced with stand-in words: the caller would treat them as something the
+        customer said. The confidence is None because neither provider reports one.
         """
         metrics: Dict[str, Any] = {
             "asr_provider": "none",
@@ -26,7 +30,7 @@ class AudioService:
         }
 
         if not audio_bytes:
-            return None, 0.0, metrics
+            return None, None, metrics
 
         start_time = time.perf_counter()
 
@@ -52,7 +56,7 @@ class AudioService:
                 })
                 text = transcription.text.strip()
                 logger.info(f"[AudioService] Groq transcribed in {duration_ms}ms: {text[:60]}...")
-                return text, 0.95, metrics
+                return text or None, None, metrics
             except Exception as e:
                 logger.warning(f"[AudioService] Groq Whisper failed: {e}. Falling back to OpenAI...")
 
@@ -77,11 +81,11 @@ class AudioService:
                 })
                 text = str(transcription).strip()
                 logger.info(f"[AudioService] OpenAI transcribed in {duration_ms}ms: {text[:60]}...")
-                return text, 0.90, metrics
+                return text or None, None, metrics
             except Exception as e:
                 logger.error(f"[AudioService] OpenAI Whisper failed: {e}")
 
-        # 3. Fallback deterministic transcription mock for sandbox / tests
-        duration_ms = int((time.perf_counter() - start_time) * 1000)
-        metrics.update({"asr_provider": "fallback_mock", "asr_latency_ms": max(duration_ms, 120)})
-        return "Hello, I am inquiring about your enterprise pricing plans.", 0.85, metrics
+        # 3. No provider is configured, or every one failed: say so.
+        metrics["asr_latency_ms"] = int((time.perf_counter() - start_time) * 1000)
+        logger.error("[AudioService] No transcription provider could transcribe this audio.")
+        return None, None, metrics

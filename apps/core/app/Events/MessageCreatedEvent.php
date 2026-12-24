@@ -68,17 +68,6 @@ class MessageCreatedEvent implements ShouldBroadcastNow
     public function broadcastWith(): array
     {
         if ($this->message instanceof Message) {
-            $rawPayload = $this->message->raw_payload;
-            $whisperTranscript = is_array($rawPayload)
-                ? ($rawPayload['transcript'] ?? $rawPayload['whisper_transcript'] ?? null)
-                : null;
-            if (! $whisperTranscript && in_array($this->message->message_type, ['audio', 'voice'])) {
-                $whisperTranscript = $this->message->content;
-            }
-
-            $telemetry = is_array($rawPayload) ? ($rawPayload['telemetry'] ?? null) : null;
-            $citedChunk = is_array($telemetry) ? ($telemetry['cited_chunk'] ?? null) : null;
-
             return [
                 'event' => 'MessageCreated',
                 'thread_id' => (string) $this->message->thread_id,
@@ -92,16 +81,8 @@ class MessageCreatedEvent implements ShouldBroadcastNow
                     'content' => $this->message->content,
                     'media_url' => $this->message->mediaUrl(),
                     'media_mime_type' => $this->message->media_mime_type,
-                    'whisper_transcript' => $whisperTranscript,
+                    ...$this->message->insight(),
                     'is_ai_generated' => (bool) $this->message->is_ai_generated,
-                    'ai_model' => $this->message->ai_model,
-                    'detected_intent' => $this->message->detected_intent,
-                    'latency_ms' => $this->message->latency_ms,
-                    'prompt_tokens' => $this->message->prompt_tokens,
-                    'completion_tokens' => $this->message->completion_tokens,
-                    'confidence_score' => $this->message->confidence_score,
-                    'telemetry' => $telemetry,
-                    'rag_chunk' => $citedChunk,
                     'status' => $this->message->status,
                     'created_at' => $this->message->created_at?->toISOString() ?? now()->toISOString(),
                 ],
