@@ -95,9 +95,23 @@ jobs:
     name: FastAPI & LangGraph Pytest
     runs-on: ubuntu-latest
 
-    # The inbound worker tests exercise real Redis Streams (consumer groups,
-    # reclaiming abandoned jobs); without this service they would be skipped.
+    # The worker, delivery and search tests use a real Redis and PostgreSQL;
+    # without these services they would be skipped.
     services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: ravisn_db_test
+          POSTGRES_USER: ravisn_user
+          POSTGRES_PASSWORD: ravisn_secret_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
       redis:
         image: redis:7.2-alpine
         ports:
@@ -127,6 +141,7 @@ jobs:
       - name: Run Pytest
         working-directory: apps/agent
         env:
+          TEST_DATABASE_URL: postgresql+asyncpg://ravisn_user:ravisn_secret_password@localhost:5432/ravisn_db_test
           DATABASE_URL: postgresql+asyncpg://ravisn_user:ravisn_secret_password@localhost:5432/ravisn_db_test
           REDIS_URL: redis://localhost:6379/0
           ENVIRONMENT: test

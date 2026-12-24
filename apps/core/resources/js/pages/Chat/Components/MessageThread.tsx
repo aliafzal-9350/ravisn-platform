@@ -20,7 +20,15 @@ export interface ThreadMessage {
     detected_intent?: string | null;
     latency_ms?: number | null;
     confidence_score?: number | null;
-    telemetry?: Record<string, any> | null;
+    frustration_score?: number | null;
+    campaign_name?: string | null;
+    telemetry?: {
+        crag_quality?: string;
+        guardrail_triggered?: boolean;
+        rag_rewritten_query?: string | null;
+        documents?: { title: string; score: number }[];
+        tools?: { name: string; status: string }[];
+    } | null;
     rag_chunk?: {
         id?: string;
         title?: string;

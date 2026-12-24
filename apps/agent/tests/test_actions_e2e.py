@@ -70,6 +70,8 @@ async def test_a_conversation_creates_a_booking_an_order_and_a_follow_up(monkeyp
         return {"content": step if call is None else "", "tool_call": call, "model": "scripted", "prompt_tokens": 1, "completion_tokens": 1}
 
     monkeypatch.setattr(LLMFactory, "chat_with_tools", staticmethod(scripted_model))
+    # The whole conversation takes seconds here, so it would look like two bots talking.
+    monkeypatch.setattr(settings, "MAX_REPLIES_PER_MINUTE", 100)
     redis, meta = Redis.from_url(settings.REDIS_URL, decode_responses=True), FakeMeta()
 
     async def customer(message, model=()):

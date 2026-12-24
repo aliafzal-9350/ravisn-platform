@@ -40,6 +40,7 @@ interface CampaignDetail {
     delivered_count: number;
     failed_count: number;
     read_count: number;
+    replied_count: number;
     total_cost: string;
     progress: number;
     scheduled_at: string | null;
@@ -57,6 +58,7 @@ interface RecipientRow {
     sent_at: string | null;
     delivered_at: string | null;
     read_at: string | null;
+    replied_at: string | null;
 }
 
 interface PaginatedRecipients {
@@ -166,6 +168,12 @@ export default function CampaignShow({
             accessorKey: 'read_at',
             className: 'font-mono text-xs text-muted-foreground',
             cell: (row) => row.read_at || '--',
+        },
+        {
+            header: 'Replied',
+            accessorKey: 'replied_at',
+            className: 'font-mono text-xs text-muted-foreground',
+            cell: (row) => row.replied_at || '--',
         },
     ];
 
@@ -322,7 +330,7 @@ export default function CampaignShow({
                 )}
 
                 {/* Stats cards Grid */}
-                <div className="grid gap-4 md:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                     <StatCard
                         title="Sent"
                         value={campaign.sent_count}
@@ -341,6 +349,12 @@ export default function CampaignShow({
                         description="Recipients opened message"
                         icon={MessageSquare}
                         className="border-blue-500/20 bg-blue-500/5 text-blue-600"
+                    />
+                    <StatCard
+                        title="Replied"
+                        value={campaign.replied_count}
+                        description="Recipients who wrote back"
+                        icon={MessageSquare}
                     />
                     <StatCard
                         title="Failed"

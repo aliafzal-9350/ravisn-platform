@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 interface Product {
     name: string;
     price: number;
+    available?: boolean;
 }
 
 interface Settings {
@@ -52,19 +53,24 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const readable = (value: string) => value.replaceAll('_', ' ');
 
-/** One product per line, as "Blue Kurta = 2500". */
-const toText = (products: Product[]) => products.map((p) => `${p.name} = ${p.price}`).join('\n');
+const OUT_OF_STOCK = /\(?\s*out of stock\s*\)?\s*$/i;
+
+/** One product per line, as "Blue Kurta = 2500" or "Khussa = 3000 (out of stock)". */
+const toText = (products: Product[]) =>
+    products.map((p) => `${p.name} = ${p.price}${p.available === false ? ' (out of stock)' : ''}`).join('\n');
 
 const fromText = (text: string) =>
     text
         .split('\n')
         .filter((line) => line.trim() !== '')
-        .map((line) => {
+        .map((written) => {
+            const available = !OUT_OF_STOCK.test(written);
+            const line = written.replace(OUT_OF_STOCK, '');
             const split = line.lastIndexOf('=');
 
             return split < 0
-                ? { name: line.trim(), price: '' }
-                : { name: line.slice(0, split).trim(), price: line.slice(split + 1).replaceAll(',', '').trim() };
+                ? { name: line.trim(), price: '', available }
+                : { name: line.slice(0, split).trim(), price: line.slice(split + 1).replaceAll(',', '').trim(), available };
         });
 
 function Records({
@@ -164,6 +170,9 @@ export default function AiActionsIndex({ settings, bookings, orders, followUps, 
                                     value={data.products}
                                     onChange={(event) => setData('products', event.target.value)}
                                 />
+                                <p className="text-xs text-muted-foreground">
+                                    Add &quot;(out of stock)&quot; after a price and the AI stops selling that product.
+                                </p>
                                 {productError && (
                                     <InputError message={`Write each line as "name = price", with every name only once. ${productError[1]}`} />
                                 )}
