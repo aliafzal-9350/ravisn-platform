@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import socket
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -33,7 +34,7 @@ from src.graph.graph import compiled_agent_graph
 from src.graph.nodes.human_handoff_node import request_takeover
 from src.services.laravel_crypt import decrypt_or_none
 from src.observability import init_error_tracking
-from src.services import reranker
+from src.services import reranker, usage
 from src.services.meta_client import MetaGraphClient, MetaTransientError
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -45,6 +46,15 @@ _RELEASE_LOCK = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call
 
 # How long a finished answer is kept for a retry of its delivery.
 OUTCOME_TTL = 3600
+
+
+def _age_ms(timestamp: Any) -> Optional[int]:
+    """Milliseconds since a job was queued; None when it does not say."""
+    try:
+        queued = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00"))
+        return max(0, int((datetime.now(timezone.utc) - queued).total_seconds() * 1000))
+    except (TypeError, ValueError):
+        return None
 
 
 async def _channel_credentials(channel_identity_id) -> Tuple[str, Optional[str]]:
@@ -106,6 +116,7 @@ async def _answer(job: Dict[str, Any], access_token: str, redis_client: Redis) -
     if message_id and (saved := await redis_client.get(key)):
         return json.loads(saved)
 
+    usage.start()
     final = await compiled_agent_graph.ainvoke({
         "tenant_id": job.get("tenant_id"),
         "thread_id": str(job.get("thread_id")),
@@ -127,12 +138,14 @@ async def _answer(job: Dict[str, Any], access_token: str, redis_client: Redis) -
         "telemetry": {},
         "ai_config": job.get("ai_config") or {},
     })
+    telemetry = final.get("telemetry", {})
+    telemetry.update(usage.summary())
     outcome = {
         "reply": final.get("final_response") or "",
         "decision": final.get("decision", "reply"),
         "intent": final.get("intent") or None,
-        "telemetry": final.get("telemetry", {}),
-        "transcript": final.get("raw_content") if final.get("telemetry", {}).get("transcribed") else None,
+        "telemetry": telemetry,
+        "transcript": final.get("raw_content") if telemetry.get("transcribed") else None,
     }
     if message_id:
         await redis_client.set(key, json.dumps(outcome, default=str), ex=OUTCOME_TTL)
@@ -177,6 +190,7 @@ async def process_job(job_data: Dict[str, Any], redis_client: Redis, meta_client
     await _save_analysis(job_data, outcome)
 
     reply, telemetry = outcome["reply"], outcome["telemetry"]
+    telemetry["steps"] = {**(job_data.get("_waits") or {}), **telemetry.get("steps", {})}
     if not reply or outcome["decision"] == "ignore":
         return
 
@@ -209,12 +223,22 @@ async def process_job(job_data: Dict[str, Any], redis_client: Redis, meta_client
 
         # A retried job must never send the same reply twice.
         replied_key = f"ai:replied:{message_id}" if message_id else None
-        if replied_key and not await redis_client.set(replied_key, "1", nx=True, ex=86400):
-            logger.info(f"[RedisConsumer] Reply for message {message_id} was already sent; skipping duplicate.")
+        if replied_key and not await redis_client.set(replied_key, "sending", nx=True, ex=86400):
+            if await redis_client.get(replied_key) != "sending":
+                logger.info(f"[RedisConsumer] Reply for message {message_id} was already sent; skipping duplicate.")
+                return
+            # The last attempt stopped between asking Meta and hearing back. Meta cannot be asked
+            # whether the customer got it, so a person looks instead of a second or no reply.
+            await session.execute(update(Thread).where(Thread.id == thread.id).values(bot_active=False, status="human_takeover"))
+            await session.commit()
+            await redis_client.set(replied_key, "unknown", ex=86400)
+            logger.warning(f"[RedisConsumer] It is unclear whether message {message_id} was answered; thread {thread_id} paused")
+            await request_takeover(thread_id, contact_id, channel, f"It is unclear whether the customer got this reply: {reply[:300]}")
             return
 
         external_msg_id, send_error = None, None
         if access_token:
+            sending = time.perf_counter()
             try:
                 result = await meta_client.send_message(
                     channel=channel,
@@ -228,6 +252,9 @@ async def process_job(job_data: Dict[str, Any], redis_client: Redis, meta_client
                 if replied_key:
                     await redis_client.delete(replied_key)
                 raise
+            if replied_key:
+                await redis_client.set(replied_key, "sent", ex=86400)
+            telemetry["steps"]["send"] = int((time.perf_counter() - sending) * 1000)
             if result.get("error"):
                 send_error = {"status_code": result.get("status_code"), "error": str(result["error"])[:1000]}
             else:
@@ -404,11 +431,14 @@ class InboundWorker:
                 return
 
             try:
+                queued, started = _age_ms(job.get("timestamp")), time.perf_counter()
                 if await self._superseded(job):
                     logger.info(f"[RedisConsumer] Message {job.get('message_id')} superseded by a newer one; answering that instead.")
                     return
+                burst = int((time.perf_counter() - started) * 1000)
                 async with self._thread_lock(job.get("thread_id")):
-                    await self.handler(job)
+                    waits = {"queue_wait": queued, "burst_wait": burst} if queued is not None else {"burst_wait": burst}
+                    await self.handler({**job, "_waits": waits})
             except Exception as e:
                 if attempt < self.max_attempts:
                     logger.warning(f"[RedisConsumer] Job {entry_id} failed (attempt {attempt}/{self.max_attempts}), retrying: {e}")

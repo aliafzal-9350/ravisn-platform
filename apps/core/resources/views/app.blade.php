@@ -60,7 +60,7 @@
                     appId      : '{{ config("whatsapp.app_id", config("services.whatsapp.app_id")) }}',
                     cookie     : true,
                     xfbml      : true,
-                    version    : 'v21.0'
+                    version    : '{{ config("whatsapp.api_version") }}'
                 });
             };
         </script>

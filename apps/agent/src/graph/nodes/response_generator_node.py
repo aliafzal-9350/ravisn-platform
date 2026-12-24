@@ -81,7 +81,8 @@ def build_system_prompt(channel: str, rag_context: str, ai_config: Optional[Dict
         _fill_variables(persona, channel, ai_config),
         f"Channel: {channel.upper()}.",
         f"Formatting Guidelines: {channel_instruction}",
-        "Always be polite, helpful, and professional. Support English and Roman Urdu naturally if requested.",
+        "Always be polite, helpful, and professional.",
+        "Reply in the language and script of the customer's last message: English, Roman Urdu (Urdu in Latin letters) or Urdu script.",
     ]
 
     tone = TONE_INSTRUCTIONS.get(ai_config.get("ai_tone") or "")

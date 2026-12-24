@@ -45,6 +45,7 @@ final class KnowledgeWriter
                 KnowledgeChunk::where('knowledge_base_id', $base->id)->where('metadata->source', $replaces)->delete();
             }
             foreach ($passages as $index => $passage) {
+                $passage['metadata']['embedding_model'] = $this->embeddings->model;
                 $chunk = KnowledgeChunk::create(['knowledge_base_id' => $base->id, ...$passage]);
                 DB::update('UPDATE knowledge_chunks SET embedding = ?::vector WHERE id = ?', ['['.implode(',', $vectors[$index]).']', $chunk->id]);
             }

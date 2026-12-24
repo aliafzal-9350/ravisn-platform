@@ -37,7 +37,7 @@ ravisn-platform/
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Meta as Meta Graph API v21.0
+    participant Meta as Meta Graph API v25.0
     participant Core as apps/core (Laravel 11)
     participant Redis as Redis 7.2 (Streams & Pub/Sub)
     participant Agent as apps/agent (FastAPI LangGraph)
@@ -91,7 +91,7 @@ graph TD
 ```
 
 ### Node Responsibilities:
-1. **`audio_transcriber_node`**: Detects audio/voice note payloads and executes Groq Whisper / Faster-Whisper ASR, attaching transcription and latency metrics to telemetry.
+1. **`audio_transcriber_node`**: Detects audio/voice note payloads and transcribes them with Groq Whisper, Gemini or OpenAI, whichever has a key, attaching transcription and latency metrics to telemetry.
 2. **`intent_router_node`**: Classifies query intent (`sales`, `support`, `pricing`, `human_agent`, `general`).
 3. **`human_handoff_node`**: Enforces staff takeover rules, marks threads as `agent_active`, and triggers real-time handoff notifications.
 4. **`rag_retriever_node`**: Executes dense cosine similarity search over `pgvector` chunks combined with PostgreSQL full-text search, applies cross-encoder reranking, and runs Corrective RAG (CRAG) context grading.

@@ -57,13 +57,10 @@ export default function SettingsIndex() {
                                 Compliance, Data Protection &amp; Legal Terms
                             </h2>
                         </div>
-                        <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-[10px] whitespace-nowrap shrink-0 inline-flex items-center w-fit">
-                            GDPR &bull; CCPA &bull; Meta v21.0 Certified
-                        </Badge>
                     </div>
 
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                        {/* Card 1: Privacy Policy & Customer Chat Data Encryption */}
+                        {/* Card 1: Privacy Policy */}
                         <Card className="border-border/80 bg-card shadow-xs flex flex-col justify-between">
                             <CardHeader className="pb-3">
                                 <div className="flex items-center justify-between">
@@ -71,15 +68,12 @@ export default function SettingsIndex() {
                                         <Lock className="h-4 w-4" />
                                         <span>Data Privacy</span>
                                     </div>
-                                    <Badge variant="outline" className="text-[10px] font-mono border-emerald-500/30 text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0 inline-flex items-center">
-                                        AES-256 + TLS 1.3
-                                    </Badge>
                                 </div>
                                 <CardTitle className="mt-2 text-sm font-bold text-foreground">
-                                    Customer Chat Data Encryption &amp; Privacy
+                                    How customer data is protected
                                 </CardTitle>
                                 <CardDescription className="text-[11px] leading-relaxed">
-                                    How customer transcripts, media payloads, and AI conversation vectors are stored, encrypted, and isolated.
+                                    What is encrypted, who receives it and how long it is kept.
                                 </CardDescription>
                             </CardHeader>
 
@@ -88,25 +82,25 @@ export default function SettingsIndex() {
                                     <div className="flex items-start gap-2">
                                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                         <span className="text-[11px] text-muted-foreground leading-snug">
-                                            <strong className="text-foreground font-semibold">At Rest:</strong> AES-256 database encryption across all PostgreSQL messages, contact identities, and credentials.
+                                            <strong className="text-foreground font-semibold">Tokens:</strong> Channel access tokens are encrypted by the application. Messages rely on the disk encryption of the database server.
                                         </span>
                                     </div>
                                     <div className="flex items-start gap-2">
                                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                         <span className="text-[11px] text-muted-foreground leading-snug">
-                                            <strong className="text-foreground font-semibold">In Transit:</strong> Cryptographic TLS 1.3 transport across browser sessions, Meta Graph webhooks, and Redis Stream workers.
+                                            <strong className="text-foreground font-semibold">Keeping time:</strong> Raw Meta data is deleted after 90 days and voice recordings after 30 days.
                                         </span>
                                     </div>
                                     <div className="flex items-start gap-2">
                                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                         <span className="text-[11px] text-muted-foreground leading-snug">
-                                            <strong className="text-foreground font-semibold">Tenant Isolation:</strong> pgvector HNSW embeddings are strictly segregated by tenant ID with zero cross-tenant data leakage.
+                                            <strong className="text-foreground font-semibold">Separate workspaces:</strong> Every search is limited to the documents of its own workspace.
                                         </span>
                                     </div>
                                     <div className="flex items-start gap-2">
                                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                         <span className="text-[11px] text-muted-foreground leading-snug">
-                                            <strong className="text-foreground font-semibold">Zero Model Training:</strong> Your conversations and knowledge docs are never used to train public LLMs or third-party AI models.
+                                            <strong className="text-foreground font-semibold">AI providers:</strong> They receive message text with phone numbers and emails masked. A free Gemini key lets Google use that text to improve its products; a paid one does not.
                                         </span>
                                     </div>
                                 </div>
@@ -134,14 +128,14 @@ export default function SettingsIndex() {
                                         <span>Platform Terms</span>
                                     </div>
                                     <Badge variant="outline" className="text-[10px] font-mono border-blue-500/30 text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0 inline-flex items-center">
-                                        Meta v21.0 SLA
+                                        Meta WhatsApp Cloud API
                                     </Badge>
                                 </div>
                                 <CardTitle className="mt-2 text-sm font-bold text-foreground">
                                     Enterprise Terms of Service
                                 </CardTitle>
                                 <CardDescription className="text-[11px] leading-relaxed">
-                                    Legal rules governing autonomous AI agent operation, WhatsApp broadcast compliance, and uptime commitments.
+                                    Legal rules governing autonomous AI agent operation, WhatsApp broadcast compliance.
                                 </CardDescription>
                             </CardHeader>
 
@@ -168,7 +162,7 @@ export default function SettingsIndex() {
                                     <div className="flex items-start gap-2">
                                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                                         <span className="text-[11px] text-muted-foreground leading-snug">
-                                            <strong className="text-foreground font-semibold">High Availability SLA:</strong> Multi-AI cascading guarantees sub-second failover across Groq, Gemini, and OpenAI.
+                                            <strong className="text-foreground font-semibold">Several AI providers:</strong> When one does not answer, the next one with a key is asked. When none answers, a person takes over.
                                         </span>
                                     </div>
                                 </div>
@@ -195,9 +189,6 @@ export default function SettingsIndex() {
                                         <Trash2 className="h-4 w-4" />
                                         <span>Data Rights</span>
                                     </div>
-                                    <Badge variant="outline" className="text-[10px] font-mono border-amber-500/30 text-amber-600 dark:text-amber-400 whitespace-nowrap shrink-0 inline-flex items-center">
-                                        GDPR / CCPA / Meta
-                                    </Badge>
                                 </div>
                                 <CardTitle className="mt-2 text-sm font-bold text-foreground">
                                     Data Deletion &amp; User Autonomy

@@ -44,7 +44,7 @@ export default function AccountsIndex({
     accounts,
     webhook_url,
 }: AccountsIndexProps) {
-    const { whatsapp_app_id, whatsapp_config_id } = usePage().props as any;
+    const { whatsapp_app_id, whatsapp_config_id, metaApiVersion } = usePage().props as any;
 
     const [isLinkOpen, setIsLinkOpen] = React.useState(false);
     const [isEditOpen, setIsEditOpen] = React.useState(false);
@@ -69,7 +69,7 @@ export default function AccountsIndex({
                     appId: whatsapp_app_id,
                     cookie: true,
                     xfbml: true,
-                    version: 'v21.0',
+                    version: metaApiVersion,
                 });
             };
         }

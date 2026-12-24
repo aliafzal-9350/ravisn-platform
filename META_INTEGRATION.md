@@ -2,7 +2,7 @@
 
 ## 1. Supported Channels Overview
 
-RAVISN interfaces directly with Meta Graph API v21.0:
+RAVISN interfaces directly with Meta Graph API v25.0:
 
 1. **WhatsApp Business Platform:** Cloud API message sending, interactive buttons, list messages, media uploads, and read receipts.
 2. **Facebook Messenger:** Page messaging, customer thread mapping, and handover protocol.
@@ -16,10 +16,10 @@ RAVISN interfaces directly with Meta Graph API v21.0:
 2. Select **WhatsApp Business Account** / **Messenger** / **Instagram**.
 3. Configure the Callback URL:
    ```text
-   https://your-domain.com/webhooks/meta
+   https://your-domain.com/api/v1/webhooks/meta
    ```
 4. Configure Verify Token:
-   - Enter the token matching `META_VERIFY_TOKEN` in your `apps/core/.env`.
+   - Enter the token matching `META_WEBHOOK_VERIFY_TOKEN` in `.env`.
 5. Subscribe to Webhook Fields:
    - `messages`
    - `message_deliveries`

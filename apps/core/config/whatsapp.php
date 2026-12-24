@@ -11,7 +11,7 @@ return [
     |
     */
 
-    'api_version' => env('WHATSAPP_API_VERSION', 'v21.0'),
+    'api_version' => env('WHATSAPP_API_VERSION', env('META_API_VERSION', 'v25.0')),
 
     /*
     |--------------------------------------------------------------------------

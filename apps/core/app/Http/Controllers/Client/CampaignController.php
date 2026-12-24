@@ -7,11 +7,17 @@ use App\Jobs\ProcessCampaign;
 use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\CampaignRecipient;
+use App\Models\Contact;
 use App\Models\WhatsappAccount;
 use App\Services\Campaigns\RecipientList;
+use App\Services\Campaigns\TemplateComponents;
+use App\Services\WhatsApp\WhatsAppCloudApi;
 use App\Support\Csv;
+use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -333,6 +339,47 @@ class CampaignController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Campaign started! Messages are being sent.')]);
 
         return to_route('client.campaigns.show', $campaign);
+    }
+
+    /**
+     * Send the message to one number, normally the administrator's own, before the customers get it.
+     */
+    public function test(Request $request, Campaign $campaign, WhatsAppCloudApi $whatsApp): JsonResponse
+    {
+        abort_if((string) $campaign->tenant_id !== (string) $request->user()->tenant_id, 403);
+
+        $phone = PhoneNumber::normalise($request->validate(['phone_number' => ['required', 'string', 'max:30']])['phone_number']);
+        if ($phone === null) {
+            return response()->json(['message' => __('This is not a valid phone number.')], 422);
+        }
+        if (Contact::where('tenant_id', $campaign->tenant_id)->whereIn('phone_number', PhoneNumber::forms($phone))->where('opted_out', true)->exists()) {
+            return response()->json(['message' => __('This number has opted out of messages.')], 422);
+        }
+
+        $account = $campaign->whatsappAccount;
+        $template = $campaign->messageTemplate;
+        if (! $account || ($campaign->message_type !== 'direct' && ! $template)) {
+            return response()->json(['message' => __('The WhatsApp account or the template of this campaign no longer exists.')], 422);
+        }
+        if ($account->access_token) {
+            $whatsApp->withToken($account->access_token);
+        }
+
+        try {
+            // With the first customer's values, to see it as they will.
+            $campaign->message_type === 'direct'
+                ? $whatsApp->sendTextMessage($account->phone_number_id, $phone, (string) $campaign->direct_message_body)
+                : $whatsApp->sendTemplateMessage($account->phone_number_id, $phone, $template->name, $template->language,
+                    TemplateComponents::for($template, $campaign->recipients()->oldest('id')->first()?->template_variables ?? [], $campaign->header_media_url));
+        } catch (RequestException $e) {
+            return response()->json(['message' => __('WhatsApp refused the message: :reason', ['reason' => $e->response->json('error.message', 'unknown reason')])], 422);
+        } catch (ConnectionException) {
+            return response()->json(['message' => __('WhatsApp could not be reached. Please try again.')], 502);
+        }
+
+        AuditLog::record($request->user(), 'campaign.tested', $campaign->name);
+
+        return response()->json(['message' => __('Test message sent. Check it on the phone.')]);
     }
 
     /**

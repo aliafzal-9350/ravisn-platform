@@ -11,7 +11,6 @@ import {
     Shield,
     Smartphone,
     Users,
-    XCircle,
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -24,8 +23,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { jsonHeaders } from '@/lib/csrf';
 import type { AccountChoice } from './ChooseAccountModal';
 import { ChooseAccountModal } from './ChooseAccountModal';
@@ -151,6 +148,7 @@ export interface ConnectProps {
 
 export default function ConnectChannels(props: ConnectProps) {
     const page = usePage();
+    const metaApiVersion = page.props.metaApiVersion;
     const { whatsapp_app_id } = page.props as any;
 
     const whatsapp = props.channels?.whatsapp || props.whatsapp;
@@ -199,7 +197,7 @@ export default function ConnectChannels(props: ConnectProps) {
                 appId: appId,
                 autoLogAppEvents: true,
                 xfbml: true,
-                version: 'v21.0',
+                version: metaApiVersion,
             });
         };
 
@@ -277,7 +275,7 @@ export default function ConnectChannels(props: ConnectProps) {
             {},
             {
                 onSuccess: () => {
-                    toast.success('Channels synchronized successfully with Meta Graph API v21.0.');
+                    toast.success('Channels synchronized successfully with the Meta Graph API.');
                 },
                 onError: () => {
                     toast.error('Channel synchronization completed with notices.');
@@ -321,7 +319,7 @@ export default function ConnectChannels(props: ConnectProps) {
                         <div className="pt-1.5">
                             <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-800/80 dark:bg-emerald-950/40 dark:text-emerald-300">
                                 <span className="mr-2 h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                                Meta Graph API v21.0 Active
+                                Meta Graph API {metaApiVersion}
                             </span>
                         </div>
                     </div>

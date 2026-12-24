@@ -381,9 +381,6 @@ class WebhookHandler
         }
     }
 
-    /**
-     * Update a campaign recipient's status based on the webhook event.
-     */
     /** Meta's updates can arrive out of order: "delivered" after "read" changes nothing. */
     private static function moves(?string $from, string $to): bool
     {
@@ -392,47 +389,40 @@ class WebhookHandler
         return ! isset($order[$from], $order[$to]) || $order[$to] > $order[$from];
     }
 
+    /**
+     * Update a campaign recipient's status and the campaign's counters.
+     */
     protected function updateRecipientStatus(CampaignRecipient $recipient, string $status, ?string $timestamp): void
     {
         $dateTime = $timestamp ? now()->setTimestamp((int) $timestamp) : now();
-
-        match ($status) {
-            'sent' => $recipient->update([
-                'status' => 'sent',
-                'sent_at' => $dateTime,
-            ]),
-            'delivered' => $recipient->update([
-                'status' => 'delivered',
-                'delivered_at' => $dateTime,
-            ]),
-            'read' => $recipient->update([
-                'status' => 'read',
-                'read_at' => $dateTime,
-            ]),
-            'failed' => $this->handleFailedMessage($recipient, $status),
-            default => Log::info("Unhandled WhatsApp message status: {$status}", [
-                'message_id' => $recipient->whatsapp_message_id,
-            ]),
+        $changes = match ($status) {
+            'sent', 'delivered', 'read' => ["{$status}_at" => $dateTime],
+            'failed' => ['error_message' => "Message delivery failed with status: {$status}"],
+            default => null,
         };
+        if ($changes === null) {
+            Log::info("Unhandled WhatsApp message status: {$status}", ['message_id' => $recipient->whatsapp_message_id]);
 
-        $this->updateCampaignCounters($recipient);
+            return;
+        }
+
+        do {
+            $before = $recipient->status;
+            if (! self::moves($before, $status) || $before === $status) {
+                return;
+            }
+            // Only from the status we saw, so that two updates at once are both counted right.
+            $moved = CampaignRecipient::whereKey($recipient->id)->where('status', $before)->update(['status' => $status, ...$changes]);
+        } while ($moved === 0 && $recipient->refresh());
+
+        $this->updateCampaignCounters($recipient, $before, $status);
     }
 
     /**
-     * Handle a failed message status.
+     * Add this one change to the counters. Counting all recipients again would
+     * make every receipt of a large campaign slow.
      */
-    protected function handleFailedMessage(CampaignRecipient $recipient, string $status): void
-    {
-        $recipient->update([
-            'status' => 'failed',
-            'error_message' => "Message delivery failed with status: {$status}",
-        ]);
-    }
-
-    /**
-     * Update campaign counters based on recipient statuses.
-     */
-    protected function updateCampaignCounters(CampaignRecipient $recipient): void
+    protected function updateCampaignCounters(CampaignRecipient $recipient, string $before, string $after): void
     {
         $campaign = $recipient->campaign;
 
@@ -440,15 +430,18 @@ class WebhookHandler
             return;
         }
 
-        $campaign->update([
-            'sent_count' => $campaign->recipients()->where('status', 'sent')->count()
-                + $campaign->recipients()->where('status', 'delivered')->count()
-                + $campaign->recipients()->where('status', 'read')->count(),
-            'delivered_count' => $campaign->recipients()->where('status', 'delivered')->count()
-                + $campaign->recipients()->where('status', 'read')->count(),
-            'read_count' => $campaign->recipients()->where('status', 'read')->count(),
-            'failed_count' => $campaign->recipients()->where('status', 'failed')->count(),
-        ]);
+        $counted = [
+            'sent_count' => ['sent', 'delivered', 'read'],
+            'delivered_count' => ['delivered', 'read'],
+            'read_count' => ['read'],
+            'failed_count' => ['failed'],
+        ];
+        $changes = array_filter(array_map(
+            fn (array $statuses) => (int) in_array($after, $statuses, true) - (int) in_array($before, $statuses, true), $counted));
+        if ($changes !== []) {
+            $campaign->newQuery()->whereKey($campaign->id)->incrementEach($changes);
+            $campaign->refresh();
+        }
 
         // Check if campaign is completed
         $processedCount = $campaign->sent_count + $campaign->failed_count + $campaign->skipped_count;

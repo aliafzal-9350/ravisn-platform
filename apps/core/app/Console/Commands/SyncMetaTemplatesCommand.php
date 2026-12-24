@@ -25,7 +25,7 @@ class SyncMetaTemplatesCommand extends Command
                 continue;
             }
 
-            $apiVersion = config('services.meta.api_version', 'v21.0');
+            $apiVersion = config('services.meta.api_version');
             $url = "https://graph.facebook.com/{$apiVersion}/{$wabaId}/message_templates";
 
             try {

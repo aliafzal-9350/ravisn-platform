@@ -3,7 +3,8 @@
     python -m training.evaluate_answers training/data/questions.jsonl --tenant 1
 
 Uses the same search and answer steps as production; nothing is sent or saved
-in the database. Ragas needs an OpenAI key for the judge (--judge) and embeddings.
+in the database. The judge (--judge) and its embeddings use the Gemini key, or the
+OpenAI key when there is no Gemini key.
 """
 import argparse
 import asyncio
@@ -54,10 +55,12 @@ async def ragas_scores(rows: List[Dict[str, Any]], judge: str) -> List[Dict[str,
     from ragas.llms import llm_factory
     from ragas.metrics.collections import AnswerRelevancy, ContextPrecision, ContextRecall, Faithfulness
 
-    client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+    gemini = bool(settings.GEMINI_API_KEY)
+    client = AsyncOpenAI(api_key=settings.GEMINI_API_KEY, base_url="https://generativelanguage.googleapis.com/v1beta/openai/") if gemini else AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+    embedding_model = settings.GEMINI_EMBEDDING_MODEL if gemini else settings.OPENAI_EMBEDDING_MODEL
     llm = llm_factory(judge, client=client)
     faithfulness, recall, precision = Faithfulness(llm=llm), ContextRecall(llm=llm), ContextPrecision(llm=llm)
-    relevancy = AnswerRelevancy(llm=llm, embeddings=OpenAIEmbeddings(client=client, model=settings.OPENAI_EMBEDDING_MODEL))
+    relevancy = AnswerRelevancy(llm=llm, embeddings=OpenAIEmbeddings(client=client, model=embedding_model))
     scores = []
     for row in rows:
         asked = {"user_input": row["question"]}
@@ -78,11 +81,12 @@ async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("questions", type=Path)
     parser.add_argument("--tenant", required=True, help="id of the workspace that holds the test documents")
-    parser.add_argument("--judge", default="gpt-4o-mini", help="OpenAI model that judges the answers")
+    parser.add_argument("--judge", default=None, help="model that judges the answers (default: the configured chat model)")
     parser.add_argument("--results", type=Path, default=Path("training/results"))
     args = parser.parse_args()
-    if not settings.OPENAI_API_KEY:
-        raise SystemExit("OPENAI_API_KEY is not set: it is needed for the search and for the judge.")
+    if not (settings.GEMINI_API_KEY or settings.OPENAI_API_KEY):
+        raise SystemExit("Set GEMINI_API_KEY or OPENAI_API_KEY: one of them is needed for the search and for the judge.")
+    args.judge = args.judge or (settings.GEMINI_CHAT_MODEL if settings.GEMINI_API_KEY else settings.OPENAI_CHAT_MODEL)
 
     questions = read_jsonl(args.questions)
     without_reference = [q["question"] for q in questions if q.get("relevant") and not q.get("answer")]

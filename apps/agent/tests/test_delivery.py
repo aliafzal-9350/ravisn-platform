@@ -1,5 +1,6 @@
 """Sending the AI's reply: never over a person, never twice, never in a loop."""
 import asyncio
+import os
 import uuid
 from datetime import datetime
 
@@ -8,11 +9,12 @@ import pytest_asyncio
 from redis.asyncio import Redis
 from sqlalchemy import func, select, update
 
+from loadtest.crash import crash_test
 from src.config import settings
 from src.db.models import Message, Thread
 from src.graph.nodes import human_handoff_node
 from src.graph.nodes.human_handoff_node import human_handoff_node as hand_off
-from src.services.meta_client import MetaTransientError
+from src.services.meta_client import MetaTransientError, MetaUncertainError
 from src.workers import redis_consumer
 from src.workers.redis_consumer import process_job
 
@@ -213,3 +215,57 @@ async def test_a_handover_laravel_already_made_still_tells_the_customer(db, thre
     state = await hand_off(handoff_state(thread, action="handoff"))
 
     assert state["decision"] == "handoff" and state["final_response"] and takeovers == []
+
+
+async def test_no_reply_is_sent_after_a_takeover_however_often_it_is_clicked(db, job, redis, monkeypatch, takeovers):
+    """Takeover storm (SR-1): the buttons are clicked all the time while 60 replies go out."""
+    answer_with(monkeypatch)
+    monkeypatch.setattr(settings, "MAX_REPLIES_PER_MINUTE", 1000)
+    active, wrong, clicks = True, [], 0
+
+    class WatchingMeta(Meta):
+        async def send_message(self, **kwargs):
+            before = active
+            await asyncio.sleep(0.005)  # a click that lands here must wait
+            if not (before and active):
+                wrong.append(kwargs)
+            return await super().send_message(**kwargs)
+
+    async def storm():
+        nonlocal active, clicks
+        while True:
+            async with db() as session:
+                await session.execute(update(Thread).values(bot_active=not active))
+                # The row is ours now: nobody else can be sending.
+                active = not active
+                await session.commit()
+            clicks += 1
+            await asyncio.sleep(0.01)
+
+    meta = WatchingMeta()
+    clicking = asyncio.create_task(storm())
+    for number in range(60):
+        await process_job({**job, "message_id": str(uuid.uuid4())}, redis, meta)
+    clicking.cancel()
+
+    assert wrong == []
+    assert clicks > 20 and 0 < len(meta.sent) < 60, "the storm must hit some replies and miss others"
+
+
+@pytest.mark.parametrize("error", [MetaUncertainError("no answer"), asyncio.CancelledError()])
+async def test_a_reply_that_may_have_arrived_is_checked_by_a_person(db, job, redis, monkeypatch, takeovers, error):
+    answer_with(monkeypatch)
+    meta = Meta(error)
+    with pytest.raises(type(error)):
+        await process_job(job, redis, meta)
+
+    await process_job(job, redis, meta)
+    await process_job(job, redis, meta)
+
+    assert meta.sent == [] and len(takeovers) == 1 and "Hello!" in takeovers[0]
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="TEST_DATABASE_URL is not set")
+async def test_killed_workers_lose_nothing_and_answer_nothing_twice(redis):
+    result = await crash_test(messages=100)
+    assert (result["lost"], result["replied_twice"], result["unfinished"]) == (0, 0, 0) and result["workers_killed"] > 0, result

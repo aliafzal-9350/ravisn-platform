@@ -4,7 +4,7 @@ from defusedxml.ElementTree import fromstring as safe_fromstring
 import uuid
 import logging
 from datetime import datetime
-from typing import List, Optional, Dict, Any
+from typing import List, Literal, Optional, Dict, Any
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query
 from pydantic import BaseModel, Field
 import pypdf
@@ -44,7 +44,7 @@ class KnowledgeBaseCreate(BaseModel):
     tenant_id: str
     name: str
     description: Optional[str] = None
-    embedding_model: str = "text-embedding-3-small"
+    embedding_model: Optional[str] = None
 
 
 class KnowledgeDocumentCreate(BaseModel):
@@ -59,6 +59,7 @@ class KnowledgeDocumentCreate(BaseModel):
 
 class EmbedRequest(BaseModel):
     text: str
+    kind: Literal["query", "document"] = "document"
 
 
 class EmbedBatchRequest(BaseModel):
@@ -110,7 +111,7 @@ async def _tenant_knowledge_base(db: AsyncSession, tenant_id: str, kb_id: Option
             tenant_id=tenant_id,
             name="Knowledge Base",
             description="Primary repository for RAG retrieval",
-            embedding_model="text-embedding-3-small",
+            embedding_model=EmbeddingService.model(),
             dimension=1536
         )
         db.add(kb)
@@ -145,7 +146,7 @@ async def create_knowledge_base(kb_in: KnowledgeBaseCreate, db: AsyncSession = D
         tenant_id=kb_in.tenant_id,
         name=kb_in.name,
         description=kb_in.description,
-        embedding_model=kb_in.embedding_model,
+        embedding_model=kb_in.embedding_model or EmbeddingService.model(),
         dimension=1536
     )
     db.add(kb)
@@ -158,14 +159,14 @@ async def create_knowledge_base(kb_in: KnowledgeBaseCreate, db: AsyncSession = D
 async def generate_text_embedding(req: EmbedRequest):
     """Generate 1536-dimensional vector embedding for text."""
     try:
-        embedding = await EmbeddingService.generate_embedding(req.text)
+        embedding = await EmbeddingService.generate_embedding(req.text, req.kind)
     except EmbeddingUnavailableError as e:
         raise HTTPException(status_code=503, detail=f"Embedding provider unavailable: {e}")
 
     return {
         "embedding": embedding,
         "dimensions": len(embedding),
-        "model": "text-embedding-3-small"
+        "model": EmbeddingService.model()
     }
 
 
@@ -173,7 +174,7 @@ async def generate_text_embedding(req: EmbedRequest):
 async def generate_text_embeddings(req: EmbedBatchRequest):
     """Embeddings of several texts, in the same order."""
     try:
-        return {"embeddings": await EmbeddingService.generate_batch_embeddings(req.texts)}
+        return {"embeddings": await EmbeddingService.generate_batch_embeddings(req.texts), "model": EmbeddingService.model()}
     except EmbeddingUnavailableError as e:
         raise HTTPException(status_code=503, detail=f"Embedding provider unavailable: {e}")
 
@@ -185,7 +186,7 @@ async def create_knowledge_entry(entry_in: KnowledgeEntryCreate, db: AsyncSessio
 
     formatted_content = f"Question: {entry_in.question}\n\nAnswer: {entry_in.answer}"
     try:
-        embedding_vector = await EmbeddingService.generate_embedding(formatted_content)
+        embedding_vector = await EmbeddingService.generate_embedding(formatted_content, "document")
     except EmbeddingUnavailableError as e:
         raise HTTPException(status_code=503, detail=f"Embedding provider unavailable: {e}")
 
@@ -195,7 +196,8 @@ async def create_knowledge_entry(entry_in: KnowledgeEntryCreate, db: AsyncSessio
         "question": entry_in.question,
         "answer": entry_in.answer,
         "title": entry_in.question,
-        "source": "manual_entry"
+        "source": "manual_entry",
+        "embedding_model": EmbeddingService.model(),
     }
 
     chunk = KnowledgeChunk(
@@ -235,7 +237,7 @@ async def update_knowledge_entry(
 
     formatted_content = f"Question: {current_q}\n\nAnswer: {current_a}"
     try:
-        embedding_vector = await EmbeddingService.generate_embedding(formatted_content)
+        embedding_vector = await EmbeddingService.generate_embedding(formatted_content, "document")
     except EmbeddingUnavailableError as e:
         raise HTTPException(status_code=503, detail=f"Embedding provider unavailable: {e}")
 
@@ -244,7 +246,8 @@ async def update_knowledge_entry(
         "type": "qa",
         "question": current_q,
         "answer": current_a,
-        "title": current_q
+        "title": current_q,
+        "embedding_model": EmbeddingService.model(),
     })
 
     chunk.content = formatted_content
@@ -302,7 +305,7 @@ async def ingest_document(doc_in: KnowledgeDocumentCreate, db: AsyncSession = De
 
     for i, chunk_text in enumerate(chunks):
         try:
-            embedding_vector = await EmbeddingService.generate_embedding(chunk_text)
+            embedding_vector = await EmbeddingService.generate_embedding(chunk_text, "document")
         except EmbeddingUnavailableError as e:
             # Nothing has been committed yet (db.add() only stages pending
             # rows) — raising here means zero chunks get indexed, rather
@@ -313,7 +316,8 @@ async def ingest_document(doc_in: KnowledgeDocumentCreate, db: AsyncSession = De
             **(doc_in.metadata or {}),
             "title": doc_in.title,
             "chunk_index": i,
-            "total_chunks": len(chunks)
+            "total_chunks": len(chunks),
+            "embedding_model": EmbeddingService.model(),
         }
         chunk = KnowledgeChunk(
             knowledge_base_id=kb.id,
@@ -332,7 +336,7 @@ async def ingest_document(doc_in: KnowledgeDocumentCreate, db: AsyncSession = De
         "knowledge_base_id": kb_id,
         "document_title": doc_in.title,
         "chunks_indexed": len(created_chunks),
-        "embedding_model": "text-embedding-3-small"
+        "embedding_model": EmbeddingService.model()
     }
 
 

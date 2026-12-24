@@ -1,15 +1,11 @@
 import * as React from 'react';
 import {
-    Command,
-    CornerDownLeft,
     FileText,
     Lock,
     MessageSquare,
     Search,
     Send,
-    Sparkles,
     StickyNote,
-    X,
     Zap,
 } from 'lucide-react';
 import {
@@ -518,7 +514,7 @@ export function MessageComposer({
                             <span>Select Approved Meta WhatsApp Template</span>
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground">
-                            Required to message {customerName} outside the 24-hour customer window under Meta Graph API v21.0 rules.
+                            Required to message {customerName} outside the 24-hour customer window under Meta's rules.
                         </DialogDescription>
                     </DialogHeader>
 

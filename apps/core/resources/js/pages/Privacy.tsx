@@ -1,7 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     Shield,
-    Lock,
     FileText,
     ArrowLeft,
     Mail,
@@ -16,6 +15,7 @@ import {
     ExternalLink,
     Globe,
 } from 'lucide-react';
+import { DATA_PROTECTION_FACTS } from '@/lib/data-protection';
 
 export default function Privacy() {
     return (
@@ -95,7 +95,7 @@ export default function Privacy() {
                             </div>
                             <div className="mt-4 space-y-3 leading-relaxed text-sm">
                                 <p>
-                                    Welcome to <strong>RAVISN</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). RAVISN provides an enterprise-grade WhatsApp AI Marketing, Campaign Automation, and Conversational Customer Engagement Platform powered by Meta Platforms, Inc. (&quot;Meta&quot;) and the WhatsApp Cloud API.
+                                    Welcome to <strong>RAVISN</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). RAVISN provides a WhatsApp AI Marketing, Campaign Automation, and Conversational Customer Engagement Platform powered by Meta Platforms, Inc. (&quot;Meta&quot;) and the WhatsApp Cloud API.
                                 </p>
                                 <p>
                                     This Privacy Policy explains how RAVISN collects, uses, processes, discloses, and safeguards personal data when business users and their customers interact with our platform, website, and services. By accessing or using RAVISN, you agree to the practices described in this policy.
@@ -191,7 +191,7 @@ export default function Privacy() {
                             </div>
                             <div className="mt-4 space-y-3 leading-relaxed text-sm">
                                 <p>
-                                    To fulfill our services, RAVISN connects to external infrastructure providers under strict contractual data protection agreements:
+                                    To fulfill our services, RAVISN connects to external infrastructure providers:
                                 </p>
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/50">
                                     <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
@@ -218,49 +218,19 @@ export default function Privacy() {
                                     5
                                 </span>
                                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                                    Security, Customer Chat Data Encryption &amp; Retention
+                                    Security &amp; Retention
                                 </h2>
                             </div>
                             <div className="mt-4 space-y-4 leading-relaxed text-sm">
-                                <p>
-                                    RAVISN is engineered as an enterprise multi-tenant platform with defense-in-depth architecture. We employ military-grade technical and organizational safeguards to secure your customer communications, contact identities, and vector knowledge assets:
-                                </p>
                                 <ul className="space-y-3">
-                                    <li className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
-                                        <Lock className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                        <div>
-                                            <span className="font-semibold text-slate-900 dark:text-white">Customer Chat Data Encryption at Rest (AES-256):</span>{' '}
-                                            All inbound and outbound WhatsApp/Instagram/Messenger messages, customer contact phone numbers, conversation transcripts, and API credentials stored in our PostgreSQL database are encrypted at rest using AES-256 encryption.
-                                        </div>
-                                    </li>
-                                    <li className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
-                                        <Database className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                        <div>
-                                            <span className="font-semibold text-slate-900 dark:text-white">pgvector Multi-Tenant Isolation:</span>{' '}
-                                            Vector embeddings generated for RAG (Retrieval-Augmented Generation) knowledge bases and contextual conversation recall are indexed in a 1536-dimensional HNSW cosine distance topology (`vector_cosine_ops`). Every vector query is strictly hard-scoped by the authenticated tenant ID (`tenant_id`), rendering cross-tenant data leakage structurally impossible.
-                                        </div>
-                                    </li>
-                                    <li className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
-                                        <Shield className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                        <div>
-                                            <span className="font-semibold text-slate-900 dark:text-white">Zero Third-Party Model Training:</span>{' '}
-                                            Customer chat messages, audio recordings, and uploaded company documents are processed strictly ephemerally for real-time inference via private API gateways. Your private data is <strong>never</strong> used, shared, or retained to train or fine-tune public foundation AI models (such as those from OpenAI, Google, Groq, or xAI).
-                                        </div>
-                                    </li>
-                                    <li className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
-                                        <Server className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                        <div>
-                                            <span className="font-semibold text-slate-900 dark:text-white">Encryption in Transit (TLS 1.3):</span>{' '}
-                                            All communications between end-user browsers, the RAVISN dashboard, Meta Cloud API v21.0 webhooks, and backend Redis Stream workers operate exclusively over TLS 1.3 with mandatory HMAC SHA-256 payload signature validation.
-                                        </div>
-                                    </li>
-                                    <li className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
-                                        <FileText className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                        <div>
-                                            <span className="font-semibold text-slate-900 dark:text-white">Retention &amp; Purging Protocols:</span>{' '}
-                                            Live chat threads and contact records are retained while your subscription is active. System logs, delivery receipts, and intermediate audio transcription caches are automatically purged after 90 days.
-                                        </div>
-                                    </li>
+                                    {DATA_PROTECTION_FACTS.map((fact) => (
+                                        <li key={fact.title} className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+                                            <Shield className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                            <div>
+                                                <span className="font-semibold text-slate-900 dark:text-white">{fact.title}.</span> {fact.text}
+                                            </div>
+                                        </li>
+                                    ))}
                                 </ul>
                             </div>
                         </section>
@@ -277,7 +247,7 @@ export default function Privacy() {
                             </div>
                             <div className="mt-4 space-y-4 leading-relaxed text-sm">
                                 <p className="font-semibold text-slate-900 dark:text-white">
-                                    In accordance with Meta Platform Terms, GDPR, and global data privacy standards, you retain complete ownership and control over your personal and WhatsApp Business data.
+                                    You retain complete ownership and control over your personal and WhatsApp Business data.
                                 </p>
 
                                 <div className="rounded-xl border border-emerald-300/70 bg-white p-5 shadow-sm dark:border-emerald-800/80 dark:bg-slate-950">

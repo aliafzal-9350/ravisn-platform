@@ -208,7 +208,8 @@ async def act_node(state: AgentState) -> AgentState:
 
             messages += [
                 {"role": "assistant", "content": result["content"] or "", "tool_calls": [
-                    {"id": call["id"], "type": "function", "function": {"name": call["name"], "arguments": call["arguments"]}},
+                    {"id": call["id"], "type": "function", "function": {"name": call["name"], "arguments": call["arguments"]},
+                     "extra_content": call.get("extra_content")},
                 ]},
                 {"role": "tool", "tool_call_id": call["id"], "content": feedback},
             ]

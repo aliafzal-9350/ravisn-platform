@@ -37,6 +37,12 @@ class Thread extends Model
         ];
     }
 
+    /** Conversations that wait for a person first, then the latest. */
+    public function scopeUrgentFirst(Builder $query): Builder
+    {
+        return $query->orderByRaw("CASE WHEN status = 'human_takeover' THEN 0 ELSE 1 END")->orderByDesc('last_message_at');
+    }
+
     /**
      * Restrict threads to those whose channel belongs to the given tenant.
      * A null/empty tenant matches nothing, so an unscoped caller never sees data.

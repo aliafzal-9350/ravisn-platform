@@ -118,7 +118,7 @@ test('an opt-out after the list was made is respected however the number was sav
     createCampaign($this, ['recipients' => [['phone_number' => '923001234567']]]);
     $campaign = $this->tenant->campaigns()->sole();
     $campaign->update(['status' => 'processing']);
-    Contact::create(['tenant_id' => $this->tenant->id, 'phone' => '+923001234567', 'opted_out' => true]);
+    Contact::where('tenant_id', $this->tenant->id)->sole()->update(['phone' => '+923001234567', 'phone_number' => null, 'opted_out' => true]);
 
     (new SendCampaignMessage($campaign, $campaign->recipients()->sole()))->withFakeQueueInteractions()->handle(app(WhatsAppCloudApi::class));
 

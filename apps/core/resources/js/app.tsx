@@ -23,7 +23,7 @@ createInertiaApp({
             case name.startsWith('Chat/'):
             case name.startsWith('chat/'):
             case name.startsWith('client/inbox/'):
-                return (page) => page;
+                return (page: React.ReactNode) => page;
             case name.startsWith('client/'):
             case name.startsWith('errors/'):
             case name.startsWith('Channels/'):

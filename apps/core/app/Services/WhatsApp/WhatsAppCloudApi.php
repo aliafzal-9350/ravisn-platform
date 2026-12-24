@@ -43,6 +43,7 @@ class WhatsAppCloudApi
         return Http::baseUrl("{$this->apiUrl}/{$this->apiVersion}")
             ->withToken($token)
             ->acceptJson()
+            ->timeout(15)
             ->throw();
     }
 

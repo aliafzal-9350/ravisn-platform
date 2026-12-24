@@ -1,12 +1,9 @@
 import { Head } from '@inertiajs/react';
 import {
-    AlertCircle,
     CheckCircle2,
     Clock,
     Database,
-    Globe,
     Mail,
-    Shield,
     Trash2,
 } from 'lucide-react';
 import * as React from 'react';
@@ -29,11 +26,11 @@ export default function SettingsDataDeletion() {
                             description="Procedures for self-service record deletion, Meta App Deletion Callbacks, and complete tenant data erasure."
                         />
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Effective Date: July 30, 2026 &bull; Meta Developer Policy &amp; GDPR / CCPA Compliant
+                            Effective Date: July 30, 2026
                         </p>
                     </div>
                     <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center w-fit">
-                        GDPR Article 17 &bull; Right to Erasure
+                        Right to erasure
                     </Badge>
                 </div>
 

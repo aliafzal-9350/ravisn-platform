@@ -14,6 +14,7 @@ export interface ThreadMessage {
     media_url?: string | null;
     media_mime_type?: string | null;
     whisper_transcript?: string | null;
+    media_deleted?: boolean;
     status?: string;
     is_ai_generated?: boolean;
     ai_model?: string | null;
@@ -28,6 +29,10 @@ export interface ThreadMessage {
         rag_rewritten_query?: string | null;
         documents?: { title: string; score: number }[];
         tools?: { name: string; status: string }[];
+        steps?: Record<string, number>;
+        model_calls?: number;
+        total_tokens?: number;
+        estimated_cost_usd?: number | null;
     } | null;
     rag_chunk?: {
         id?: string;

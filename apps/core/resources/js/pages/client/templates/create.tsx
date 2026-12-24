@@ -6,7 +6,6 @@ import {
     Image,
     Plus,
     Trash2,
-    UploadCloud,
     X,
 } from 'lucide-react';
 import * as React from 'react';
@@ -996,7 +995,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                     headerText={headerText}
                                     headerMediaUrl={headerMediaPreviewUrl}
                                     headerMediaType={
-                                        isMediaHeader ? headerType : undefined
+                                        isMediaHeader ? (headerType as 'IMAGE' | 'VIDEO' | 'DOCUMENT') : undefined
                                     }
                                     bodyText={bodyText}
                                     footerText={footerText}

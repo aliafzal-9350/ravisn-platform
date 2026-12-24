@@ -6,6 +6,9 @@ use App\Exceptions\EmbeddingUnavailableException;
 
 class EmbeddingService
 {
+    /** The model that made the last vectors; vectors of different models cannot be compared. */
+    public ?string $model = null;
+
     public function __construct(
         protected AgentClient $agent
     ) {}
@@ -37,6 +40,8 @@ class EmbeddingService
             );
         }
 
+        $this->model = $response->json('model');
+
         return $embedding;
     }
 
@@ -60,6 +65,8 @@ class EmbeddingService
         if (! $response->successful() || ! is_array($embeddings) || count($embeddings) !== count($texts)) {
             throw new EmbeddingUnavailableException('AI embedding service returned no usable embeddings (HTTP '.$response->status().').');
         }
+
+        $this->model = $response->json('model');
 
         return $embeddings;
     }

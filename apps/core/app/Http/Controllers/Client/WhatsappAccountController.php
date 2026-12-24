@@ -96,12 +96,12 @@ class WhatsappAccountController extends Controller
             // Find WABA ID automatically
             if (! empty($validated['access_token'])) {
                 $wabaResponse = Http::withToken($validated['access_token'])
-                    ->get('https://graph.facebook.com/v21.0/me/client_whatsapp_business_accounts');
+                    ->get('https://graph.facebook.com/'.config('whatsapp.api_version').'/me/client_whatsapp_business_accounts');
 
                 $wabaAccounts = $wabaResponse->json('data', []);
                 if (empty($wabaAccounts)) {
                     $wabaResponse = Http::withToken($validated['access_token'])
-                        ->get('https://graph.facebook.com/v21.0/me/accounts');
+                        ->get('https://graph.facebook.com/'.config('whatsapp.api_version').'/me/accounts');
                     $wabaAccounts = $wabaResponse->json('data', []);
                 }
 
@@ -285,7 +285,7 @@ class WhatsappAccountController extends Controller
         try {
             if ($request->code) {
                 // Exchange authorization code for access token
-                $graphVersion = config('whatsapp.api_version', 'v21.0');
+                $graphVersion = config('whatsapp.api_version');
                 $clientId = config('whatsapp.app_id', config('services.whatsapp.app_id'));
                 $clientSecret = config('whatsapp.app_secret', config('services.whatsapp.app_secret'));
                 // Allow a configurable redirect URI for embedded signup (recommended)
@@ -318,7 +318,7 @@ class WhatsappAccountController extends Controller
             $whatsAppApi->withToken($accessToken);
 
             // Fetch WABA accounts using the access token
-            $apiVersion = config('whatsapp.api_version', 'v21.0');
+            $apiVersion = config('whatsapp.api_version');
             $response = Http::withToken($accessToken)
                 ->get("https://graph.facebook.com/{$apiVersion}/me/client_whatsapp_business_accounts");
 

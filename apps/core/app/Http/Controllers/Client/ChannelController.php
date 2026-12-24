@@ -85,7 +85,7 @@ class ChannelController extends Controller
             'message_window' => $isWhatsappActive ? ($whatsapp->settings['message_window'] ?? '') : '',
             'profile_picture_url' => $isWhatsappActive ? ($whatsapp->avatarUrl() ?? '') : '',
             'status' => $isWhatsappActive ? ($whatsapp->settings['status'] ?? 'Connected') : 'Disconnected',
-            'meta_api_version' => 'v21.0',
+            'meta_api_version' => config('services.meta.api_version'),
         ];
 
         $instagramData = [
@@ -125,7 +125,7 @@ class ChannelController extends Controller
             'ingress_url' => $webhookUrl,
             'url' => $webhookUrl,
             'verify_token' => $verifyToken,
-            'api_version' => 'v21.0',
+            'api_version' => config('services.meta.api_version'),
             'is_active' => true,
             'signature_verification' => filled(config('services.meta.app_secret'))
                 ? 'Active (X-Hub-Signature-256)'
@@ -146,7 +146,7 @@ class ChannelController extends Controller
     }
 
     /**
-     * Synchronize connected channels with Meta Graph API v21.0.
+     * Synchronize connected channels with the Meta Graph API.
      */
     public function sync(Request $request): JsonResponse|RedirectResponse
     {
@@ -225,7 +225,7 @@ class ChannelController extends Controller
 
         return back()->with('toast', [
             'type' => 'success',
-            'message' => 'Channels synchronized successfully with Meta Graph API v21.0.',
+            'message' => 'Channels synchronized successfully with the Meta Graph API.',
         ]);
     }
 
@@ -295,7 +295,7 @@ class ChannelController extends Controller
                     'quality_rating' => $qualityRating,
                     'messaging_limit' => $messagingLimit,
                     'status' => 'Connected',
-                    'meta_api_version' => 'v21.0',
+                    'meta_api_version' => config('services.meta.api_version'),
                     'waba_id' => $wabaId,
                     'phone_number_id' => $phoneId,
                 ],
@@ -375,7 +375,7 @@ class ChannelController extends Controller
                 'is_active' => true,
                 'settings' => array_filter($candidate['settings'], fn ($value) => $value !== null) + $kept + [
                     'status' => 'Connected',
-                    'meta_api_version' => 'v21.0',
+                    'meta_api_version' => config('services.meta.api_version'),
                 ],
             ]
         );

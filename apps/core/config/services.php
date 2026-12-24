@@ -38,7 +38,7 @@ return [
         'app_id' => env('META_APP_ID'),
         'app_secret' => env('META_APP_SECRET'),
         'webhook_verify_token' => env('META_WEBHOOK_VERIFY_TOKEN', env('WHATSAPP_WEBHOOK_VERIFY_TOKEN')),
-        'api_version' => env('META_API_VERSION', 'v21.0'),
+        'api_version' => env('META_API_VERSION', 'v25.0'),
         'whatsapp_phone_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
         'whatsapp_waba_id' => env('WHATSAPP_BUSINESS_ACCOUNT_ID'),
         'whatsapp_system_token' => env('WHATSAPP_SYSTEM_USER_ACCESS_TOKEN', env('META_ACCESS_TOKEN')),

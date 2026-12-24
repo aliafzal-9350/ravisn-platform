@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     Terminal,
     Key,
@@ -11,11 +11,9 @@ import {
     Code,
     KeyRound,
     ShieldCheck,
-    Activity,
     Send,
     Eye,
     EyeOff,
-    ExternalLink,
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -77,6 +75,7 @@ export default function DeveloperIndex({
     plainApiKey,
     metaWebhook,
 }: DeveloperIndexProps) {
+    const { metaApiVersion } = usePage().props;
     const [activeTab, setActiveTab] = React.useState<
         'keys' | 'webhook' | 'docs'
     >('keys');
@@ -458,7 +457,7 @@ export default function DeveloperIndex({
                                         </span>
                                     </div>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        Ingress receiver URL and verification secret for official Meta Graph API v21.0 webhook events (WhatsApp, Instagram, Messenger).
+                                        Ingress receiver URL and verification secret for official Meta Graph API webhook events (WhatsApp, Instagram, Messenger).
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -563,7 +562,7 @@ export default function DeveloperIndex({
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
                                 <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
                                     <span className="block text-[10px] uppercase font-bold text-slate-400">Meta API</span>
-                                    <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">v21.0 Cloud</span>
+                                    <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{metaApiVersion} Cloud</span>
                                 </div>
                                 <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
                                     <span className="block text-[10px] uppercase font-bold text-slate-400">Target Ingress SLA</span>

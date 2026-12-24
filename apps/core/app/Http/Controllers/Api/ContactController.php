@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
+use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class ContactController extends Controller
 {
@@ -33,6 +35,10 @@ class ContactController extends Controller
         ]);
 
         $phoneNumber = $validated['phone_number'] ?? $validated['phone'] ?? $contact->phone_number ?? $contact->phone;
+        if (PhoneNumber::normalise($phoneNumber) !== PhoneNumber::normalise($contact->phone_number ?? $contact->phone)
+            && Contact::where('tenant_id', (string) $tenantId)->withPhone($phoneNumber)->whereKeyNot($contact->id)->exists()) {
+            throw ValidationException::withMessages(['phone_number' => __('You already have a contact with this number.')]);
+        }
         $internalNotes = $validated['internal_notes'] ?? $validated['notes'] ?? $contact->internal_notes;
 
         // Synchronize custom attributes for fallback

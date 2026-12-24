@@ -12,7 +12,6 @@ import {
     Mic,
     Pause,
     Play,
-    Volume2,
     X,
 } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -29,6 +28,22 @@ interface MessageBubbleProps {
 }
 
 // Pre-defined waveform bar heights for realistic voice note visualization
+/** The AI worker's steps, in words. */
+const STEP_LABELS: Record<string, string> = {
+    queue_wait: 'Waiting in the queue',
+    burst_wait: 'Waiting for more messages',
+    transcribe_audio: 'Listening to the voice note',
+    settle_proposal: 'Checking for a confirmation',
+    route_intent: 'Understanding',
+    retrieve_rag: 'Searching documents',
+    check_guardrails: 'Safety check',
+    act: 'Actions and answer',
+    generate_response: 'Writing the answer',
+    score_lead: 'Lead score',
+    human_handoff: 'Handing over',
+    send: 'Sending',
+};
+
 const WAVEFORM_HEIGHTS = [
     8, 16, 24, 12, 18, 28, 20, 14, 26, 30, 22, 10, 18, 24, 16, 22, 28, 14, 10, 18, 26, 32, 20, 14, 18, 22, 12, 8,
 ];
@@ -153,6 +168,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
     const transcriptText = message.whisper_transcript;
     const documents = message.telemetry?.documents ?? [];
     const tools = message.telemetry?.tools ?? [];
+    const steps = Object.entries(message.telemetry?.steps ?? {}).filter(([, ms]) => ms > 0);
 
     return (
         <div
@@ -203,7 +219,11 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 
                     {!message.media_url && (isImage || isPdf || isAudio) && (
                         <p className="mb-2 text-[11px] italic text-muted-foreground">
-                            {isAudio ? 'Voice note is being fetched…' : 'Attachment is being fetched…'}
+                            {message.media_deleted
+                                ? 'The recording was deleted after its keeping time.'
+                                : isAudio
+                                  ? 'Voice note is being fetched…'
+                                  : 'Attachment is being fetched…'}
                         </p>
                     )}
 
@@ -422,6 +442,28 @@ export function MessageBubble({ message }: MessageBubbleProps) {
                                     <p className="text-amber-700 dark:text-amber-400">
                                         Guardrail triggered on this response.
                                     </p>
+                                )}
+                                {(message.telemetry?.model_calls ?? 0) > 0 && (
+                                    <p>
+                                        <span className="font-medium text-foreground/60">Cost:</span>{' '}
+                                        {message.telemetry?.estimated_cost_usd != null
+                                            ? `about $${message.telemetry.estimated_cost_usd.toFixed(5)}`
+                                            : 'unknown for this model'}
+                                        {` · ${(message.telemetry?.total_tokens ?? 0).toLocaleString()} tokens in ${message.telemetry?.model_calls} AI calls`}
+                                    </p>
+                                )}
+                                {steps.length > 0 && (
+                                    <div>
+                                        <p className="font-medium text-foreground/60">Time per step:</p>
+                                        <ul className="pl-4">
+                                            {steps.map(([step, ms]) => (
+                                                <li key={step} className="flex justify-between gap-4">
+                                                    <span>{STEP_LABELS[step] ?? formatIntentLabel(step)}</span>
+                                                    <span className="tabular-nums">{ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
                                 )}
                                 {documents.length > 0 && (
                                     <div>

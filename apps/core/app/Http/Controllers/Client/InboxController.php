@@ -57,7 +57,7 @@ class InboxController extends Controller
             'messages' => function ($q) {
                 $q->reorder()->latest('created_at')->limit(1);
             },
-        ])->orderByDesc('last_message_at');
+        ])->urgentFirst();
 
         $threadsCollection = $threadsQuery->get()->map(function (Thread $thread) {
             $contact = $thread->contact;

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Contact;
 use Illuminate\Http\RedirectResponse;
 use App\Support\Csv;
+use App\Support\PhoneNumber;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
@@ -22,6 +24,18 @@ class ContactController extends Controller
     private function ownGroupRule(Request $request): Exists
     {
         return Rule::exists('contact_groups', 'id')->where('tenant_id', (string) $request->user()->tenant_id);
+    }
+
+    /** A real number that none of the business's other contacts has. */
+    private function ownPhoneRule(Request $request, ?Contact $contact = null): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($request, $contact) {
+            if (PhoneNumber::normalise($value) === null) {
+                $fail(__('Write the number with its country code, for example +92 300 1234567.'));
+            } elseif ($request->user()->tenant->contacts()->withPhone($value)->when($contact, fn ($query) => $query->whereKeyNot($contact->id))->exists()) {
+                $fail(__('You already have a contact with this number.'));
+            }
+        };
     }
 
     /**
@@ -107,7 +121,7 @@ class ContactController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:20', $this->ownPhoneRule($request)],
             'email' => ['nullable', 'email', 'max:255'],
             'notes' => ['nullable', 'string'],
             'var1' => ['nullable', 'string', 'max:255'],
@@ -121,17 +135,12 @@ class ContactController extends Controller
 
         $tenant = $request->user()->tenant;
 
-        // Clean phone number (keep only + and digits)
-        $phone = $validated['phone'];
-        if (! str_starts_with($phone, '+')) {
-            $phone = '+'.preg_replace('/[^0-9]/', '', $phone);
-        } else {
-            $phone = '+'.preg_replace('/[^0-9]/', '', substr($phone, 1));
-        }
+        $phone = '+'.PhoneNumber::normalise($validated['phone']);
 
         $contact = $tenant->contacts()->create([
             'name' => $validated['name'],
             'phone' => $phone,
+            'phone_number' => $phone,
             'email' => $validated['email'],
             'notes' => $validated['notes'],
             'var1' => $validated['var1'] ?? null,
@@ -162,7 +171,7 @@ class ContactController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:20', $this->ownPhoneRule($request, $contact)],
             'email' => ['nullable', 'email', 'max:255'],
             'notes' => ['nullable', 'string'],
             'var1' => ['nullable', 'string', 'max:255'],
@@ -174,17 +183,12 @@ class ContactController extends Controller
             'group_ids.*' => ['string', $this->ownGroupRule($request)],
         ]);
 
-        // Clean phone number
-        $phone = $validated['phone'];
-        if (! str_starts_with($phone, '+')) {
-            $phone = '+'.preg_replace('/[^0-9]/', '', $phone);
-        } else {
-            $phone = '+'.preg_replace('/[^0-9]/', '', substr($phone, 1));
-        }
+        $phone = '+'.PhoneNumber::normalise($validated['phone']);
 
         $contact->update([
             'name' => $validated['name'],
             'phone' => $phone,
+            'phone_number' => $phone,
             'email' => $validated['email'],
             'notes' => $validated['notes'],
             'var1' => $validated['var1'] ?? null,
@@ -278,12 +282,11 @@ class ContactController extends Controller
                     continue;
                 }
 
-                // Clean phone number
-                if (! str_starts_with($rawPhone, '+')) {
-                    $phone = '+'.preg_replace('/[^0-9]/', '', $rawPhone);
-                } else {
-                    $phone = '+'.preg_replace('/[^0-9]/', '', substr($rawPhone, 1));
+                $digits = PhoneNumber::normalise($rawPhone);
+                if ($digits === null) {
+                    continue;
                 }
+                $phone = '+'.$digits;
 
                 $email = $emailIdx !== false ? ($row[$emailIdx] ?? null) : null;
                 $notes = $notesIdx !== false ? ($row[$notesIdx] ?? null) : null;
@@ -294,8 +297,8 @@ class ContactController extends Controller
                 $var5 = $var5Idx !== false ? ($row[$var5Idx] ?? null) : null;
 
                 // Create or update contact
-                $contact = $tenant->contacts()->updateOrCreate(
-                    ['phone' => $phone],
+                $contact = ($tenant->contacts()->withPhone($phone)->first() ?? $tenant->contacts()->make(['phone' => $phone, 'phone_number' => $phone]));
+                $contact->fill(
                     [
                         'name' => $name,
                         'email' => $email,
@@ -306,7 +309,7 @@ class ContactController extends Controller
                         'var4' => $var4,
                         'var5' => $var5,
                     ]
-                );
+                )->save();
 
                 if (! empty($request->group_ids)) {
                     // Attach to groups without removing existing ones
