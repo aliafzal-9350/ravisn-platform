@@ -73,10 +73,10 @@ export function StatusBadge({ status, className, ...props }: StatusBadgeProps) {
         case 'inactive':
         case 'paused':
             label = s.charAt(0).toUpperCase() + s.slice(1);
-            customStyles = 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-400 border-zinc-500/30';
+            customStyles = 'bg-slate-500/15 text-slate-700 dark:text-slate-400 border-slate-500/30';
             icon = s === 'cancelled' || s === 'skipped'
-                ? <Ban className="mr-1 h-3.5 w-3.5 text-zinc-500" />
-                : <Pause className="mr-1 h-3.5 w-3.5 text-zinc-500" />;
+                ? <Ban className="mr-1 h-3.5 w-3.5 text-slate-500" />
+                : <Pause className="mr-1 h-3.5 w-3.5 text-slate-500" />;
             break;
 
         // Banned, Rejected, Failed
@@ -97,7 +97,7 @@ export function StatusBadge({ status, className, ...props }: StatusBadgeProps) {
 
         default:
             label = status;
-            customStyles = 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-400 border-zinc-500/30';
+            customStyles = 'bg-slate-500/15 text-slate-700 dark:text-slate-400 border-slate-500/30';
     }
 
     return (

@@ -1,19 +1,17 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    Camera,
     Check,
     Copy,
     ExternalLink,
     Key,
-    MessageSquare,
     Plus,
     RefreshCw,
-    Shield,
-    Smartphone,
     Users,
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { ChannelMark, channelMeta } from '@/components/channel-mark';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -24,6 +22,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { jsonHeaders } from '@/lib/csrf';
+import { cn } from '@/lib/utils';
 import type { AccountChoice } from './ChooseAccountModal';
 import { ChooseAccountModal } from './ChooseAccountModal';
 import { DisconnectModal } from './DisconnectModal';
@@ -76,51 +75,122 @@ export interface MessengerChannelProps {
     status: string;
 }
 
-interface ChannelAvatarProps {
-    src?: string;
-    alt: string;
-    fallbackIcon: React.ElementType;
-    fallbackBg: string;
-    fallbackText: string;
-    badgeBg?: string;
-    badgeIcon?: React.ElementType;
+interface ChannelRow {
+    label: string;
+    value?: string | null;
+    copyable?: boolean;
 }
 
-function ChannelAvatar({
-    src,
-    alt,
-    fallbackIcon: FallbackIcon,
-    fallbackBg,
-    fallbackText,
-    badgeBg,
-    badgeIcon: BadgeIcon,
-}: ChannelAvatarProps) {
-    const [imgFailed, setImgFailed] = React.useState(false);
+interface ChannelCardProps {
+    channel: 'whatsapp' | 'instagram' | 'messenger';
+    account: string;
+    picture?: string;
+    connected: boolean;
+    syncing: boolean;
+    rows: ChannelRow[];
+    emptyText: string;
+    connectLabel: string;
+    onConnect: () => void;
+    onCopy: (text: string, label: string) => void;
+    copied: string | null;
+    onDisconnect: () => void;
+    children: React.ReactNode;
+}
 
-    if (src && !imgFailed) {
-        return (
-            <div className="relative h-11 w-11 shrink-0">
-                <img
-                    src={src}
-                    alt={alt}
-                    onError={() => setImgFailed(true)}
-                    className="h-11 w-11 rounded-xl object-cover border border-slate-200/90 dark:border-slate-700/80 shadow-2xs bg-slate-100 dark:bg-slate-800"
-                />
-                {BadgeIcon && (
-                    <div
-                        className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full text-white ring-2 ring-white dark:ring-slate-900 shadow-2xs ${badgeBg || 'bg-slate-700'}`}
-                    >
-                        <BadgeIcon className="h-2.5 w-2.5" />
-                    </div>
-                )}
-            </div>
-        );
-    }
+function ChannelCard({
+    channel,
+    account,
+    picture,
+    connected,
+    syncing,
+    rows,
+    emptyText,
+    connectLabel,
+    onConnect,
+    onCopy,
+    copied,
+    onDisconnect,
+    children,
+}: ChannelCardProps) {
+    const [pictureFailed, setPictureFailed] = React.useState(false);
+    const { label } = channelMeta(channel);
 
     return (
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${fallbackBg} ${fallbackText}`}>
-            <FallbackIcon className="h-5 w-5" />
-        </div>
+        <section className="flex min-w-0 flex-col rounded-xl border bg-card p-5">
+            <div className="flex items-center gap-3">
+                {connected && picture && !pictureFailed ? (
+                    <img
+                        src={picture}
+                        alt=""
+                        onError={() => setPictureFailed(true)}
+                        className="size-11 shrink-0 rounded-lg object-cover"
+                    />
+                ) : (
+                    <ChannelMark channel={channel} className="size-11" />
+                )}
+                <div className="min-w-0 flex-1">
+                    <h2 className="font-semibold">{label}</h2>
+                    <p className="truncate text-sm text-muted-foreground">{connected ? account : 'Not connected'}</p>
+                </div>
+                {(syncing || connected) && (
+                    <span
+                        className={cn(
+                            'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
+                            syncing
+                                ? 'bg-brand-100 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200'
+                                : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
+                        )}
+                    >
+                        {syncing ? <RefreshCw className="size-3 animate-spin" /> : <Check className="size-3" />}
+                        {syncing ? 'Checking' : 'Connected'}
+                    </span>
+                )}
+            </div>
+
+            {connected ? (
+                <>
+                    <dl className="mt-5 flex-1 divide-y text-sm">
+                        {rows.map((row) => (
+                            <div key={row.label} className="flex min-h-10 items-center justify-between gap-4 py-1.5">
+                                <dt className="shrink-0 text-muted-foreground">{row.label}</dt>
+                                <dd className="flex min-w-0 items-center gap-1 font-medium">
+                                    <span className="truncate">{row.value || '—'}</span>
+                                    {row.copyable && row.value && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onCopy(row.value as string, row.label)}
+                                            className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                                            aria-label={`Copy ${row.label}`}
+                                        >
+                                            {copied === row.label ? (
+                                                <Check className="size-4 text-emerald-600" />
+                                            ) : (
+                                                <Copy className="size-4" />
+                                            )}
+                                        </button>
+                                    )}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <div className="mt-5 grid grid-cols-2 gap-2">
+                        {children}
+                        <Button
+                            variant="ghost"
+                            className="col-span-2 text-rose-600 hover:text-rose-700 dark:text-rose-400"
+                            onClick={onDisconnect}
+                        >
+                            Disconnect
+                        </Button>
+                    </div>
+                </>
+            ) : (
+                <div className="mt-5 flex flex-1 flex-col justify-between gap-5">
+                    <p className="text-sm text-muted-foreground">{emptyText}</p>
+                    <Button onClick={onConnect}>{connectLabel}</Button>
+                </div>
+            )}
+        </section>
     );
 }
 
@@ -178,7 +248,10 @@ export default function ConnectChannels(props: ConnectProps) {
 
     // Copy to clipboard helper
     const handleCopy = (text: string, keyName: string, label: string) => {
-        if (!text) return;
+        if (!text) {
+return;
+}
+
         navigator.clipboard.writeText(text);
         setCopiedKey(keyName);
         toast.success(`${label} copied to clipboard`);
@@ -188,6 +261,7 @@ export default function ConnectChannels(props: ConnectProps) {
     // Initialize Meta Facebook SDK for OAuth Signup
     React.useEffect(() => {
         const appId = whatsapp_app_id || '1373033030986851';
+
         if ((window as any).FB) {
             return;
         }
@@ -216,6 +290,7 @@ export default function ConnectChannels(props: ConnectProps) {
         externalId?: string,
     ) => {
         setSyncingChannel(channelType);
+
         try {
             const res = await fetch(`/dashboard/connect/${channelType}/token`, {
                 method: 'POST',
@@ -245,6 +320,7 @@ export default function ConnectChannels(props: ConnectProps) {
         if (!(window as any).FB) {
             toast.info('Meta OAuth SDK loading. Opening manual credentials modal...');
             setManualWabaOpen(true);
+
             return;
         }
 
@@ -300,594 +376,137 @@ export default function ConnectChannels(props: ConnectProps) {
         setDisconnectState({ open: true, type, name });
     };
 
-    const ingressUrl = webhook.ingress_url || webhook.url || (typeof window !== 'undefined' ? `${window.location.origin}/webhook/meta` : '/webhook/meta');
 
     return (
         <>
-            <Head title="Meta Channel Connections - Workspace Hub" />
+            <Head title="Channels" />
 
-            <div className="mx-auto flex max-w-7xl flex-col gap-6 py-2 text-left">
+            <div className="flex flex-col gap-6 text-left">
                 {/* 1. Page Header & Action Bar */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1">
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                            Meta Channel Connections
-                        </h1>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Manage official WhatsApp Business API, Instagram Direct, and Facebook Messenger connections.
-                        </p>
-                        <div className="pt-1.5">
-                            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-800/80 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                <span className="mr-2 h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                                Meta Graph API {metaApiVersion}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Top-Right Action Controls */}
-                    <div className="flex flex-wrap items-center gap-2.5 sm:self-start">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={syncing}
-                            onClick={handleSyncChannels}
-                            className="h-9 gap-1.5 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium rounded-lg shadow-2xs"
-                        >
-                            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                            <span>Sync Channels</span>
-                        </Button>
-
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setManualWabaOpen(true)}
-                            className="h-9 gap-1.5 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium rounded-lg shadow-2xs"
-                        >
-                            <Key className="h-3.5 w-3.5" />
-                            <span>Manual WABA Linkup</span>
-                        </Button>
-
-                        <Button
-                            size="sm"
-                            onClick={() => launchMetaOAuth('whatsapp')}
-                            className="h-9 gap-1.5 bg-[#027A48] hover:bg-[#026838] text-white text-xs font-medium px-4 rounded-lg shadow-2xs transition-all"
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>Connect Meta</span>
-                        </Button>
-                    </div>
-                </div>
+                <PageHeader
+                    title="Channels"
+                    description="Connect WhatsApp, Instagram and Messenger so their chats arrive in one inbox."
+                >
+                    <Button
+                        variant="outline"
+                        disabled={syncing}
+                        onClick={handleSyncChannels}
+                    >
+                        <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                        <span>Refresh</span>
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={() => setManualWabaOpen(true)}
+                    >
+                        <Key className="h-3.5 w-3.5" />
+                        <span>Add with keys</span>
+                    </Button>
+                    <Button
+                        onClick={() => launchMetaOAuth('whatsapp')}
+                    >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Connect with Facebook</span>
+                    </Button>
+                </PageHeader>
 
                 {/* 2. Channel Cards Grid (3 Columns) */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                    {/* --- Card 1: WhatsApp Business --- */}
-                    <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xs">
-                        <div>
-                            {/* Card Header */}
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-3">
-                                    <ChannelAvatar
-                                        src={whatsapp.is_connected ? whatsapp.profile_picture_url : undefined}
-                                        alt={whatsapp.verified_name || whatsapp.display_name || 'WhatsApp Business'}
-                                        fallbackIcon={Smartphone}
-                                        fallbackBg="bg-emerald-100 dark:bg-emerald-950/60"
-                                        fallbackText="text-emerald-700 dark:text-emerald-400"
-                                        badgeBg="bg-[#027A48]"
-                                        badgeIcon={Smartphone}
-                                    />
-                                    <div className="min-w-0">
-                                        <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                                            WhatsApp Business
-                                        </h3>
-                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                            {whatsapp.is_connected
-                                                ? `${whatsapp.verified_name || whatsapp.display_name || 'WhatsApp Business'} • ${whatsapp.display_phone_number || whatsapp.phone_number || 'Connected'}`
-                                                : 'WhatsApp Business Cloud API · Disconnected'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div>
-                                    {syncingChannel === 'whatsapp' ? (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-teal-700 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300 animate-pulse">
-                                            <RefreshCw className="h-3 w-3 animate-spin text-teal-600 dark:text-teal-400" />
-                                            Syncing Meta Assets...
-                                        </span>
-                                    ) : whatsapp.is_connected ? (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse" />
-                                            Active & Verified
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-slate-500 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-400">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                                            Disconnected
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    <ChannelCard
+                        channel="whatsapp"
+                        account={whatsapp.display_phone_number || whatsapp.phone_number || whatsapp.verified_name || 'WhatsApp Business'}
+                        picture={whatsapp.profile_picture_url}
+                        connected={whatsapp.is_connected}
+                        syncing={syncingChannel === 'whatsapp'}
+                        rows={[
+                            { label: 'Name', value: whatsapp.display_name || whatsapp.verified_name },
+                            { label: 'Quality', value: whatsapp.quality_rating },
+                            { label: 'Daily limit', value: whatsapp.messaging_limit },
+                            { label: 'Reply window', value: whatsapp.message_window },
+                            { label: 'Phone number ID', value: whatsapp.phone_number_id, copyable: true },
+                            { label: 'Business account ID', value: whatsapp.waba_id, copyable: true },
+                        ]}
+                        emptyText="Answer WhatsApp chats and send campaigns from your business number."
+                        connectLabel="Connect WhatsApp"
+                        onConnect={() => setManualWabaOpen(true)}
+                        onCopy={(text, label) => handleCopy(text, label, label)}
+                        copied={copiedKey}
+                        onDisconnect={() => handleOpenDisconnect('whatsapp', 'WhatsApp Business')}
+                    >
+                        <Button variant="outline" onClick={() => router.visit('/dashboard/templates')}>
+                            Templates
+                        </Button>
+                        <Button variant="outline" onClick={() => handleTestPing('whatsapp')}>
+                            Send a test
+                        </Button>
+                    </ChannelCard>
 
-                            {/* Key-Value Rows */}
-                            {whatsapp.is_connected ? (
-                                <div className="mt-6 space-y-3.5 text-xs">
-                                    {/* WABA ID */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">WABA ID</span>
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="font-mono font-medium text-slate-900 dark:text-slate-100">
-                                                {whatsapp.waba_id}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleCopy(whatsapp.waba_id, 'waba_id', 'WABA ID')}
-                                                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 transition-colors"
-                                                title="Copy WABA ID"
-                                            >
-                                                {copiedKey === 'waba_id' ? (
-                                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                                ) : (
-                                                    <Copy className="h-3.5 w-3.5" />
-                                                )}
-                                            </button>
-                                        </div>
-                                    </div>
+                    <ChannelCard
+                        channel="instagram"
+                        account={`@${instagram.username || 'instagram_account'}`}
+                        picture={instagram.profile_picture_url}
+                        connected={instagram.is_connected}
+                        syncing={syncingChannel === 'instagram'}
+                        rows={[
+                            { label: 'Name', value: instagram.profile_name || instagram.username },
+                            { label: 'Account type', value: instagram.account_type },
+                            { label: 'Permissions', value: instagram.permissions },
+                            { label: 'Handover', value: instagram.handover_mode },
+                            { label: 'Meta portfolio', value: instagram.meta_portfolio },
+                            { label: 'Instagram ID', value: instagram.ig_scoped_id, copyable: true },
+                        ]}
+                        emptyText="Answer Instagram direct messages. You need an Instagram business account."
+                        connectLabel="Connect Instagram"
+                        onConnect={() => launchMetaOAuth('instagram')}
+                        onCopy={(text, label) => handleCopy(text, label, label)}
+                        copied={copiedKey}
+                        onDisconnect={() => handleOpenDisconnect('instagram', 'Instagram Direct')}
+                    >
+                        <Button variant="outline" onClick={() => launchMetaOAuth('instagram')}>
+                            Refresh access
+                        </Button>
+                        <Button variant="outline" onClick={() => handleTestPing('instagram')}>
+                            Send a test
+                        </Button>
+                    </ChannelCard>
 
-                                    {/* Phone Number ID */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Phone Number ID</span>
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="font-mono font-medium text-slate-900 dark:text-slate-100">
-                                                {whatsapp.phone_number_id}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleCopy(whatsapp.phone_number_id, 'phone_id', 'Phone Number ID')}
-                                                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 transition-colors"
-                                                title="Copy Phone Number ID"
-                                            >
-                                                {copiedKey === 'phone_id' ? (
-                                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                                ) : (
-                                                    <Copy className="h-3.5 w-3.5" />
-                                                )}
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Display Name */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Display Name</span>
-                                        <span className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[180px]">
-                                            {whatsapp.display_name || whatsapp.verified_name || 'WhatsApp Business'}
-                                        </span>
-                                    </div>
-
-                                    {/* Quality Rating */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Quality Rating</span>
-                                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                            {whatsapp.quality_rating || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Messaging Limit */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Messaging Limit</span>
-                                        <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                            {whatsapp.messaging_limit || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Message Window */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Message Window</span>
-                                        <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
-                                            {whatsapp.message_window || '—'}
-                                        </span>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="mt-8 mb-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-3">
-                                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400">
-                                        <Smartphone className="h-5 w-5" />
-                                    </div>
-                                    <p>No WhatsApp Business account is connected to this workspace.</p>
-                                    <Button
-                                        size="sm"
-                                        onClick={() => setManualWabaOpen(true)}
-                                        className="w-full bg-[#027A48] hover:bg-[#026838] text-white text-xs font-medium rounded-xl"
-                                    >
-                                        Connect WhatsApp Number
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Card Footer Actions */}
-                        {whatsapp.is_connected && (
-                            <div className="mt-8 space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800/80">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => router.visit('/dashboard/templates')}
-                                    className="w-full justify-center rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium py-2.5 shadow-2xs"
-                                >
-                                    Manage Templates
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => handleTestPing('whatsapp')}
-                                    className="w-full justify-center rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium py-2.5 shadow-2xs"
-                                >
-                                    Test Webhook Ping
-                                </Button>
-                                <div className="pt-1 text-center">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleOpenDisconnect('whatsapp', 'WhatsApp Business')}
-                                        className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
-                                    >
-                                        Disconnect Account
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* --- Card 2: Instagram Direct --- */}
-                    <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xs">
-                        <div>
-                            {/* Card Header */}
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-3">
-                                    <ChannelAvatar
-                                        src={instagram.is_connected ? instagram.profile_picture_url : undefined}
-                                        alt={instagram.username || 'Instagram Direct'}
-                                        fallbackIcon={Camera}
-                                        fallbackBg="bg-fuchsia-100 dark:bg-fuchsia-950/60"
-                                        fallbackText="text-fuchsia-600 dark:text-fuchsia-400"
-                                        badgeBg="bg-gradient-to-tr from-amber-500 via-rose-500 to-fuchsia-600"
-                                        badgeIcon={Camera}
-                                    />
-                                    <div className="min-w-0">
-                                        <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                                            Instagram Direct
-                                        </h3>
-                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                            {instagram.is_connected
-                                                ? `@${instagram.username || 'instagram_account'} • ${instagram.profile_name || instagram.account_type || 'Connected'}`
-                                                : 'Direct Messaging • Not Connected'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div>
-                                    {syncingChannel === 'instagram' ? (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-teal-700 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300 animate-pulse">
-                                            <RefreshCw className="h-3 w-3 animate-spin text-teal-600 dark:text-teal-400" />
-                                            Syncing Meta Assets...
-                                        </span>
-                                    ) : instagram.is_connected ? (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse" />
-                                            Connected
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-slate-500 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-400">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                                            Disconnected
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Key-Value Rows */}
-                            {instagram.is_connected ? (
-                                <div className="mt-6 space-y-3.5 text-xs">
-                                    {/* Username */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Username</span>
-                                        <span className="font-semibold text-slate-900 dark:text-slate-100">
-                                            @{instagram.username || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Profile Name */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Profile Name</span>
-                                        <span className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[180px]">
-                                            {instagram.profile_name || instagram.username || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* IG Scoped ID */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">IG Scoped ID</span>
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="font-mono font-medium text-slate-900 dark:text-slate-100">
-                                                {instagram.ig_scoped_id}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleCopy(instagram.ig_scoped_id, 'ig_id', 'IG Scoped ID')}
-                                                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 transition-colors"
-                                                title="Copy IG Scoped ID"
-                                            >
-                                                {copiedKey === 'ig_id' ? (
-                                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                                ) : (
-                                                    <Copy className="h-3.5 w-3.5" />
-                                                )}
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Linked Meta Portfolio */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Linked Meta Portfolio</span>
-                                        <span className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[180px]">
-                                            {instagram.meta_portfolio || instagram.profile_name || instagram.username || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Account Type */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Account Type</span>
-                                        <span className="font-medium text-slate-900 dark:text-slate-100">
-                                            {instagram.account_type || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Permissions */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Permissions</span>
-                                        <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                            {instagram.permissions || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Handover Mode */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Handover Mode</span>
-                                        <span className="font-medium text-slate-900 dark:text-slate-100">
-                                            {instagram.handover_mode || '—'}
-                                        </span>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="mt-8 mb-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-3">
-                                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400">
-                                        <Camera className="h-5 w-5" />
-                                    </div>
-                                    <p>No Instagram Business Account linked to this workspace.</p>
-                                    <Button
-                                        size="sm"
-                                        onClick={() => launchMetaOAuth('instagram')}
-                                        className="w-full bg-[#027A48] hover:bg-[#026838] text-white text-xs font-medium rounded-xl"
-                                    >
-                                        Connect Instagram Account
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Card Footer Actions */}
-                        {instagram.is_connected && (
-                            <div className="mt-8 space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800/80">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => launchMetaOAuth('instagram')}
-                                    className="w-full justify-center rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium py-2.5 shadow-2xs"
-                                >
-                                    Refresh Permissions
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => handleTestPing('instagram')}
-                                    className="w-full justify-center rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium py-2.5 shadow-2xs"
-                                >
-                                    Test DM Ingress
-                                </Button>
-                                <div className="pt-1 text-center">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleOpenDisconnect('instagram', 'Instagram Direct')}
-                                        className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
-                                    >
-                                        Disconnect Account
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* --- Card 3: Facebook Messenger --- */}
-                    <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xs">
-                        <div>
-                            {/* Card Header */}
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-3">
-                                    <ChannelAvatar
-                                        src={messenger.is_connected ? messenger.profile_picture_url : undefined}
-                                        alt={messenger.page_name || 'Facebook Messenger'}
-                                        fallbackIcon={MessageSquare}
-                                        fallbackBg="bg-blue-100 dark:bg-blue-950/60"
-                                        fallbackText="text-blue-600 dark:text-blue-400"
-                                        badgeBg="bg-[#1877F2]"
-                                        badgeIcon={MessageSquare}
-                                    />
-                                    <div className="min-w-0">
-                                        <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                                            Facebook Messenger
-                                        </h3>
-                                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                            {messenger.is_connected
-                                                ? `${messenger.page_name || 'Facebook Page'} • ${messenger.category || 'Messenger'}`
-                                                : 'Meta Page Messaging • Not Connected'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div>
-                                    {syncingChannel === 'messenger' ? (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-teal-700 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300 animate-pulse">
-                                            <RefreshCw className="h-3 w-3 animate-spin text-teal-600 dark:text-teal-400" />
-                                            Syncing Meta Assets...
-                                        </span>
-                                    ) : messenger.is_connected ? (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse" />
-                                            Connected
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-slate-500 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-400">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                                            Disconnected
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Key-Value Rows */}
-                            {messenger.is_connected ? (
-                                <div className="mt-6 space-y-3.5 text-xs">
-                                    {/* Page ID */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Page ID</span>
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="font-mono font-medium text-slate-900 dark:text-slate-100">
-                                                {messenger.page_id}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleCopy(messenger.page_id, 'page_id', 'Page ID')}
-                                                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 transition-colors"
-                                                title="Copy Page ID"
-                                            >
-                                                {copiedKey === 'page_id' ? (
-                                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                                ) : (
-                                                    <Copy className="h-3.5 w-3.5" />
-                                                )}
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Linked Facebook Page */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Linked Facebook Page</span>
-                                        <span className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[180px]">
-                                            {messenger.linked_page || messenger.page_name || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Category */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Category</span>
-                                        <span className="font-medium text-slate-900 dark:text-slate-100">
-                                            {messenger.category || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Subscribed Webhooks */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Subscribed Webhooks</span>
-                                        <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                            {messenger.subscribed_fields || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Messaging State */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Messaging State</span>
-                                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                            {messenger.messaging_state || '—'}
-                                        </span>
-                                    </div>
-
-                                    {/* Response Rate */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-slate-500 dark:text-slate-400">Response Rate</span>
-                                        <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
-                                            {messenger.response_rate || '—'}
-                                        </span>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="mt-8 mb-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-3">
-                                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400">
-                                        <MessageSquare className="h-5 w-5" />
-                                    </div>
-                                    <p>No Facebook Messenger Page connected to this workspace.</p>
-                                    <Button
-                                        size="sm"
-                                        onClick={() => launchMetaOAuth('messenger')}
-                                        className="w-full bg-[#027A48] hover:bg-[#026838] text-white text-xs font-medium rounded-xl"
-                                    >
-                                        Connect Facebook Page
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Card Footer Actions */}
-                        {messenger.is_connected && (
-                            <div className="mt-8 space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800/80">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setPageRolesOpen(true)}
-                                    className="w-full justify-center rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium py-2.5 shadow-2xs"
-                                >
-                                    Manage Page Roles
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => handleTestPing('messenger')}
-                                    className="w-full justify-center rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium py-2.5 shadow-2xs"
-                                >
-                                    Test Messenger Ping
-                                </Button>
-                                <div className="pt-1 text-center">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleOpenDisconnect('messenger', 'Facebook Messenger')}
-                                        className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
-                                    >
-                                        Disconnect Account
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                    <ChannelCard
+                        channel="messenger"
+                        account={messenger.page_name || 'Facebook Page'}
+                        picture={messenger.profile_picture_url}
+                        connected={messenger.is_connected}
+                        syncing={syncingChannel === 'messenger'}
+                        rows={[
+                            { label: 'Facebook page', value: messenger.linked_page || messenger.page_name },
+                            { label: 'Category', value: messenger.category },
+                            { label: 'Status', value: messenger.messaging_state },
+                            { label: 'Response rate', value: messenger.response_rate },
+                            { label: 'Receives', value: messenger.subscribed_fields },
+                            { label: 'Page ID', value: messenger.page_id, copyable: true },
+                        ]}
+                        emptyText="Answer messages people send to your Facebook page."
+                        connectLabel="Connect Messenger"
+                        onConnect={() => launchMetaOAuth('messenger')}
+                        onCopy={(text, label) => handleCopy(text, label, label)}
+                        copied={copiedKey}
+                        onDisconnect={() => handleOpenDisconnect('messenger', 'Facebook Messenger')}
+                    >
+                        <Button variant="outline" onClick={() => setPageRolesOpen(true)}>
+                            Page roles
+                        </Button>
+                        <Button variant="outline" onClick={() => handleTestPing('messenger')}>
+                            Send a test
+                        </Button>
+                    </ChannelCard>
                 </div>
 
-                {/* 3. Automated Meta Webhook Ingress (Zero Configuration) */}
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xs">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="space-y-1.5">
-                            <div className="flex items-center gap-2">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                    <Shield className="h-3.5 w-3.5" />
-                                    Automated Webhook Ingress Active
-                                </span>
-                                <span className="inline-flex shrink-0 items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                                    Meta subscribed_apps API
-                                </span>
-                            </div>
-                            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                                Zero-Configuration Multi-Tenant Ingress
-                            </h2>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
-                                Real-time customer messages across WhatsApp, Instagram, and Messenger are ingested automatically using Meta&apos;s native Cloud API subscriptions with HMAC SHA-256 signature verification. No manual webhook secrets or server configuration required for business users.
-                            </p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                            <Link
-                                href="/dashboard/developer"
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                            >
-                                <Key className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                                <span>Advanced Webhook &amp; Developer API</span>
-                            </Link>
-                        </div>
-                    </div>
-                </div>
+                <p className="text-sm text-muted-foreground">
+                    New messages arrive on their own once a channel is connected. For webhooks and keys, open{' '}
+                    <Link href="/dashboard/developer" className="font-medium text-brand-700 underline underline-offset-4 dark:text-brand-300">
+                        Developer
+                    </Link>
+                    .
+                </p>
             </div>
 
             {/* Modals & Dialogs */}
@@ -946,13 +565,13 @@ export default function ConnectChannels(props: ConnectProps) {
                     <div className="space-y-3 py-2 text-xs text-muted-foreground">
                         <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-1.5">
                             <div className="font-semibold text-foreground">System User Role: Administrator</div>
-                            <p className="text-[11px]">
+                            <p className="text-2xs">
                                 Granted full access to messaging webhooks, handover protocol, and lead management.
                             </p>
                         </div>
                         <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-1.5">
                             <div className="font-semibold text-foreground">Subscribed Event Fields</div>
-                            <p className="font-mono text-[11px] text-foreground">
+                            <p className="tabular-nums text-2xs text-foreground">
                                 {messenger.subscribed_fields || 'Not reported by Meta'}
                             </p>
                         </div>
@@ -973,7 +592,7 @@ export default function ConnectChannels(props: ConnectProps) {
                             type="button"
                             size="sm"
                             onClick={() => setPageRolesOpen(false)}
-                            className="bg-[#027A48] hover:bg-[#026838] text-white text-xs font-medium"
+                            className="bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium"
                         >
                             Done
                         </Button>

@@ -49,7 +49,7 @@ export function ChooseAccountModal({ open, message, choices, submitting, onChoos
                         <label
                             key={choice.id}
                             className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${
-                                selected === choice.id ? 'border-emerald-500 bg-emerald-500/5' : 'border-border hover:bg-muted/40'
+                                selected === choice.id ? 'border-brand-500 bg-brand-500/5' : 'border-border hover:bg-muted/40'
                             }`}
                         >
                             <input
@@ -58,10 +58,10 @@ export function ChooseAccountModal({ open, message, choices, submitting, onChoos
                                 value={choice.id}
                                 checked={selected === choice.id}
                                 onChange={() => setSelected(choice.id)}
-                                className="accent-emerald-600"
+                                className="accent-brand-600"
                             />
                             <span className="font-medium text-foreground">{choice.label}</span>
-                            <span className="ml-auto font-mono text-xs text-muted-foreground">{choice.id}</span>
+                            <span className="ml-auto tabular-nums text-xs text-muted-foreground">{choice.id}</span>
                         </label>
                     ))}
                 </div>
@@ -73,7 +73,7 @@ export function ChooseAccountModal({ open, message, choices, submitting, onChoos
                     <Button
                         onClick={() => selected && onChoose(selected)}
                         disabled={!selected || submitting}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-brand-600 text-white hover:bg-brand-700"
                     >
                         {submitting ? 'Connecting…' : 'Connect'}
                     </Button>

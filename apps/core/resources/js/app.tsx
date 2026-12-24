@@ -16,6 +16,8 @@ createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            case ['Privacy', 'Terms', 'DataDeletion'].includes(name):
+                return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
@@ -45,7 +47,7 @@ createInertiaApp({
         );
     },
     progress: {
-        color: '#10b981',
+        color: '#45a6ec',
     },
 });
 

@@ -15,8 +15,8 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Column } from '@/components/ui/data-table';
 import { DataTable } from '@/components/ui/data-table';
@@ -31,6 +31,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
 interface Group {
     id: string | number;
@@ -77,6 +78,14 @@ interface ContactsIndexProps {
         group_id?: string;
     };
 }
+
+const groupButton = (active: boolean) =>
+    cn(
+        'flex h-10 max-w-56 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors lg:max-w-none lg:border-transparent',
+        active
+            ? 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-500 dark:bg-brand-500/15 dark:text-brand-200'
+            : 'border-border bg-card text-foreground hover:bg-muted lg:bg-transparent',
+    );
 
 export default function ContactsIndex({
     contacts,
@@ -406,20 +415,20 @@ export default function ContactsIndex({
             ),
         },
         {
-            header: 'Phone Number',
+            header: 'Phone',
             accessorKey: 'phone',
-            className: 'font-mono text-sm text-foreground/80',
+            className: 'tabular-nums text-sm text-foreground/80',
         },
         {
             header: 'Groups',
             accessorKey: 'groups',
             cell: (row) => (
-                <div className="flex max-w-[200px] flex-wrap gap-1">
+                <div className="flex max-w-[200px] min-w-28 flex-wrap gap-1">
                     {row.groups.length > 0 ? (
                         row.groups.map((g) => (
                             <span
                                 key={g.id}
-                                className="inline-flex items-center gap-1 rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                                className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-2xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                             >
                                 <Tag className="h-2.5 w-2.5" />
                                 {g.name}
@@ -436,6 +445,7 @@ export default function ContactsIndex({
         {
             header: 'Variables',
             accessorKey: 'var1',
+            className: 'hidden 2xl:table-cell',
             cell: (row) => {
                 const vars = [
                     row.var1 ? `Var1: ${row.var1}` : null,
@@ -451,7 +461,7 @@ export default function ContactsIndex({
                             vars.map((v, idx) => (
                                 <span
                                     key={idx}
-                                    className="inline-flex items-center rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                                    className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 tabular-nums text-2xs text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                                 >
                                     {v}
                                 </span>
@@ -470,7 +480,7 @@ export default function ContactsIndex({
             accessorKey: 'notes',
             className: 'text-muted-foreground text-xs',
             cell: (row) => (
-                <div className="max-w-[220px] truncate text-muted-foreground" title={row.notes || ''}>
+                <div className="max-w-[140px] truncate text-muted-foreground" title={row.notes || ''}>
                     {row.notes || '-'}
                 </div>
             ),
@@ -484,20 +494,20 @@ export default function ContactsIndex({
                         size="sm"
                         variant="ghost"
                         aria-label="Edit contact"
-                        className="h-8 w-8 p-0 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        className="h-8 w-8 p-0 hover:bg-slate-100 dark:hover:bg-slate-800"
                         onClick={() => {
                             setEditingContact(row);
                             setAddEditContactOpen(true);
                         }}
                     >
-                        <Edit2 className="h-4 w-4 text-zinc-500" />
+                        <Edit2 className="h-4 w-4 text-slate-500" />
                     </Button>
                     {isAdmin && (
                         <Button
                             size="sm"
                             variant="ghost"
                             aria-label="Delete contact"
-                            className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/20"
+                            className="h-8 w-8 p-0 text-rose-600 dark:text-rose-400 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/20"
                             onClick={() => handleDeleteContact(row)}
                         >
                             <Trash2 className="h-4 w-4" />
@@ -510,207 +520,176 @@ export default function ContactsIndex({
 
     return (
         <>
-            <Head title="Contacts & Groups" />
+            <Head title="Contacts" />
 
-            <Card>
-                <div className="flex min-h-[calc(100vh-4rem)] flex-col lg:flex-row">
-                    {/* 1. Left CRM Panels: Groups & Lists */}
-                    <div className="flex w-full flex-col gap-6 border-b bg-zinc-50/50 p-5 lg:w-[260px] lg:border-r lg:border-b-0 dark:bg-zinc-900/10">
-                        <div className="flex flex-col gap-1 text-left">
-                            <span className="text-xs font-bold tracking-wider text-zinc-400 uppercase dark:text-zinc-500">
-                                Contacts Console
-                            </span>
-                        </div>
-
-                        {/* Navigation list */}
-                        <div className="flex flex-col gap-1 text-left">
-                            <button
-                                onClick={() => selectGroup('all')}
-                                className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold transition-all ${
-                                    selectedGroupId === 'all'
-                                        ? 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-white'
-                                        : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white'
-                                }`}
+            <div className="flex flex-col gap-6 text-left">
+                <PageHeader
+                    title="Contacts"
+                    description="Everyone your business talks to. Put people in groups to message them together."
+                >
+                    {isAdmin && (
+                        <>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    window.open(
+                                        '/dashboard/contacts/export',
+                                        '_blank',
+                                    )
+                                }
                             >
-                                <div className="flex items-center gap-2">
-                                    <Users className="h-4 w-4 text-zinc-500" />
-                                    <span>All Contacts</span>
-                                </div>
-                                <span className="rounded bg-zinc-200/50 px-1.5 py-0.5 font-mono text-xs font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
+                                <Download className="size-4" />
+                                Export
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={() => setImportOpen(true)}
+                            >
+                                <Upload className="size-4" />
+                                Import
+                            </Button>
+                        </>
+                    )}
+                    <Button
+                        onClick={() => {
+                            setEditingContact(null);
+                            setAddEditContactOpen(true);
+                        }}
+                    >
+                        <Plus className="size-4" />
+                        Add contact
+                    </Button>
+                </PageHeader>
+
+                <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+                    {/* Groups: a scrolling row on phones, a side list on desktop */}
+                    <nav
+                        aria-label="Contact groups"
+                        className="flex min-w-0 flex-col gap-1 lg:w-56 lg:shrink-0"
+                    >
+                        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:-mx-8 md:px-8 lg:mx-0 lg:max-h-[60dvh] lg:flex-col lg:gap-1 lg:overflow-y-auto lg:px-0">
+                            <button
+                                type="button"
+                                aria-current={selectedGroupId === 'all'}
+                                onClick={() => selectGroup('all')}
+                                className={groupButton(
+                                    selectedGroupId === 'all',
+                                )}
+                            >
+                                <Users className="size-4 shrink-0" />
+                                <span className="truncate">Everyone</span>
+                                <span className="ml-auto pl-2 text-xs text-muted-foreground">
                                     {totalContactsCount}
                                 </span>
                             </button>
-                        </div>
-
-                        {/* Groups List */}
-                        <div className="flex flex-col gap-2 text-left">
-                            <div className="flex items-center justify-between px-1">
-                                <span className="text-xs font-bold tracking-wider text-zinc-400 uppercase dark:text-zinc-500">
-                                    Contact Groups
-                                </span>
-                                {isAdmin && (
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        aria-label="Add group"
-                                        className="h-6 w-6 p-0 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
-                                        onClick={() => {
-                                            setEditingGroup(null);
-                                            setAddEditGroupOpen(true);
-                                        }}
-                                    >
-                                        <Plus className="h-4 w-4" />
-                                    </Button>
-                                )}
-                            </div>
-
-                            <div className="flex max-h-[300px] flex-col gap-1 overflow-y-auto pr-1">
-                                {groups.map((group) => (
-                                    <div
-                                        key={group.id}
-                                        className={`group flex items-center justify-between rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
-                                            selectedGroupId === String(group.id)
-                                                ? 'bg-zinc-100 font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-white'
-                                                : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white'
-                                        }`}
-                                    >
-                                        <button
-                                            onClick={() =>
-                                                selectGroup(String(group.id))
-                                            }
-                                            className="flex flex-1 items-center gap-2 truncate text-left"
-                                        >
-                                            <Folders className="h-4 w-4 shrink-0 text-zinc-400" />
-                                            <span className="truncate">
-                                                {group.name}
-                                            </span>
-                                        </button>
-
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="rounded bg-zinc-200/50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:bg-zinc-700/50 dark:text-zinc-400">
-                                                {group.contacts_count}
-                                            </span>
-
-                                            {/* Inline small actions displayed on hover */}
-                                            <div className={`${isAdmin ? 'hidden group-hover:flex' : 'hidden'} items-center gap-0.5 rounded bg-zinc-100 p-0.5 shadow-sm dark:bg-zinc-800`}>
-                                                <button
-                                                    className="p-1 hover:text-emerald-600"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setEditingGroup(group);
-                                                        setAddEditGroupOpen(
-                                                            true,
-                                                        );
-                                                    }}
-                                                    title="Edit Group"
-                                                >
-                                                    <Edit2 className="h-3 w-3" />
-                                                </button>
-                                                <button
-                                                    className="p-1 hover:text-rose-600"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDeleteGroup(
-                                                            group,
-                                                        );
-                                                    }}
-                                                    title="Delete Group"
-                                                >
-                                                    <Trash2 className="h-3 w-3" />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                                {groups.length === 0 && (
-                                    <span className="px-3 py-2 text-xs text-muted-foreground italic">
-                                        No groups created.
+                            {groups.map((group) => (
+                                <button
+                                    key={group.id}
+                                    type="button"
+                                    aria-current={
+                                        selectedGroupId === String(group.id)
+                                    }
+                                    onClick={() =>
+                                        selectGroup(String(group.id))
+                                    }
+                                    className={groupButton(
+                                        selectedGroupId === String(group.id),
+                                    )}
+                                >
+                                    <Folders className="size-4 shrink-0" />
+                                    <span className="truncate">
+                                        {group.name}
                                     </span>
-                                )}
-                            </div>
+                                    <span className="ml-auto pl-2 text-xs text-muted-foreground">
+                                        {group.contacts_count}
+                                    </span>
+                                </button>
+                            ))}
+                            {isAdmin && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setEditingGroup(null);
+                                        setAddEditGroupOpen(true);
+                                    }}
+                                    className={cn(
+                                        groupButton(false),
+                                        'text-brand-700 dark:text-brand-300',
+                                    )}
+                                >
+                                    <Plus className="size-4 shrink-0" />
+                                    New group
+                                </button>
+                            )}
                         </div>
-                    </div>
+                    </nav>
 
-                    {/* 2. Right main panel: Contacts Data Table */}
-                    <div className="flex flex-1 flex-col gap-6 px-4 text-left">
-                        {/* Header */}
-                        <div className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <h2 className="text-xl font-bold tracking-tight">
-                                    {activeGroupDetails
-                                        ? activeGroupDetails.name
-                                        : 'All Contacts'}
-                                </h2>
-                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                    {activeGroupDetails?.description ||
-                                        'View and manage all contact entries saved in RAVISN.'}
-                                </p>
-                            </div>
-
-                            <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-                                {isAdmin && activeGroupDetails && (
-                                    <Button
-                                        variant="outline"
-                                        className="gap-1.5 border-emerald-500 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
-                                        onClick={() => {
-                                            setManagingGroup(
-                                                activeGroupDetails,
-                                            );
-                                            setMembersOpen(true);
-                                        }}
-                                    >
-                                        <Users className="h-4 w-4" />
-                                        <span>Manage Members</span>
-                                    </Button>
-                                )}
-
+                    <div className="flex min-w-0 flex-1 flex-col gap-4">
+                        {activeGroupDetails && (
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="min-w-0">
+                                    <h2 className="truncate text-lg font-semibold">
+                                        {activeGroupDetails.name}
+                                    </h2>
+                                    {activeGroupDetails.description && (
+                                        <p className="text-sm text-muted-foreground">
+                                            {activeGroupDetails.description}
+                                        </p>
+                                    )}
+                                </div>
                                 {isAdmin && (
-                                    <>
+                                    <div className="flex flex-wrap gap-2">
                                         <Button
                                             variant="outline"
-                                            className="gap-1.5"
+                                            size="sm"
+                                            onClick={() => {
+                                                setManagingGroup(
+                                                    activeGroupDetails,
+                                                );
+                                                setMembersOpen(true);
+                                            }}
+                                        >
+                                            <Users className="size-4" />
+                                            Members
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => {
+                                                setEditingGroup(
+                                                    activeGroupDetails,
+                                                );
+                                                setAddEditGroupOpen(true);
+                                            }}
+                                        >
+                                            <Edit2 className="size-4" />
+                                            Rename
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="text-rose-600 dark:text-rose-400"
                                             onClick={() =>
-                                                window.open(
-                                                    '/dashboard/contacts/export',
-                                                    '_blank',
+                                                handleDeleteGroup(
+                                                    activeGroupDetails,
                                                 )
                                             }
                                         >
-                                            <Download className="h-4 w-4" />
-                                            <span>Export CSV</span>
+                                            <Trash2 className="size-4" />
+                                            Delete group
                                         </Button>
-
-                                        <Button
-                                            variant="outline"
-                                            className="gap-1.5"
-                                            onClick={() => setImportOpen(true)}
-                                        >
-                                            <Upload className="h-4 w-4" />
-                                            <span>Import CSV</span>
-                                        </Button>
-                                    </>
+                                    </div>
                                 )}
-
-                                <Button
-                                    className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
-                                    onClick={() => {
-                                        setEditingContact(null);
-                                        setAddEditContactOpen(true);
-                                    }}
-                                >
-                                    <Plus className="h-4 w-4" />
-                                    <span>Add Contact</span>
-                                </Button>
                             </div>
-                        </div>
+                        )}
 
                         {/* Filters Row */}
                         <form
                             onSubmit={handleSearchSubmit}
-                            className="flex flex-col gap-3 sm:flex-row"
+                            className="flex gap-2"
                         >
                             <div className="relative flex-1">
-                                <Search className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
+                                <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     placeholder="Search by name, phone or email..."
                                     className="pl-9"
@@ -743,7 +722,7 @@ export default function ContactsIndex({
                                     }}
                                 >
                                     <X className="h-4 w-4" />
-                                    <span>Reset Filter</span>
+                                    <span className="max-sm:sr-only">Clear</span>
                                 </Button>
                             )}
                         </form>
@@ -775,7 +754,7 @@ export default function ContactsIndex({
                         />
                     </div>
                 </div>
-            </Card>
+            </div>
 
             {/* Add / Edit Contact Modal */}
             <Dialog
@@ -809,7 +788,7 @@ export default function ContactsIndex({
                                 placeholder="John Doe"
                             />
                             {contactForm.errors.name && (
-                                <p className="text-xs text-rose-500">
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
                                     {contactForm.errors.name}
                                 </p>
                             )}
@@ -829,7 +808,7 @@ export default function ContactsIndex({
                                 placeholder="+12125550198"
                             />
                             {contactForm.errors.phone && (
-                                <p className="text-xs text-rose-500">
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
                                     {contactForm.errors.phone}
                                 </p>
                             )}
@@ -847,7 +826,7 @@ export default function ContactsIndex({
                                 placeholder="john@example.com"
                             />
                             {contactForm.errors.email && (
-                                <p className="text-xs text-rose-500">
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
                                     {contactForm.errors.email}
                                 </p>
                             )}
@@ -865,14 +844,14 @@ export default function ContactsIndex({
                                 rows={2}
                             />
                             {contactForm.errors.notes && (
-                                <p className="text-xs text-rose-500">
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
                                     {contactForm.errors.notes}
                                 </p>
                             )}
                         </div>
 
                         <div className="mt-3 grid gap-2 border-t pt-3">
-                            <span className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                            <span className="text-sm font-semibold text-slate-950 dark:text-slate-50">
                                 Additional Fields (Variables)
                             </span>
                             <div className="grid grid-cols-2 gap-3">
@@ -1037,7 +1016,7 @@ export default function ContactsIndex({
                             <Button
                                 type="submit"
                                 disabled={contactForm.processing}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                
                             >
                                 {contactForm.processing
                                     ? 'Saving...'
@@ -1079,7 +1058,7 @@ export default function ContactsIndex({
                                 placeholder="e.g. VIP Clients, Students Batch A"
                             />
                             {groupForm.errors.name && (
-                                <p className="text-xs text-rose-500">
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
                                     {groupForm.errors.name}
                                 </p>
                             )}
@@ -1102,7 +1081,7 @@ export default function ContactsIndex({
                                 rows={3}
                             />
                             {groupForm.errors.description && (
-                                <p className="text-xs text-rose-500">
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
                                     {groupForm.errors.description}
                                 </p>
                             )}
@@ -1119,7 +1098,7 @@ export default function ContactsIndex({
                             <Button
                                 type="submit"
                                 disabled={groupForm.processing}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                
                             >
                                 {groupForm.processing
                                     ? 'Saving...'
@@ -1144,45 +1123,45 @@ export default function ContactsIndex({
                         onSubmit={handleImportContacts}
                         className="space-y-4 py-2 text-left"
                     >
-                        <div className="space-y-2 rounded-lg border bg-zinc-50 p-3.5 dark:bg-zinc-900">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                                <FileText className="h-3.5 w-3.5 text-emerald-600" />
+                        <div className="space-y-2 rounded-lg border bg-slate-50 p-3.5 dark:bg-slate-900">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                                <FileText className="h-3.5 w-3.5 text-brand-600" />
                                 CSV Format Requirements
                             </span>
-                            <p className="text-[11px] leading-relaxed text-muted-foreground">
+                            <p className="text-2xs leading-relaxed text-muted-foreground">
                                 The file must contain a header row. Columns
                                 should be named precisely:
                             </p>
-                            <div className="flex flex-wrap gap-1.5 font-mono text-[10px] font-bold text-zinc-800 dark:text-zinc-200">
-                                <span className="rounded bg-zinc-200 px-1.5 py-0.5 dark:bg-zinc-800">
+                            <div className="flex flex-wrap gap-1.5 tabular-nums text-2xs font-bold text-slate-800 dark:text-slate-200">
+                                <span className="rounded bg-slate-200 px-1.5 py-0.5 dark:bg-slate-800">
                                     name
                                 </span>
-                                <span className="rounded bg-zinc-200 px-1.5 py-0.5 dark:bg-zinc-800">
+                                <span className="rounded bg-slate-200 px-1.5 py-0.5 dark:bg-slate-800">
                                     phone
                                 </span>
-                                <span className="rounded bg-zinc-200 px-1.5 py-0.5 dark:bg-zinc-800">
+                                <span className="rounded bg-slate-200 px-1.5 py-0.5 dark:bg-slate-800">
                                     email
                                 </span>
-                                <span className="rounded bg-zinc-200 px-1.5 py-0.5 dark:bg-zinc-800">
+                                <span className="rounded bg-slate-200 px-1.5 py-0.5 dark:bg-slate-800">
                                     notes
                                 </span>
-                                <span className="rounded bg-zinc-200/50 px-1.5 py-0.5 text-zinc-500 dark:bg-zinc-800/50">
+                                <span className="rounded bg-slate-200/50 px-1.5 py-0.5 text-slate-500 dark:bg-slate-800/50">
                                     var1
                                 </span>
-                                <span className="rounded bg-zinc-200/50 px-1.5 py-0.5 text-zinc-500 dark:bg-zinc-800/50">
+                                <span className="rounded bg-slate-200/50 px-1.5 py-0.5 text-slate-500 dark:bg-slate-800/50">
                                     var2
                                 </span>
-                                <span className="rounded bg-zinc-200/50 px-1.5 py-0.5 text-zinc-500 dark:bg-zinc-800/50">
+                                <span className="rounded bg-slate-200/50 px-1.5 py-0.5 text-slate-500 dark:bg-slate-800/50">
                                     var3
                                 </span>
-                                <span className="rounded bg-zinc-200/50 px-1.5 py-0.5 text-zinc-500 dark:bg-zinc-800/50">
+                                <span className="rounded bg-slate-200/50 px-1.5 py-0.5 text-slate-500 dark:bg-slate-800/50">
                                     var4
                                 </span>
-                                <span className="rounded bg-zinc-200/50 px-1.5 py-0.5 text-zinc-500 dark:bg-zinc-800/50">
+                                <span className="rounded bg-slate-200/50 px-1.5 py-0.5 text-slate-500 dark:bg-slate-800/50">
                                     var5
                                 </span>
                             </div>
-                            <p className="pt-1 text-[10px] font-medium text-rose-500">
+                            <p className="pt-1 text-2xs font-medium text-rose-600 dark:text-rose-400">
                                 * "name" and "phone" (including country code)
                                 columns are required.
                             </p>
@@ -1204,7 +1183,7 @@ export default function ContactsIndex({
                                 }}
                             />
                             {importForm.errors.file && (
-                                <p className="text-xs text-rose-500">
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
                                     {importForm.errors.file}
                                 </p>
                             )}
@@ -1268,7 +1247,7 @@ export default function ContactsIndex({
                             <Button
                                 type="submit"
                                 disabled={importForm.processing}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                
                             >
                                 {importForm.processing
                                     ? 'Importing...'
@@ -1294,8 +1273,8 @@ export default function ContactsIndex({
 
                     <div className="grid h-[380px] grid-cols-1 gap-4 py-2 text-left md:grid-cols-2">
                         {/* Current Members List */}
-                        <div className="flex flex-col rounded-md border bg-zinc-50 p-3 dark:bg-zinc-900/50">
-                            <span className="mb-2 text-xs font-semibold text-zinc-500">
+                        <div className="flex flex-col rounded-md border bg-slate-50 p-3 dark:bg-slate-900/50">
+                            <span className="mb-2 text-xs font-semibold text-slate-500">
                                 Group Members ({currentGroupMembers.length})
                             </span>
 
@@ -1308,20 +1287,20 @@ export default function ContactsIndex({
                                     currentGroupMembers.map((member) => (
                                         <div
                                             key={member.id}
-                                            className="flex items-center justify-between rounded border bg-white p-2 text-xs dark:bg-zinc-800"
+                                            className="flex items-center justify-between rounded border bg-white p-2 text-xs dark:bg-slate-800"
                                         >
                                             <div className="flex flex-col truncate text-left">
                                                 <span className="truncate font-medium text-foreground">
                                                     {member.name || member.phone || 'No name'}
                                                 </span>
-                                                <span className="font-mono text-[10px] text-muted-foreground">
+                                                <span className="tabular-nums text-2xs text-muted-foreground">
                                                     {member.phone}
                                                 </span>
                                             </div>
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                className="h-7 w-7 p-0 text-rose-500 hover:bg-rose-500/5 hover:text-rose-700"
+                                                className="h-7 w-7 p-0 text-rose-600 dark:text-rose-400 hover:bg-rose-500/5 hover:text-rose-700"
                                                 onClick={() =>
                                                     handleRemoveContactFromGroup(
                                                         member.id,
@@ -1342,7 +1321,7 @@ export default function ContactsIndex({
 
                         {/* Add Contacts Form */}
                         <div className="flex flex-col rounded-md border p-3">
-                            <span className="mb-2 text-xs font-semibold text-zinc-500">
+                            <span className="mb-2 text-xs font-semibold text-slate-500">
                                 Add Contacts
                             </span>
 
@@ -1386,7 +1365,7 @@ export default function ContactsIndex({
                                                 <span className="truncate font-medium text-foreground">
                                                     {contact.name || 'No name'}
                                                 </span>
-                                                <span className="font-mono text-[10px] text-muted-foreground">
+                                                <span className="tabular-nums text-2xs text-muted-foreground">
                                                     {contact.phone}
                                                 </span>
                                             </div>
@@ -1402,7 +1381,7 @@ export default function ContactsIndex({
                             {selectedContactIds.length > 0 && (
                                 <Button
                                     onClick={handleAddContactsToGroup}
-                                    className="mt-3 h-8 w-full bg-emerald-600 text-xs text-white hover:bg-emerald-700"
+                                    className="mt-3 h-8 w-full text-xs"
                                 >
                                     Add {selectedContactIds.length} Contacts
                                 </Button>

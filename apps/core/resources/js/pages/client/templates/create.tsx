@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
 import { TemplatePreview } from '@/components/template-preview';
 import { Button } from '@/components/ui/button';
 import {
@@ -384,7 +385,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
 
     return (
         <>
-            <Head title="Create Template" />
+            <Head title="New template" />
             <div className="flex flex-col gap-6 text-left">
                 {/* Back Link */}
                 <div className="flex items-center">
@@ -399,22 +400,17 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                     </Button>
                 </div>
 
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">
-                        Create WhatsApp Template
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Draft a pre-approved WhatsApp message template. All
-                        templates are submitted to Meta for validation.
-                    </p>
-                </div>
+                <PageHeader
+                    title="New template"
+                    description="Write the message, check the preview, then send it to WhatsApp for approval."
+                />
 
                 <div className="grid items-start gap-6 lg:grid-cols-5">
                     {/* Form Input Card */}
                     <Card className="lg:col-span-3">
                         <CardHeader>
                             <div className="flex items-center gap-2">
-                                <FileText className="h-5 w-5 text-emerald-600" />
+                                <FileText className="h-5 w-5 text-brand-600" />
                                 <CardTitle>Template Builder</CardTitle>
                             </div>
                             <CardDescription>
@@ -459,7 +455,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                             </SelectContent>
                                         </Select>
                                         {errors.whatsapp_account_id && (
-                                            <span className="text-xs text-rose-500">
+                                            <span className="text-xs text-rose-600 dark:text-rose-400">
                                                 {errors.whatsapp_account_id}
                                             </span>
                                         )}
@@ -515,12 +511,12 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                             placeholder="e.g. order_confirmation"
                                             required
                                         />
-                                        <span className="text-[10px] text-muted-foreground">
+                                        <span className="text-2xs text-muted-foreground">
                                             Only letters, numbers, and
                                             underscores are allowed.
                                         </span>
                                         {errors.name && (
-                                            <span className="text-xs text-rose-500">
+                                            <span className="text-xs text-rose-600 dark:text-rose-400">
                                                 {errors.name}
                                             </span>
                                         )}
@@ -606,7 +602,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                                 placeholder="e.g. Order Dispatch Update"
                                                 maxLength={60}
                                             />
-                                            <span className="text-right text-[10px] text-muted-foreground">
+                                            <span className="text-right text-2xs text-muted-foreground">
                                                 {headerText.length}/60
                                                 characters. Supports one
                                                 variable (e.g. `{'{{1}}'}`)
@@ -641,8 +637,8 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                                     aria-label={`Upload ${headerType.toLowerCase()} file`}
                                                     className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-8 transition-colors ${
                                                         isDragging
-                                                            ? 'border-emerald-500 bg-emerald-500/10'
-                                                            : 'border-zinc-600 bg-zinc-900/50 hover:border-emerald-600 hover:bg-emerald-950/20 dark:border-zinc-700 dark:bg-zinc-900/40'
+                                                            ? 'border-brand-500 bg-brand-500/10'
+                                                            : 'border-slate-600 bg-slate-900/50 hover:border-brand-600 hover:bg-brand-950/20 dark:border-slate-700 dark:bg-slate-900/40'
                                                     }`}
                                                     onDrop={handleDropzoneDrop}
                                                     onDragOver={
@@ -663,25 +659,25 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                                         }
                                                     }}
                                                 >
-                                                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-800 dark:bg-zinc-800">
+                                                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-800 dark:bg-slate-800">
                                                         {headerType ===
                                                         'IMAGE' ? (
-                                                            <Image className="h-5 w-5 text-emerald-400" />
+                                                            <Image className="h-5 w-5 text-brand-400" />
                                                         ) : headerType ===
                                                           'VIDEO' ? (
-                                                            <Film className="h-5 w-5 text-emerald-400" />
+                                                            <Film className="h-5 w-5 text-brand-400" />
                                                         ) : (
-                                                            <FileText className="h-5 w-5 text-emerald-400" />
+                                                            <FileText className="h-5 w-5 text-brand-400" />
                                                         )}
                                                     </div>
                                                     <div className="text-center">
                                                         <p className="text-sm font-medium text-foreground">
-                                                            <span className="text-emerald-500">
+                                                            <span className="text-brand-500">
                                                                 Click to upload
                                                             </span>{' '}
                                                             or drag & drop
                                                         </p>
-                                                        <p className="mt-1 text-[11px] text-muted-foreground">
+                                                        <p className="mt-1 text-2xs text-muted-foreground">
                                                             {
                                                                 MEDIA_HINT[
                                                                     headerType
@@ -691,7 +687,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                                     </div>
                                                 </div>
                                             ) : (
-                                                <div className="relative flex items-center gap-3 rounded-lg border border-emerald-600/40 bg-emerald-950/20 p-3">
+                                                <div className="relative flex items-center gap-3 rounded-lg border border-brand-600/40 bg-brand-950/20 p-3">
                                                     {/* Preview thumbnail */}
                                                     {headerType === 'IMAGE' &&
                                                         headerMediaPreviewUrl && (
@@ -704,14 +700,14 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                                             />
                                                         )}
                                                     {headerType === 'VIDEO' && (
-                                                        <div className="flex h-14 w-14 items-center justify-center rounded bg-zinc-800">
-                                                            <Film className="h-6 w-6 text-emerald-400" />
+                                                        <div className="flex h-14 w-14 items-center justify-center rounded bg-slate-800">
+                                                            <Film className="h-6 w-6 text-brand-400" />
                                                         </div>
                                                     )}
                                                     {headerType ===
                                                         'DOCUMENT' && (
-                                                        <div className="flex h-14 w-14 items-center justify-center rounded bg-zinc-800">
-                                                            <FileText className="h-6 w-6 text-emerald-400" />
+                                                        <div className="flex h-14 w-14 items-center justify-center rounded bg-slate-800">
+                                                            <FileText className="h-6 w-6 text-brand-400" />
                                                         </div>
                                                     )}
                                                     <div className="min-w-0 flex-1">
@@ -720,7 +716,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                                                 headerMediaFile.name
                                                             }
                                                         </p>
-                                                        <p className="text-[11px] text-muted-foreground">
+                                                        <p className="text-2xs text-muted-foreground">
                                                             {(
                                                                 headerMediaFile.size /
                                                                 1024 /
@@ -766,7 +762,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                             maxLength={1024}
                                             required
                                         />
-                                        <div className="flex justify-between text-[10px] text-muted-foreground">
+                                        <div className="flex justify-between text-2xs text-muted-foreground">
                                             <span>
                                                 Use curly brackets double
                                                 parameters like `{'{{1}}'}` or `
@@ -798,7 +794,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                             placeholder="e.g. Reply STOP to opt-out"
                                             maxLength={60}
                                         />
-                                        <span className="text-right text-[10px] text-muted-foreground">
+                                        <span className="text-right text-2xs text-muted-foreground">
                                             {footerText.length}/60 characters.
                                             Text appears in grey at bottom.
                                         </span>
@@ -922,7 +918,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                                                     )
                                                                 }
                                                                 placeholder="e.g. +966500000000"
-                                                                className="h-8 font-mono text-xs"
+                                                                className="h-8 tabular-nums text-xs"
                                                                 required
                                                             />
                                                         </div>
@@ -947,7 +943,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                                                     )
                                                                 }
                                                                 placeholder="e.g. https://yourwebsite.com/orders"
-                                                                className="h-8 font-mono text-xs"
+                                                                className="h-8 tabular-nums text-xs"
                                                                 required
                                                             />
                                                         </div>
@@ -967,7 +963,7 @@ export default function TemplateCreate({ accounts }: TemplateCreateProps) {
                                     <Button
                                         type="submit"
                                         disabled={processing}
-                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                        
                                     >
                                         Submit to Meta
                                     </Button>

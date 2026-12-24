@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
 import { TemplatePreview } from '@/components/template-preview';
 import { Button } from '@/components/ui/button';
 import {
@@ -208,6 +209,7 @@ export default function CampaignCreate({
     const handleImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0] || null;
         setData('header_image', file);
+
         if (file) {
             const preview = URL.createObjectURL(file);
             setImagePreviewUrl(preview);
@@ -246,6 +248,7 @@ export default function CampaignCreate({
 
             if (!response.ok) {
                 setListError(result.message || 'This file could not be read.');
+
                 return;
             }
 
@@ -337,8 +340,10 @@ export default function CampaignCreate({
         );
 
         let headerType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT' | 'NONE' = 'NONE';
+
         if (headerComponent) {
             const fmt = (headerComponent.format || 'TEXT').toUpperCase();
+
             if (['TEXT', 'IMAGE', 'VIDEO', 'DOCUMENT'].includes(fmt)) {
                 headerType = fmt as any;
             }
@@ -355,7 +360,7 @@ export default function CampaignCreate({
 
     return (
         <>
-            <Head title="Create Campaign" />
+            <Head title="New campaign" />
             <div className="flex flex-col gap-6 text-left">
                 {/* Back Link */}
                 <div className="flex items-center">
@@ -370,22 +375,17 @@ export default function CampaignCreate({
                     </Button>
                 </div>
 
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">
-                        Launch Campaign
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Broadcast a WhatsApp template or direct session message
-                        to a list of users.
-                    </p>
-                </div>
+                <PageHeader
+                    title="New campaign"
+                    description="Choose the message, choose who gets it, then send it now or later."
+                />
 
                 <div className="grid items-start gap-6 lg:grid-cols-5">
                     {/* Setup Form */}
                     <Card className="lg:col-span-3">
                         <CardHeader>
                             <div className="flex items-center gap-2">
-                                <Megaphone className="h-5 w-5 text-emerald-600" />
+                                <Megaphone className="h-5 w-5 text-brand-600" />
                                 <CardTitle>Campaign Configuration</CardTitle>
                             </div>
                             <CardDescription>
@@ -411,7 +411,7 @@ export default function CampaignCreate({
                                         required
                                     />
                                     {errors.name && (
-                                        <span className="text-xs text-rose-500">
+                                        <span className="text-xs text-rose-600 dark:text-rose-400">
                                             {errors.name}
                                         </span>
                                     )}
@@ -434,7 +434,7 @@ export default function CampaignCreate({
                                             }
                                             className={`flex min-h-20 items-start gap-3 rounded-lg border p-4 text-left transition-all ${
                                                 messageType === 'template'
-                                                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-950 dark:bg-emerald-950/20 dark:text-emerald-100'
+                                                    ? 'border-brand-500 bg-brand-50/70 text-brand-950 dark:bg-brand-950/20 dark:text-brand-100'
                                                     : 'bg-background hover:bg-muted/50'
                                             }`}
                                         >
@@ -457,7 +457,7 @@ export default function CampaignCreate({
                                             }
                                             className={`flex min-h-20 items-start gap-3 rounded-lg border p-4 text-left transition-all ${
                                                 messageType === 'direct'
-                                                    ? 'border-emerald-500 bg-emerald-50/70 text-emerald-950 dark:bg-emerald-950/20 dark:text-emerald-100'
+                                                    ? 'border-brand-500 bg-brand-50/70 text-brand-950 dark:bg-brand-950/20 dark:text-brand-100'
                                                     : 'bg-background hover:bg-muted/50'
                                             }`}
                                         >
@@ -475,7 +475,7 @@ export default function CampaignCreate({
                                         </button>
                                     </div>
                                     {errors.message_type && (
-                                        <span className="text-xs text-rose-500">
+                                        <span className="text-xs text-rose-600 dark:text-rose-400">
                                             {errors.message_type}
                                         </span>
                                     )}
@@ -510,7 +510,7 @@ export default function CampaignCreate({
                                             </SelectContent>
                                         </Select>
                                         {errors.whatsapp_account_id && (
-                                            <span className="text-xs text-rose-500">
+                                            <span className="text-xs text-rose-600 dark:text-rose-400">
                                                 {errors.whatsapp_account_id}
                                             </span>
                                         )}
@@ -558,7 +558,7 @@ export default function CampaignCreate({
                                                 </SelectContent>
                                             </Select>
                                             {errors.message_template_id && (
-                                                <span className="text-xs text-rose-500">
+                                                <span className="text-xs text-rose-600 dark:text-rose-400">
                                                     {errors.message_template_id}
                                                 </span>
                                             )}
@@ -581,7 +581,7 @@ export default function CampaignCreate({
                                                 placeholder="Write a clear, consent-safe direct message..."
                                                 className="min-h-28 resize-y"
                                             />
-                                            <div className="flex justify-between gap-2 text-[10px] text-muted-foreground">
+                                            <div className="flex justify-between gap-2 text-2xs text-muted-foreground">
                                                 <span>
                                                     Use only for opted-in or
                                                     active-session contacts.
@@ -595,7 +595,7 @@ export default function CampaignCreate({
                                                 </span>
                                             </div>
                                             {errors.direct_message_body && (
-                                                <span className="text-xs text-rose-500">
+                                                <span className="text-xs text-rose-600 dark:text-rose-400">
                                                     {errors.direct_message_body}
                                                 </span>
                                             )}
@@ -604,20 +604,20 @@ export default function CampaignCreate({
 
                                     {/* Template Header Image Section */}
                                     {messageType === 'template' && hasImageHeader && (
-                                        <div className="col-span-full rounded-xl border border-dashed border-emerald-300/80 bg-emerald-50/40 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/10">
+                                        <div className="col-span-full rounded-xl border border-dashed border-brand-300/80 bg-brand-50/40 p-4 dark:border-brand-800/60 dark:bg-brand-950/10">
                                             <div className="mb-3 flex items-center justify-between">
                                                 <div className="flex items-center gap-2">
-                                                    <div className="rounded-lg bg-emerald-500/10 p-1.5 text-emerald-600 dark:text-emerald-400">
+                                                    <div className="rounded-lg bg-brand-500/10 p-1.5 text-brand-600 dark:text-brand-400">
                                                         <ImageIcon className="h-4 w-4" />
                                                     </div>
                                                     <div>
                                                         <h4 className="text-xs font-bold text-foreground">
                                                             Campaign Header Image{' '}
-                                                            <span className="text-rose-500">
+                                                            <span className="text-rose-600 dark:text-rose-400">
                                                                 *
                                                             </span>
                                                         </h4>
-                                                        <p className="text-[11px] text-muted-foreground">
+                                                        <p className="text-2xs text-muted-foreground">
                                                             This template requires a header image. Upload a file or provide an image URL.
                                                         </p>
                                                     </div>
@@ -680,7 +680,7 @@ export default function CampaignCreate({
                                                                                 .name
                                                                         }
                                                                     </p>
-                                                                    <p className="text-[10px] text-muted-foreground">
+                                                                    <p className="text-2xs text-muted-foreground">
                                                                         {(
                                                                             data
                                                                                 .header_image
@@ -701,7 +701,7 @@ export default function CampaignCreate({
                                                                 onClick={
                                                                     handleRemoveImage
                                                                 }
-                                                                className="h-8 w-8 p-0 text-rose-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20"
+                                                                className="h-8 w-8 p-0 text-rose-600 dark:text-rose-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20"
                                                             >
                                                                 <X className="h-4 w-4" />
                                                             </Button>
@@ -712,7 +712,7 @@ export default function CampaignCreate({
                                                             <span className="text-xs font-semibold text-foreground">
                                                                 Click to upload header image
                                                             </span>
-                                                            <span className="text-[10px] text-muted-foreground">
+                                                            <span className="text-2xs text-muted-foreground">
                                                                 JPG, PNG, WebP up to 5MB
                                                             </span>
                                                             <input
@@ -759,12 +759,12 @@ export default function CampaignCreate({
                                             )}
 
                                             {errors.header_image && (
-                                                <span className="mt-1 block text-xs text-rose-500">
+                                                <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">
                                                     {errors.header_image}
                                                 </span>
                                             )}
                                             {errors.header_media_url && (
-                                                <span className="mt-1 block text-xs text-rose-500">
+                                                <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">
                                                     {errors.header_media_url}
                                                 </span>
                                             )}
@@ -781,7 +781,7 @@ export default function CampaignCreate({
                                     </div>
 
                                     {/* Target Tabs */}
-                                    <div className="flex w-full gap-2 rounded-lg border bg-zinc-50 p-1 sm:w-fit dark:bg-zinc-900">
+                                    <div className="flex w-full gap-2 rounded-lg border bg-slate-50 p-1 sm:w-fit dark:bg-slate-900">
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -789,8 +789,8 @@ export default function CampaignCreate({
                                             }
                                             className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:flex-initial ${
                                                 targetType === 'file'
-                                                    ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white'
-                                                    : 'text-muted-foreground hover:text-zinc-900 dark:hover:text-white'
+                                                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                                                    : 'text-muted-foreground hover:text-slate-900 dark:hover:text-white'
                                             }`}
                                         >
                                             CSV File Upload
@@ -802,8 +802,8 @@ export default function CampaignCreate({
                                             }
                                             className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition-all sm:flex-initial ${
                                                 targetType === 'group'
-                                                    ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white'
-                                                    : 'text-muted-foreground hover:text-zinc-900 dark:hover:text-white'
+                                                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                                                    : 'text-muted-foreground hover:text-slate-900 dark:hover:text-white'
                                             }`}
                                         >
                                             Target Contact Group
@@ -817,7 +817,7 @@ export default function CampaignCreate({
                                             />
                                             <p className="text-xs text-muted-foreground">
                                                 Two columns, name and phone, up to 20,000 customers.{' '}
-                                                <a href="/samples/campaign-list.csv" download className="font-medium text-emerald-700 underline dark:text-emerald-400">
+                                                <a href="/samples/campaign-list.csv" download className="font-medium text-brand-700 underline dark:text-brand-400">
                                                     Download a sample file
                                                 </a>
                                             </p>
@@ -860,7 +860,7 @@ export default function CampaignCreate({
                                                 />
                                             </div>
                                             {listErrors && (
-                                                <span className="text-xs text-rose-500">
+                                                <span className="text-xs text-rose-600 dark:text-rose-400">
                                                     {listErrors}
                                                 </span>
                                             )}
@@ -901,12 +901,12 @@ export default function CampaignCreate({
                                                 </SelectContent>
                                             </Select>
                                             {errors.contact_group_id && (
-                                                <span className="text-xs text-rose-500">
+                                                <span className="text-xs text-rose-600 dark:text-rose-400">
                                                     {errors.contact_group_id}
                                                 </span>
                                             )}
                                             {listErrors && (
-                                                <span className="text-xs text-rose-500">
+                                                <span className="text-xs text-rose-600 dark:text-rose-400">
                                                     {listErrors}
                                                 </span>
                                             )}
@@ -946,7 +946,7 @@ export default function CampaignCreate({
                                                 />
                                             </div>
                                             {errors.scheduled_at && (
-                                                <span className="text-xs text-rose-500">
+                                                <span className="text-xs text-rose-600 dark:text-rose-400">
                                                     {errors.scheduled_at}
                                                 </span>
                                             )}
@@ -981,7 +981,7 @@ export default function CampaignCreate({
                                                 </SelectContent>
                                             </Select>
                                             {errors.scheduled_timezone && (
-                                                <span className="text-xs text-rose-500">
+                                                <span className="text-xs text-rose-600 dark:text-rose-400">
                                                     {errors.scheduled_timezone}
                                                 </span>
                                             )}
@@ -1008,7 +1008,7 @@ export default function CampaignCreate({
                                         </Label>
                                     </div>
                                     {errors.opt_in_confirmed && (
-                                        <p className="mt-1 text-xs text-rose-600">Confirm this before you create the campaign.</p>
+                                        <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">Confirm this before you create the campaign.</p>
                                     )}
                                 </div>
 
@@ -1056,7 +1056,7 @@ export default function CampaignCreate({
                                 {messageType === 'direct' ? (
                                     <div className="w-full max-w-sm rounded-lg border bg-[#efeae2] p-4 shadow-sm">
                                         <div className="ml-auto max-w-[86%] rounded-lg bg-[#d9fdd3] px-3 py-2 text-sm shadow-sm">
-                                            <p className="break-words whitespace-pre-wrap text-zinc-900">
+                                            <p className="break-words whitespace-pre-wrap text-slate-900">
                                                 {data.direct_message_body ||
                                                     'Write a direct message to preview it here.'}
                                             </p>

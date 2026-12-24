@@ -1,29 +1,19 @@
 import { Head, router } from '@inertiajs/react';
 import {
-    Activity,
     Bot,
     Check,
-    CheckCircle2,
     Code,
-    Cpu,
-    HelpCircle,
-    Info,
-    Layers,
-    Play,
     PlaySquare,
     Save,
     Send,
     Shield,
-    Sliders,
-    Tag,
-    Zap,
-    RotateCcw,
-} from 'lucide-react';
+    } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -92,7 +82,10 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
 
     const handleInsertVariable = (variableKey: string) => {
         const textarea = promptTextareaRef.current;
-        if (!textarea) return;
+
+        if (!textarea) {
+return;
+}
 
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
@@ -131,9 +124,13 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
 
     const handleLiveSimulate = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!testQuery.trim() || simLoading) return;
+
+        if (!testQuery.trim() || simLoading) {
+return;
+}
 
         setSimLoading(true);
+
         try {
             const res = await fetch('/dashboard/simulator/query', {
                 method: 'POST',
@@ -163,56 +160,46 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
 
     return (
         <>
-            <Head title="System Prompt Tuning & Live Tester" />
+            <Head title="AI instructions" />
 
-            <div className="mx-auto flex max-w-7xl flex-col gap-6 px-1 py-1 text-left">
+            <div className="flex flex-col gap-6 text-left">
                 {/* Header */}
-                <div className="flex flex-col gap-3 border-b border-border/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-emerald-600 dark:text-emerald-400 uppercase">
-                            <Sliders className="h-4 w-4" />
-                            <span>Autonomous Agent Directives</span>
-                        </div>
-                        <h1 className="mt-1 text-2xl font-black tracking-tight text-foreground">
-                            System Prompt & Persona Tuning
-                        </h1>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            Tune persona, tone guidelines, prohibited subjects, and test prompts live with real-time AI execution.
-                        </p>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                        <Button
-                            type="button"
-                            disabled={isSaving}
-                            onClick={handleSaveDirectives}
-                            className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-                        >
-                            <Save className="h-4 w-4" />
-                            <span>{isSaving ? 'Saving...' : 'Save & Publish'}</span>
-                        </Button>
-                    </div>
-                </div>
+                <PageHeader
+                    title="AI instructions"
+                    description="Tell the AI how to speak, what to do and what to stay away from. Try it out before you save."
+                >
+                    <Button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={handleSaveDirectives}
+                        className="gap-2 text-xs font-semibold"
+                    >
+                        <Save className="h-4 w-4" />
+                        <span>{isSaving ? 'Saving...' : 'Save'}</span>
+                    </Button>
+                </PageHeader>
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                     {/* Left 7 Cols: Prompt Editor & Hyperparameters */}
                     <div className="flex flex-col gap-5 lg:col-span-7">
                         {/* Persona Presets */}
-                        <Card className="border-border/80 bg-card shadow-xs">
+                        <Card>
                             <CardHeader className="pb-2">
-                                <CardTitle className="text-xs font-bold text-foreground">
-                                    Quick-Apply Persona Presets
+                                <CardTitle>
+                                    Start from an example
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                                     {presets.map((preset) => (
-                                        <div
+                                        <button
+                                            type="button"
+                                            aria-pressed={activePreset === preset.id}
                                             key={preset.id}
                                             onClick={() => handleApplyPreset(preset)}
-                                            className={`flex flex-col justify-between rounded-xl border p-3 cursor-pointer transition-all ${
+                                            className={`flex flex-col justify-between rounded-xl border p-3 text-left cursor-pointer transition-all ${
                                                 activePreset === preset.id
-                                                    ? 'border-emerald-500 bg-emerald-500/10 shadow-xs'
+                                                    ? 'border-brand-500 bg-brand-500/10 shadow-xs'
                                                     : 'border-border/80 bg-card hover:bg-muted/40'
                                             }`}
                                         >
@@ -223,37 +210,34 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                                                     )}
                                                 </div>
-                                                <p className="mt-1 text-[10px] text-muted-foreground leading-normal line-clamp-2">
+                                                <p className="mt-1 text-2xs text-muted-foreground leading-normal line-clamp-2">
                                                     {preset.description}
                                                 </p>
                                             </div>
-                                        </div>
+                                        </button>
                                     ))}
                                 </div>
                             </CardContent>
                         </Card>
 
                         {/* Master System Prompt */}
-                        <Card className="border-border/80 bg-card shadow-xs">
+                        <Card>
                             <CardHeader className="pb-2">
                                 <div className="flex items-center justify-between">
                                     <div>
-                                        <CardTitle className="text-xs font-bold text-foreground">
-                                            System Instructions & Master Directives
+                                        <CardTitle>
+                                            Instructions
                                         </CardTitle>
                                     </div>
-                                    <Badge variant="outline" className="text-emerald-600 border-emerald-500/40 text-[10px]">
-                                        Active in LangGraph
-                                    </Badge>
                                 </div>
                             </CardHeader>
 
                             <CardContent className="flex flex-col gap-2.5">
                                 {/* Variable Insertion Chips */}
                                 <div>
-                                    <div className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground mb-1">
+                                    <div className="flex items-center gap-1 text-2xs font-semibold text-muted-foreground mb-1">
                                         <Code className="h-3 w-3" />
-                                        <span>Click to insert dynamic variable:</span>
+                                        <span>Add a detail that changes with each customer:</span>
                                     </div>
                                     <div className="flex flex-wrap gap-1">
                                         {variables.map((v) => (
@@ -261,7 +245,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                                 key={v.key}
                                                 type="button"
                                                 onClick={() => handleInsertVariable(v.key)}
-                                                className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-[10px] font-medium text-foreground hover:bg-emerald-500/10 hover:border-emerald-500/40 hover:text-emerald-600 transition-colors"
+                                                className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1.5 font-mono text-xs font-medium text-foreground hover:bg-brand-500/10 hover:border-brand-500/40 hover:text-brand-600 transition-colors"
                                                 title={v.description}
                                             >
                                                 <span>{v.key}</span>
@@ -276,22 +260,22 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                     value={systemPrompt}
                                     onChange={(e) => setSystemPrompt(e.target.value)}
                                     className="font-mono text-xs leading-relaxed bg-background/50 border-border"
-                                    placeholder="Enter system prompt directives..."
+                                    placeholder="Tell the AI who it is and how to help…"
                                 />
                             </CardContent>
                         </Card>
 
                         {/* Hyperparameters & Prohibited Topics Grid */}
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <Card className="border-border/80 bg-card shadow-xs">
+                            <Card>
                                 <CardHeader className="pb-2">
-                                    <CardTitle className="text-xs font-bold text-foreground">Hyperparameters</CardTitle>
+                                    <CardTitle>Style</CardTitle>
                                 </CardHeader>
                                 <CardContent className="flex flex-col gap-3 text-xs">
                                     <div className="flex flex-col gap-1">
                                         <div className="flex items-center justify-between">
-                                            <Label className="text-xs">Temperature</Label>
-                                            <span className="font-mono text-xs font-bold text-emerald-600">{temperature}</span>
+                                            <Label>Creativity</Label>
+                                            <span className="font-mono text-xs font-bold text-brand-600">{temperature}</span>
                                         </div>
                                         <input
                                             type="range"
@@ -301,12 +285,12 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                             step="0.05"
                                             value={temperature}
                                             onChange={(e) => setTemperature(parseFloat(e.target.value))}
-                                            className="w-full accent-emerald-600"
+                                            className="w-full accent-brand-600"
                                         />
                                     </div>
 
                                     <div className="flex flex-col gap-1">
-                                        <Label className="text-xs">Conversational Tone</Label>
+                                        <Label className="text-xs">Tone</Label>
                                         <select
                                             aria-label="Conversational tone"
                                             value={aiTone}
@@ -322,11 +306,11 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-border/80 bg-card shadow-xs">
+                            <Card>
                                 <CardHeader className="pb-2">
                                     <div className="flex items-center gap-1.5">
-                                        <Shield className="h-3.5 w-3.5 text-rose-500" />
-                                        <CardTitle className="text-xs font-bold text-foreground">Prohibited Topics</CardTitle>
+                                        <Shield className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+                                        <CardTitle>Topics to avoid</CardTitle>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
@@ -341,10 +325,10 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                             </Card>
                         </div>
 
-                        <Card className="border-border/80 bg-card shadow-xs">
+                        <Card>
                             <CardHeader className="pb-2">
-                                <CardTitle className="text-xs font-bold text-foreground">Handing over to your team</CardTitle>
-                                <CardDescription className="text-xs">
+                                <CardTitle>Handing over to your team</CardTitle>
+                                <CardDescription>
                                     A customer who asks for a person always gets one. These settings cover the rest.
                                 </CardDescription>
                             </CardHeader>
@@ -364,7 +348,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                         step="0.05"
                                         value={threshold}
                                         onChange={(e) => setThreshold(parseFloat(e.target.value))}
-                                        className="w-full accent-emerald-600"
+                                        className="w-full accent-brand-600"
                                     />
                                     <p className="text-muted-foreground">Lower hands over sooner.</p>
                                 </div>
@@ -426,25 +410,22 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
 
                     {/* Right 5 Cols: EMBEDDED LIVE SIMULATOR TESTER */}
                     <div className="flex flex-col gap-4 lg:col-span-5">
-                        <Card className="flex flex-col h-full border-border/80 bg-card shadow-xs">
+                        <Card className="flex flex-col lg:sticky lg:top-24 border-border/80 bg-card shadow-xs">
                             <CardHeader className="pb-3 border-b border-border/80">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
-                                        <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+                                        <div className="flex size-7 items-center justify-center rounded-lg bg-brand-500/10 text-brand-600">
                                             <PlaySquare className="size-3.5" />
                                         </div>
                                         <div>
-                                            <CardTitle className="text-xs font-bold text-foreground">
-                                                Live Prompt Simulator
+                                            <CardTitle>
+                                                Try it
                                             </CardTitle>
-                                            <CardDescription className="text-[10px]">
-                                                Test responses against current prompt & RAG
+                                            <CardDescription>
+                                                Uses the instructions on this page, saved or not.
                                             </CardDescription>
                                         </div>
                                     </div>
-                                    <Badge variant="outline" className="text-emerald-600 border-emerald-500/40 text-[9px]">
-                                        Real-time
-                                    </Badge>
                                 </div>
                             </CardHeader>
 
@@ -452,14 +433,14 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                 {simResponse ? (
                                     <div className="flex flex-col gap-3">
                                         {/* User prompt bubble */}
-                                        <div className="self-end rounded-2xl bg-emerald-600 px-3.5 py-2 text-white text-xs max-w-[90%]">
+                                        <div className="self-end rounded-2xl bg-brand-600 px-3.5 py-2 text-white text-xs max-w-[90%]">
                                             {testQuery}
                                         </div>
 
                                         {/* AI response bubble */}
                                         <div className="self-start rounded-2xl bg-muted/60 border border-border/80 p-3 text-foreground text-xs leading-relaxed max-w-[95%]">
-                                            <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-1.5 pb-1 border-b border-border/60">
-                                                <span className="font-semibold text-emerald-600 flex items-center gap-1">
+                                            <div className="flex items-center justify-between text-2xs text-muted-foreground mb-1.5 pb-1 border-b border-border/60">
+                                                <span className="font-semibold text-brand-600 flex items-center gap-1">
                                                     <Bot className="h-3 w-3" />
                                                     <span>{simResponse.provider_route}</span>
                                                 </span>
@@ -469,10 +450,10 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                         </div>
 
                                         {/* Telemetry info card */}
-                                        <div className="rounded-xl border border-border/70 bg-muted/30 p-2.5 text-[11px] flex flex-col gap-1.5">
+                                        <div className="rounded-xl border border-border/70 bg-muted/30 p-2.5 text-2xs flex flex-col gap-1.5">
                                             <div className="flex items-center justify-between">
                                                 <span className="text-muted-foreground">Intent:</span>
-                                                <Badge className="bg-emerald-600 text-white font-mono text-[9px]">
+                                                <Badge className="bg-brand-600 text-white font-mono text-2xs">
                                                     {simResponse.intent}
                                                 </Badge>
                                             </div>
@@ -487,7 +468,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                 ) : (
                                     <div className="py-16 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
                                         <Bot className="h-8 w-8 text-muted-foreground/40" />
-                                        <span>Type a customer inquiry below to test this prompt in real time.</span>
+                                        <span>Write a customer message below to see how the AI answers.</span>
                                     </div>
                                 )}
                             </CardContent>
@@ -495,7 +476,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                             {/* Simulation Input */}
                             <form onSubmit={handleLiveSimulate} className="p-3 border-t border-border flex items-center gap-2 bg-muted/10">
                                 <Input
-                                    placeholder="Type customer message to test prompt..."
+                                    placeholder="Write as a customer"
                                     value={testQuery}
                                     onChange={(e) => setTestQuery(e.target.value)}
                                     aria-label="Send test message"
@@ -507,7 +488,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                     size="sm"
                                     aria-label="Send test message"
                                     disabled={simLoading || !testQuery.trim()}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+                                    className="shrink-0"
                                 >
                                     <Send className="h-3.5 w-3.5" />
                                 </Button>

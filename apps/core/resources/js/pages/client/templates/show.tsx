@@ -70,23 +70,16 @@ export default function TemplateShow({ template }: TemplateShowProps) {
                 </div>
 
                 {/* Profile Title */}
-                <div className="flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold tracking-tight">
                                 {template.name}
                             </h1>
                             <StatusBadge status={template.status} />
                         </div>
                         <p className="text-sm text-muted-foreground">
-                            Category:{' '}
-                            <span className="font-semibold text-foreground uppercase">
-                                {template.category}
-                            </span>{' '}
-                            | Language:{' '}
-                            <span className="font-semibold text-foreground uppercase">
-                                {template.language}
-                            </span>
+                            {template.category.charAt(0).toUpperCase() + template.category.slice(1).toLowerCase()} template in {template.language}
                         </p>
                     </div>
                 </div>
@@ -96,18 +89,18 @@ export default function TemplateShow({ template }: TemplateShowProps) {
                     <Card className="lg:col-span-3">
                         <CardHeader>
                             <div className="flex items-center gap-2">
-                                <FileText className="h-5 w-5 text-emerald-600" />
-                                <CardTitle>Template Specifications</CardTitle>
+                                <FileText className="h-5 w-5 text-brand-600" />
+                                <CardTitle>Template details</CardTitle>
                             </div>
                             <CardDescription>
-                                Raw properties and details submitted to Meta.
+                                What was sent to WhatsApp for approval.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-2 gap-4 border-b pb-3">
                                 <div>
                                     <span className="text-xs text-muted-foreground">
-                                        Registered Number Channel
+                                        WhatsApp number
                                     </span>
                                     <p className="mt-0.5 text-sm font-semibold">
                                         {template.phone_number}
@@ -115,7 +108,7 @@ export default function TemplateShow({ template }: TemplateShowProps) {
                                 </div>
                                 <div>
                                     <span className="text-xs text-muted-foreground">
-                                        Submitted Date
+                                        Sent for approval
                                     </span>
                                     <p className="mt-0.5 text-sm font-semibold">
                                         {template.created_at}
@@ -128,7 +121,7 @@ export default function TemplateShow({ template }: TemplateShowProps) {
                                     <h4 className="mb-1 text-sm font-semibold">
                                         Rejection Reason
                                     </h4>
-                                    <p className="font-mono text-xs">
+                                    <p className="tabular-nums text-xs">
                                         {template.rejection_reason}
                                     </p>
                                 </div>
@@ -137,7 +130,7 @@ export default function TemplateShow({ template }: TemplateShowProps) {
                             <div className="space-y-4 pt-2">
                                 {headerText && (
                                     <div className="space-y-1">
-                                        <span className="text-xs font-semibold tracking-wider text-emerald-600 uppercase">
+                                        <span className="text-xs font-semibold text-brand-600">
                                             Header
                                         </span>
                                         <p className="rounded border bg-muted/20 p-3 text-sm">
@@ -147,7 +140,7 @@ export default function TemplateShow({ template }: TemplateShowProps) {
                                 )}
 
                                 <div className="space-y-1">
-                                    <span className="text-xs font-semibold tracking-wider text-emerald-600 uppercase">
+                                    <span className="text-xs font-semibold text-brand-600">
                                         Message Body
                                     </span>
                                     <p className="rounded border bg-muted/20 p-3 text-sm whitespace-pre-wrap">
@@ -157,10 +150,10 @@ export default function TemplateShow({ template }: TemplateShowProps) {
 
                                 {footerText && (
                                     <div className="space-y-1">
-                                        <span className="text-xs font-semibold tracking-wider text-emerald-600 uppercase">
+                                        <span className="text-xs font-semibold text-brand-600">
                                             Footer
                                         </span>
-                                        <p className="rounded border bg-muted/20 p-3 text-sm text-zinc-500">
+                                        <p className="rounded border bg-muted/20 p-3 text-sm text-slate-500">
                                             {footerText}
                                         </p>
                                     </div>
@@ -168,8 +161,8 @@ export default function TemplateShow({ template }: TemplateShowProps) {
 
                                 {buttons.length > 0 && (
                                     <div className="space-y-2">
-                                        <span className="text-xs font-semibold tracking-wider text-emerald-600 uppercase">
-                                            Configured Buttons
+                                        <span className="text-xs font-semibold text-brand-600">
+                                            Buttons
                                         </span>
                                         <div className="space-y-2">
                                             {buttons.map(
@@ -182,17 +175,17 @@ export default function TemplateShow({ template }: TemplateShowProps) {
                                                             <span className="font-semibold text-foreground">
                                                                 {btn.text}
                                                             </span>
-                                                            <span className="mt-0.5 block text-[10px] text-muted-foreground uppercase">
+                                                            <span className="mt-0.5 block text-2xs text-muted-foreground uppercase">
                                                                 {btn.type}
                                                             </span>
                                                         </div>
                                                         {btn.url && (
-                                                            <code className="rounded bg-muted px-2 py-1 font-mono text-[10px] select-all">
+                                                            <code className="rounded bg-muted px-2 py-1 tabular-nums text-2xs select-all">
                                                                 {btn.url}
                                                             </code>
                                                         )}
                                                         {btn.phone_number && (
-                                                            <code className="rounded bg-muted px-2 py-1 font-mono text-[10px] select-all">
+                                                            <code className="rounded bg-muted px-2 py-1 tabular-nums text-2xs select-all">
                                                                 {
                                                                     btn.phone_number
                                                                 }
@@ -212,7 +205,7 @@ export default function TemplateShow({ template }: TemplateShowProps) {
                     <div className="lg:col-span-2">
                         <Card>
                             <CardHeader>
-                                <CardTitle>Visual Chat Preview</CardTitle>
+                                <CardTitle>Preview</CardTitle>
                                 <CardDescription>
                                     Displays bubble layout matching WhatsApp's
                                     recipient view.

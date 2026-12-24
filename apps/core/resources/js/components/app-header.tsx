@@ -74,7 +74,7 @@ const rightNavItems: NavItem[] = [
 ];
 
 const activeItemStyles =
-    'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
+    'text-slate-900 dark:bg-slate-800 dark:text-slate-100';
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();
@@ -249,7 +249,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 >
                                     <Bell className="h-5 w-5 opacity-80" />
                                     {notifications.length > 0 && (
-                                        <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-extrabold text-white">
+                                        <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-2xs font-bold text-white">
                                             {notifications.length}
                                         </span>
                                     )}
@@ -270,7 +270,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                                     '/dashboard/notifications/read-all',
                                                 )
                                             }
-                                            className="text-[10px] font-semibold text-primary hover:underline"
+                                            className="text-2xs font-semibold text-primary hover:underline"
                                         >
                                             Mark all read
                                         </button>
@@ -281,23 +281,23 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                         notifications.map((n: any) => (
                                             <div
                                                 key={n.id}
-                                                className="group relative flex items-start gap-2.5 rounded-lg border border-transparent p-2 transition hover:border-neutral-200/50 hover:bg-neutral-50 dark:hover:border-neutral-800/30 dark:hover:bg-neutral-900"
+                                                className="group relative flex items-start gap-2.5 rounded-lg border border-transparent p-2 transition hover:border-slate-200/50 hover:bg-slate-50 dark:hover:border-slate-800/30 dark:hover:bg-slate-900"
                                             >
                                                 {n.type === 'error' ? (
-                                                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                                                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
                                                 ) : n.type === 'warning' ? (
                                                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
                                                 ) : (
                                                     <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
                                                 )}
                                                 <div className="min-w-0 flex-1 pr-6">
-                                                    <h5 className="truncate text-[11px] font-bold text-foreground">
+                                                    <h5 className="truncate text-2xs font-bold text-foreground">
                                                         {n.title}
                                                     </h5>
-                                                    <p className="mt-0.5 text-[10px] leading-normal text-muted-foreground">
+                                                    <p className="mt-0.5 text-2xs leading-normal text-muted-foreground">
                                                         {n.message}
                                                     </p>
-                                                    <span className="mt-1 block text-[9px] text-zinc-400">
+                                                    <span className="mt-1 block text-2xs text-slate-400">
                                                         {n.created_at}
                                                     </span>
                                                 </div>
@@ -307,7 +307,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                                             `/dashboard/notifications/${n.id}/read`,
                                                         )
                                                     }
-                                                    className="absolute top-2 right-2 rounded p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-neutral-200 dark:hover:bg-neutral-800"
+                                                    className="absolute top-2 right-2 rounded p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-slate-200 dark:hover:bg-slate-800"
                                                     title="Mark read"
                                                 >
                                                     <Check className="h-3 w-3" />
@@ -334,7 +334,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                             src={auth.user?.avatar}
                                             alt={auth.user?.name}
                                         />
-                                        <AvatarFallback className="rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white">
+                                        <AvatarFallback className="rounded-lg bg-slate-200 text-black dark:bg-slate-700 dark:text-white">
                                             {getInitials(auth.user?.name ?? '')}
                                         </AvatarFallback>
                                     </Avatar>
@@ -351,7 +351,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
             </div>
             {breadcrumbs.length > 1 && (
                 <div className="flex w-full border-b border-sidebar-border/70">
-                    <div className="mx-auto flex h-12 w-full items-center justify-start px-4 text-neutral-500 md:max-w-7xl">
+                    <div className="mx-auto flex h-12 w-full items-center justify-start px-4 text-slate-500 md:max-w-7xl">
                         <Breadcrumbs breadcrumbs={breadcrumbs} />
                     </div>
                 </div>

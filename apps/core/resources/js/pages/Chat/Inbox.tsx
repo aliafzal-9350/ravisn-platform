@@ -1,24 +1,26 @@
-import * as React from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
+import * as React from 'react';
 import { toast } from 'sonner';
 import { AppShell } from '@/components/app-shell';
 import { ClientSidebar } from '@/components/client-sidebar';
-import { jsonHeaders } from '@/lib/csrf';
+import { MobileTabBar } from '@/components/mobile-tab-bar';
 import {
     subscribeToThreadUpdates,
     subscribeToTenantInbox,
     playNotificationChime,
     triggerDesktopNotification,
-    requestNotificationPermission,
-    type RealtimeMessage,
-    type RealtimeStatusUpdate,
-    type RealtimeMediaReady,
+    requestNotificationPermission
+    
+    
+    
 } from '@/echo';
+import type {RealtimeMessage, RealtimeStatusUpdate, RealtimeMediaReady} from '@/echo';
+import { jsonHeaders } from '@/lib/csrf';
 import type { ContactDetails, ThreadItem } from './Components/ConversationList';
 import { ConversationList } from './Components/ConversationList';
+import { CustomerDetailsPanel } from './Components/CustomerDetailsPanel';
 import type { ThreadMessage } from './Components/MessageThread';
 import { MessageThread } from './Components/MessageThread';
-import { CustomerDetailsPanel } from './Components/CustomerDetailsPanel';
 
 /** Maps a realtime broadcast payload to the shape the thread view renders. */
 function toThreadMessage(msg: RealtimeMessage): ThreadMessage {
@@ -80,8 +82,10 @@ export default function Inbox({
     React.useEffect(() => {
         if (templates && templates.length > 0) {
             setTemplateList(templates);
+
             return;
         }
+
         fetch('/dashboard/templates?json=1', {
             headers: { credentials: 'same-origin', Accept: 'application/json' },
         })
@@ -104,11 +108,14 @@ export default function Inbox({
         () => typeof window === 'undefined' || window.matchMedia('(min-width: 1280px)').matches
     );
     // Phones show one pane at a time: the list, or the open conversation.
-    const [mobileChatOpen, setMobileChatOpen] = React.useState(false);
+    const [mobileChatOpen, setMobileChatOpen] = React.useState(
+        () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('thread_id')
+    );
 
     // Keep threadList in sync if initialThreads prop changes from Inertia
     React.useEffect(() => {
         setThreadList(initialThreads);
+
         if (!selectedThreadId && initialThreads.length > 0) {
             setSelectedThreadId(initialThreads[0].id);
         }
@@ -116,7 +123,10 @@ export default function Inbox({
 
     // Single source of truth for active thread
     const activeThread = React.useMemo(() => {
-        if (!selectedThreadId) return threadList[0] || null;
+        if (!selectedThreadId) {
+return threadList[0] || null;
+}
+
         return threadList.find((t) => t.id === selectedThreadId) || threadList[0] || null;
     }, [threadList, selectedThreadId]);
 
@@ -128,13 +138,17 @@ export default function Inbox({
     // Fetch messages & thread details when selectedThreadId changes
     const fetchThreadData = React.useCallback(async (threadId: string) => {
         setLoadingMessages(true);
+
         try {
             const res = await fetch(`/api/v1/inbox/threads/${threadId}`);
+
             if (res.ok) {
                 const data = await res.json();
+
                 if (data.messages) {
                     setMessages(data.messages);
                 }
+
                 // Update contact and session state directly in the threadList
                 setThreadList((prev) =>
                     prev.map((t) =>
@@ -164,6 +178,7 @@ export default function Inbox({
             if (initialThread && initialThread.thread.id === selectedThreadId && messages.length > 0) {
                 return;
             }
+
             fetchThreadData(selectedThreadId);
         } else {
             setMessages([]);
@@ -195,6 +210,7 @@ export default function Inbox({
             window.removeEventListener('click', handleUserGesture);
         };
         window.addEventListener('click', handleUserGesture);
+
         return () => window.removeEventListener('click', handleUserGesture);
     }, []);
 
@@ -382,8 +398,13 @@ export default function Inbox({
 
     // Send Outbound Message / Internal Staff Note handler
     const handleSendMessage = async (content: string, isInternalNote: boolean): Promise<boolean> => {
-        if (!selectedThreadId) return false;
-        if (!isInternalNote) ownTakeoverRef.current.add(selectedThreadId);
+        if (!selectedThreadId) {
+return false;
+}
+
+        if (!isInternalNote) {
+ownTakeoverRef.current.add(selectedThreadId);
+}
 
         try {
             const res = await fetch(`/api/v1/inbox/threads/${selectedThreadId}/messages`, {
@@ -399,9 +420,13 @@ export default function Inbox({
 
             if (res.ok) {
                 const data = await res.json();
+
                 if (data.message) {
                     setMessages((prev) => {
-                        if (prev.some((m) => m.id === data.message.id)) return prev;
+                        if (prev.some((m) => m.id === data.message.id)) {
+return prev;
+}
+
                         return [...prev, data.message];
                     });
                 }
@@ -424,7 +449,9 @@ export default function Inbox({
                     })
                         .then((r) => r.json())
                         .then((cData) => {
-                            if (cData.contact) handleContactUpdated(cData.contact);
+                            if (cData.contact) {
+handleContactUpdated(cData.contact);
+}
                         })
                         .catch(() => {});
                 }
@@ -443,17 +470,22 @@ export default function Inbox({
                             : t
                     )
                 );
+
                 return true;
             }
         } catch (err) {
             console.error('Failed to send message:', err);
         }
+
         return false;
     };
 
     // Send Approved Meta Template handler
     const handleSendTemplate = async (templateId: string, templateName: string, variables?: Record<string, string>) => {
-        if (!selectedThreadId) return false;
+        if (!selectedThreadId) {
+return false;
+}
+
         try {
             const res = await fetch(`/api/v1/inbox/threads/${selectedThreadId}/messages`, {
                 method: 'POST',
@@ -467,13 +499,19 @@ export default function Inbox({
 
             if (res.ok) {
                 const data = await res.json();
+
                 if (data.message) {
                     setMessages((prev) => {
-                        if (prev.some((m) => m.id === data.message.id)) return prev;
+                        if (prev.some((m) => m.id === data.message.id)) {
+return prev;
+}
+
                         return [...prev, data.message];
                     });
                 }
+
                 fetchThreadData(selectedThreadId);
+
                 return true;
             } else {
                 const errData = await res.json().catch(() => ({}));
@@ -482,6 +520,7 @@ export default function Inbox({
         } catch (err) {
             console.error('Failed to send template:', err);
         }
+
         return false;
     };
 
@@ -503,7 +542,10 @@ export default function Inbox({
     };
 
     const changeThreadState = async (action: 'take-over' | 'return-to-ai' | 'resolve') => {
-        if (!selectedThreadId) return;
+        if (!selectedThreadId) {
+return;
+}
+
         const threadId = selectedThreadId;
         const [path, body, success] = {
             'take-over': ['toggle-bot', { bot_active: false }, 'You are handling this conversation. The AI is paused.'],
@@ -523,7 +565,11 @@ export default function Inbox({
                 headers: jsonHeaders(),
                 body: JSON.stringify(body),
             });
-            if (!res.ok) throw new Error(String(res.status));
+
+            if (!res.ok) {
+throw new Error(String(res.status));
+}
+
             const data = await res.json();
             setThreadList((prev) =>
                 prev.map((t) =>
@@ -542,9 +588,9 @@ export default function Inbox({
 
     return (
         <>
-            <Head title="Omnichannel Inbox - RAVISN Platform" />
+            <Head title="Inbox" />
 
-            <div className="flex h-full w-full overflow-hidden bg-[#F4F7F9] dark:bg-[#0B0F17]">
+            <div className="flex h-full w-full overflow-hidden bg-background">
                 {/* 3-Column Split Layout */}
                 <div className="relative flex flex-1 h-full w-full min-w-0 overflow-hidden">
                     {/* Column 1: Conversations List (300px Compact Width) */}
@@ -555,7 +601,7 @@ export default function Inbox({
                             setSelectedThreadId(id);
                             setMobileChatOpen(true);
                         }}
-                        className={mobileChatOpen ? 'hidden md:flex' : 'flex'}
+                        className={mobileChatOpen ? 'hidden lg:flex' : 'flex'}
                         openCount={calculatedOpenCount || openCount}
                     />
 
@@ -570,7 +616,7 @@ export default function Inbox({
                         onToggleCustomerDetails={() => setShowCustomerDetails(!showCustomerDetails)}
                         onChangeState={changeThreadState}
                         onBack={() => setMobileChatOpen(false)}
-                        className={mobileChatOpen ? 'flex' : 'hidden md:flex'}
+                        className={mobileChatOpen ? 'flex' : 'hidden lg:flex'}
                         templates={templateList}
                         onSendTemplate={handleSendTemplate}
                     />
@@ -585,6 +631,7 @@ export default function Inbox({
                         />
                     )}
                 </div>
+                {!mobileChatOpen && <MobileTabBar />}
             </div>
         </>
     );
@@ -593,7 +640,7 @@ export default function Inbox({
 Inbox.layout = (page: React.ReactNode) => (
     <AppShell variant="sidebar">
         <ClientSidebar />
-        <main className="flex-1 h-dvh min-w-0 overflow-hidden flex flex-col bg-[#F4F7F9] dark:bg-[#0B0F17]">
+        <main className="flex-1 h-dvh min-w-0 overflow-hidden flex flex-col bg-background">
             {page}
         </main>
     </AppShell>

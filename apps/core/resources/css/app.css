@@ -9,13 +9,44 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Onest', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+
+    --text-2xs: 0.75rem;
+    --text-2xs--line-height: 1rem;
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.125rem;
+
+    /* RAVISN blue, taken from the chevrons in the logo. Also the colour of the AI. */
+    --color-brand-50: #eef7fe;
+    --color-brand-100: #d9edfc;
+    --color-brand-200: #b6dcf9;
+    --color-brand-300: #82c5f5;
+    --color-brand-400: #45a6ec;
+    --color-brand-500: #1a88d6;
+    --color-brand-600: #0b69b3;
+    --color-brand-700: #0a5592;
+    --color-brand-800: #0d4777;
+    --color-brand-900: #113c61;
+    --color-brand-950: #0b2640;
+
+    /* Neutrals lean towards the brand blue instead of plain grey. */
+    --color-slate-50: #f5f8fb;
+    --color-slate-100: #ebf0f5;
+    --color-slate-200: #dbe3eb;
+    --color-slate-300: #bfcbd8;
+    --color-slate-400: #8c9cae;
+    --color-slate-500: #56677a;
+    --color-slate-600: #435364;
+    --color-slate-700: #31404f;
+    --color-slate-800: #1e2b39;
+    --color-slate-900: #111c28;
+    --color-slate-950: #0a131d;
 
     /* The stock 600 shades miss WCAG AA (4.5:1) as text on our light surfaces. */
     --color-emerald-600: #007350;
@@ -24,7 +55,6 @@
     --color-amber-600: #a84300;
     --color-rose-500: #d60038;
     --color-rose-600: #c70036;
-    --color-slate-500: #56677f;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -71,74 +101,75 @@
 }
 
 :root {
-    --background: #eaf0f5;
-    --foreground: #101114;
-    --card: oklch(1 0 0);
-    --card-foreground: #101114;
-    --popover: oklch(1 0 0);
-    --popover-foreground: #101114;
-    --primary: #007565;
+    --background: #f3f6fa;
+    --foreground: #0e1a27;
+    --card: #ffffff;
+    --card-foreground: #0e1a27;
+    --popover: #ffffff;
+    --popover-foreground: #0e1a27;
+    --primary: #0b69b3;
     --primary-foreground: #ffffff;
-    --secondary: #e1e4e9;
-    --secondary-foreground: #1f2328;
-    --muted: #f4f6f8;
-    --muted-foreground: #5f636d;
-    --accent: #d9f4ee;
-    --accent-foreground: #007565;
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: #e4e7eb;
-    --input: #dce1e7;
-    --ring: #63ead5;
-    --chart-1: #00a88f;
-    --chart-2: #29c7ad;
-    --chart-3: #96d9cc;
-    --chart-4: #22c55e;
-    --chart-5: #ef4444;
-    --radius: 0.5rem;
-    --sidebar: #ffffff;
-    --sidebar-foreground: #111214;
-    --sidebar-primary: #007565;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #d9f4ee;
-    --sidebar-accent-foreground: #007565;
-    --sidebar-border: #edf0f3;
-    --sidebar-ring: #63ead5;
+    --secondary: #e4ebf2;
+    --secondary-foreground: #1e2b39;
+    --muted: #eef2f7;
+    --muted-foreground: #56677a;
+    --accent: #e6f2fc;
+    --accent-foreground: #0a5592;
+    --destructive: #c70036;
+    --destructive-foreground: #c70036;
+    --border: #dfe6ee;
+    --input: #cfd9e4;
+    --ring: #45a6ec;
+    /* 1 replies, 2 your team, 3 customers, 4 delivered, 5 failed. */
+    --chart-1: #0b69b3;
+    --chart-2: #e08a00;
+    --chart-3: #1aa391;
+    --chart-4: #007350;
+    --chart-5: #c70036;
+    --radius: 0.625rem;
+    --sidebar: #0b1a2b;
+    --sidebar-foreground: #b9c8d8;
+    --sidebar-primary: #45a6ec;
+    --sidebar-primary-foreground: #06121f;
+    --sidebar-accent: #17304a;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #1a2d42;
+    --sidebar-ring: #45a6ec;
 }
 
 .dark {
-    --background: #101418;
-    --foreground: oklch(0.985 0 0);
-    --card: #171c21;
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: #00c2a7;
-    --primary-foreground: #061312;
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: #12362f;
-    --accent-foreground: #63ead5;
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: #11161b;
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: #00c2a7;
-    --sidebar-primary-foreground: #061312;
-    --sidebar-accent: #12362f;
-    --sidebar-accent-foreground: #63ead5;
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --background: #0a131d;
+    --foreground: #edf3f9;
+    --card: #111c28;
+    --card-foreground: #edf3f9;
+    --popover: #162331;
+    --popover-foreground: #edf3f9;
+    --primary: #45a6ec;
+    --primary-foreground: #06121f;
+    --secondary: #1e2b39;
+    --secondary-foreground: #edf3f9;
+    --muted: #192634;
+    --muted-foreground: #9aabbd;
+    --accent: #15324c;
+    --accent-foreground: #b6dcf9;
+    --destructive: #d42a52;
+    --destructive-foreground: #ff8ba3;
+    --border: #213040;
+    --input: #2c3d4f;
+    --ring: #45a6ec;
+    --chart-1: #2f8fd6;
+    --chart-2: #f2a93b;
+    --chart-3: #25b58a;
+    --chart-4: #34c993;
+    --chart-5: #ff6b8a;
+    --sidebar: #070f18;
+    --sidebar-foreground: #a9bacb;
+    --sidebar-primary: #45a6ec;
+    --sidebar-primary-foreground: #06121f;
+    --sidebar-accent: #14293e;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #16263a;
+    --sidebar-ring: #45a6ec;
 }
 
 @layer base {
@@ -150,6 +181,36 @@
         @apply bg-background text-foreground;
         letter-spacing: 0;
     }
+
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+    }
+
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+
+    /* iOS zooms the page when a focused field is smaller than 16px. */
+    @media (pointer: coarse) {
+        input:not([type='checkbox'], [type='radio'], [type='range']),
+        select,
+        textarea {
+            font-size: 16px !important;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
 }
 
 @utility no-scrollbar {
@@ -160,3 +221,20 @@
     }
 }
 
+
+/* Space for the phone tab bar, including the home indicator. */
+@utility pb-tabbar {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+@utility pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* The logo's double chevron, once and very large, at the edge of a brand surface. */
+@utility bg-chevrons {
+    background-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 64" fill="%2345a6ec" fill-opacity=".09"%3E%3Cpath d="M0 0h18l22 32-22 32H0l22-32zM40 0h18l22 32-22 32H40l22-32z"/%3E%3C/svg%3E');
+    background-position: right -4rem center;
+    background-repeat: no-repeat;
+    background-size: auto 135%;
+}

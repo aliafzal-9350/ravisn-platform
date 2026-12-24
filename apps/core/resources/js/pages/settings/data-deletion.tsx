@@ -35,16 +35,16 @@ export default function SettingsDataDeletion() {
                 </div>
 
                 {/* Section 1: Self-Service Deletion */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400 ">
                             <Trash2 className="h-4 w-4" />
                             <span>Self-Service Erasure</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             Instant In-App Data Management &amp; Purging
                         </CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardDescription>
                             How you can remove connected channels, customer data, and knowledge documents instantly.
                         </CardDescription>
                     </CardHeader>
@@ -82,13 +82,13 @@ export default function SettingsDataDeletion() {
                 </Card>
 
                 {/* Section 2: Meta App Deletion Callback */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 ">
                             <Database className="h-4 w-4" />
                             <span>Meta Platform Callback</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             Meta User Data Deletion Callback Integration
                         </CardTitle>
                     </CardHeader>
@@ -103,13 +103,13 @@ export default function SettingsDataDeletion() {
                 </Card>
 
                 {/* Section 3: Request Full Tenant Eradication */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-red-600 dark:text-red-400 ">
                             <Clock className="h-4 w-4" />
                             <span>Complete Account Erasure</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             Formal Erasure Protocol &amp; SLA
                         </CardTitle>
                     </CardHeader>
@@ -118,7 +118,7 @@ export default function SettingsDataDeletion() {
                             To request complete, irreversible deletion of your entire tenant organization, database tables, and backup traces:
                         </p>
                         <blockquote className="rounded-lg border-l-4 border-amber-600 bg-amber-500/10 p-3 text-xs font-medium text-foreground">
-                            Email <a href="mailto:ravisn.uk@gmail.com" className="text-emerald-600 font-bold underline">ravisn.uk@gmail.com</a> with the subject line &quot;Data Deletion Request&quot; from your registered organization email address.
+                            Email <a href="mailto:ravisn.uk@gmail.com" className="text-brand-600 font-bold underline">ravisn.uk@gmail.com</a> with the subject line &quot;Data Deletion Request&quot; from your registered organization email address.
                         </blockquote>
                         <div className="space-y-1 pl-1">
                             <p>&bull; <strong className="text-foreground">Within 48 hours:</strong> All API credentials, access tokens, and background queues will be terminated.</p>
@@ -136,7 +136,7 @@ export default function SettingsDataDeletion() {
                             </div>
                             <div>
                                 <h4 className="text-xs font-bold text-foreground">Data Erasure Department</h4>
-                                <p className="text-[11px] text-muted-foreground font-mono">ravisn.uk@gmail.com</p>
+                                <p className="text-2xs text-muted-foreground tabular-nums">ravisn.uk@gmail.com</p>
                             </div>
                         </div>
                         <Button asChild variant="outline" size="sm" className="text-xs font-semibold gap-1.5">

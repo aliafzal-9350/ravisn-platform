@@ -32,16 +32,16 @@ export default function SettingsPrivacy() {
                 </div>
 
                 {/* Section 1: Data Security & Encryption Architecture */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-brand-600 dark:text-brand-400 ">
                             <Lock className="h-4 w-4" />
                             <span>Security</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             How customer data is protected
                         </CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardDescription>
                             What is encrypted, who receives it and how long it is kept.
                         </CardDescription>
                     </CardHeader>
@@ -61,13 +61,13 @@ export default function SettingsPrivacy() {
                 </Card>
 
                 {/* Section 2: Data Collection & Usage */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 ">
                             <Database className="h-4 w-4" />
                             <span>Data Collection Scope</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             Information Processed by RAVISN
                         </CardTitle>
                     </CardHeader>
@@ -80,20 +80,20 @@ export default function SettingsPrivacy() {
                             <li><strong className="text-foreground">Contact &amp; Campaign Records:</strong> Customer phone numbers, custom CRM attributes, and broadcast recipient lists.</li>
                             <li><strong className="text-foreground">Message Transcripts &amp; Webhooks:</strong> Inbound user chats, outbound agent responses, delivery status receipts (sent, delivered, read), and audio voice notes.</li>
                         </ul>
-                        <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-emerald-900 dark:text-emerald-200">
+                        <div className="rounded-lg border border-brand-500/20 bg-brand-500/5 p-3 text-brand-900 dark:text-brand-200">
                             <span className="font-semibold">No Sale of Personal Data:</span> RAVISN does not sell, rent, or trade user data or customer message histories to any third-party advertisers or data brokers.
                         </div>
                     </CardContent>
                 </Card>
 
                 {/* Section 3: Data Deletion & User Rights */}
-                <Card className="border-border/80 bg-card shadow-xs">
+                <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400 ">
                             <Trash2 className="h-4 w-4" />
                             <span>User Sovereignty</span>
                         </div>
-                        <CardTitle className="text-base font-bold text-foreground">
+                        <CardTitle>
                             Data Deletion &amp; Retention Protocols
                         </CardTitle>
                     </CardHeader>
@@ -112,12 +112,12 @@ export default function SettingsPrivacy() {
                 <div className="rounded-xl border border-border/80 bg-muted/20 p-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white shadow-xs">
                                 <Mail className="h-4 w-4" />
                             </div>
                             <div>
                                 <h4 className="text-xs font-bold text-foreground">Data Protection &amp; Legal Support</h4>
-                                <p className="text-[11px] text-muted-foreground font-mono">ravisn.uk@gmail.com</p>
+                                <p className="text-2xs text-muted-foreground tabular-nums">ravisn.uk@gmail.com</p>
                             </div>
                         </div>
                         <Button asChild variant="outline" size="sm" className="text-xs font-semibold gap-1.5">

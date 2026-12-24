@@ -132,8 +132,10 @@ export default function CampaignShow({
     const handleCancel = () => {
         if (!cancelAsked) {
             setCancelAsked(true);
+
             return;
         }
+
         setCancelAsked(false);
         setActioning(true);
         router.post(`/dashboard/campaigns/${campaign.id}/cancel`, {}, { onFinish: () => setActioning(false) });
@@ -151,7 +153,7 @@ export default function CampaignShow({
         {
             header: 'Phone Number',
             accessorKey: 'phone_number',
-            className: 'font-mono text-sm font-semibold',
+            className: 'tabular-nums text-sm font-semibold',
         },
         {
             header: 'Status',
@@ -162,7 +164,7 @@ export default function CampaignShow({
             header: 'Details / Errors',
             accessorKey: 'error_message',
             cell: (row) => (
-                <span className="text-xs font-medium text-rose-500">
+                <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
                     {row.error_message || '--'}
                 </span>
             ),
@@ -170,25 +172,25 @@ export default function CampaignShow({
         {
             header: 'Sent',
             accessorKey: 'sent_at',
-            className: 'font-mono text-xs text-muted-foreground',
+            className: 'tabular-nums text-xs text-muted-foreground',
             cell: (row) => row.sent_at || '--',
         },
         {
             header: 'Delivered',
             accessorKey: 'delivered_at',
-            className: 'font-mono text-xs text-muted-foreground',
+            className: 'tabular-nums text-xs text-muted-foreground',
             cell: (row) => row.delivered_at || '--',
         },
         {
             header: 'Read',
             accessorKey: 'read_at',
-            className: 'font-mono text-xs text-muted-foreground',
+            className: 'tabular-nums text-xs text-muted-foreground',
             cell: (row) => row.read_at || '--',
         },
         {
             header: 'Replied',
             accessorKey: 'replied_at',
-            className: 'font-mono text-xs text-muted-foreground',
+            className: 'tabular-nums text-xs text-muted-foreground',
             cell: (row) => row.replied_at || '--',
         },
     ];
@@ -211,21 +213,21 @@ export default function CampaignShow({
                 </div>
 
                 {/* Profile Title with Actions */}
-                <div className="flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="text-left">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold tracking-tight">
                                 {campaign.name}
                             </h1>
                             <StatusBadge status={campaign.status} />
                         </div>
                         <p className="mt-0.5 text-sm text-muted-foreground">
-                            Outbound:{' '}
+                            From{' '}
                             <span className="font-semibold text-foreground">
                                 {campaign.phone_number}
                             </span>{' '}
-                            | Message:{' '}
-                            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                            with{' '}
+                            <code className="rounded bg-muted px-1.5 py-0.5 tabular-nums text-xs">
                                 {campaign.message_label}
                             </code>
                         </p>
@@ -267,7 +269,7 @@ export default function CampaignShow({
                                 onClick={handleStart}
                                 disabled={actioning}
                                 size="sm"
-                                className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="gap-1.5"
                             >
                                 <Play className="h-4 w-4 fill-white" />
                                 <span>Start Campaign</span>
@@ -308,7 +310,7 @@ export default function CampaignShow({
                             disabled={actioning || deleting}
                             variant="outline"
                             size="sm"
-                            className="gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/50 dark:hover:bg-rose-950/20"
+                            className="gap-1.5 border-rose-200 text-rose-600 dark:text-rose-400 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/50 dark:hover:bg-rose-950/20"
                         >
                             <Trash2 className="h-4 w-4" />
                             <span>Delete</span>
@@ -337,7 +339,7 @@ export default function CampaignShow({
                     <div className="space-y-3 rounded-xl border bg-card p-6">
                         <div className="flex justify-between text-sm font-medium">
                             <span className="text-foreground">
-                                Dispatch Progress
+                                Sending progress
                             </span>
                             <span className="text-emerald-600 dark:text-emerald-500">
                                 {campaign.progress}% Completed
@@ -369,23 +371,23 @@ export default function CampaignShow({
                 )}
 
                 {/* Stats cards Grid */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+                <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
                     <StatCard
                         title="Sent"
                         value={campaign.sent_count}
-                        description="Submitted to Meta WABA"
+                        description="Handed to WhatsApp"
                         icon={Send}
                     />
                     <StatCard
                         title="Delivered"
                         value={campaign.delivered_count}
-                        description="Delivered to user phone"
+                        description="Reached the phone"
                         icon={CheckCircle}
                     />
                     <StatCard
                         title="Read"
                         value={campaign.read_count}
-                        description="Recipients opened message"
+                        description="Opened the message"
                         icon={MessageSquare}
                         className="border-blue-500/20 bg-blue-500/5 text-blue-600"
                     />
@@ -399,7 +401,7 @@ export default function CampaignShow({
                     <StatCard
                         title="Failed"
                         value={campaign.failed_count}
-                        description="Delivery attempts failed"
+                        description="Could not be delivered"
                         icon={AlertCircle}
                         className={
                             campaign.failed_count > 0
@@ -412,7 +414,7 @@ export default function CampaignShow({
                 {/* Detailed logs */}
                 <div className="mt-4 flex flex-col gap-4">
                     <h3 className="border-b pb-2 text-lg font-semibold">
-                        Recipient Delivery Trace
+                        Every recipient
                     </h3>
                     <DataTable
                         columns={columns}

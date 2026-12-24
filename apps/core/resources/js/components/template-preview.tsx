@@ -56,7 +56,7 @@ export function TemplatePreview({
                 return (
                     <span
                         key={index}
-                        className="inline-block rounded border border-emerald-300/30 bg-emerald-100 px-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                        className="inline-block rounded border border-brand-300/30 bg-brand-100 px-1 text-xs font-semibold text-brand-800 dark:bg-brand-950/50 dark:text-brand-300"
                     >
                         {customVal || `{{${varNum}}}`}
                     </span>
@@ -77,28 +77,28 @@ export function TemplatePreview({
     return (
         <div
             className={cn(
-                'relative mx-auto flex w-full max-w-sm flex-col items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 p-6 dark:border-zinc-800 dark:bg-zinc-950',
+                'relative mx-auto flex w-full max-w-sm flex-col items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-6 dark:border-slate-800 dark:bg-slate-950',
                 className,
             )}
         >
             {/* Header info */}
             <div className="absolute top-2 left-3 flex gap-2">
                 {category && (
-                    <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase dark:bg-zinc-800">
+                    <span className="rounded bg-slate-200 px-1.5 py-0.5 text-2xs font-bold text-muted-foreground dark:bg-slate-800">
                         {category}
                     </span>
                 )}
                 {language && (
-                    <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase dark:bg-zinc-800">
+                    <span className="rounded bg-slate-200 px-1.5 py-0.5 text-2xs font-bold text-muted-foreground dark:bg-slate-800">
                         {language}
                     </span>
                 )}
             </div>
 
             {/* Chat background simulation */}
-            <div className="mt-4 flex w-full flex-col space-y-1.5 rounded-lg border border-[#e1d9cd] bg-[#efeae2] p-4 shadow-inner dark:border-zinc-900 dark:bg-[#0b141a]">
+            <div className="mt-4 flex w-full flex-col space-y-1.5 rounded-lg border border-[#e1d9cd] bg-[#efeae2] p-4 shadow-inner dark:border-slate-900 dark:bg-[#0b141a]">
                 {/* Chat Bubble */}
-                <div className="relative max-w-[90%] self-start overflow-hidden rounded-lg rounded-tl-none border border-t-0 border-zinc-200/50 bg-white text-left text-foreground shadow-sm dark:border-zinc-800/20 dark:bg-[#1f2c34]">
+                <div className="relative max-w-[90%] self-start overflow-hidden rounded-lg rounded-tl-none border border-t-0 border-slate-200/50 bg-white text-left text-foreground shadow-sm dark:border-slate-800/20 dark:bg-[#1f2c34]">
                     {/* ── Media Header ── */}
                     {isMediaHeader && (
                         <>
@@ -111,16 +111,16 @@ export function TemplatePreview({
                                 />
                             ) : effectiveMediaType === 'IMAGE' ? (
                                 /* Placeholder when no image uploaded yet */
-                                <div className="flex h-28 w-full flex-col items-center justify-center gap-1.5 bg-zinc-200 dark:bg-zinc-800">
-                                    <Image className="h-7 w-7 text-zinc-400" />
-                                    <span className="text-[10px] text-zinc-400">
+                                <div className="flex h-28 w-full flex-col items-center justify-center gap-1.5 bg-slate-200 dark:bg-slate-800">
+                                    <Image className="h-7 w-7 text-slate-400" />
+                                    <span className="text-2xs text-slate-400">
                                         Image preview
                                     </span>
                                 </div>
                             ) : null}
 
                             {effectiveMediaType === 'VIDEO' && headerMediaUrl ? (
-                                <div className="relative flex h-28 w-full items-center justify-center bg-zinc-900">
+                                <div className="relative flex h-28 w-full items-center justify-center bg-slate-900">
                                     {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                                     <video
                                         src={headerMediaUrl}
@@ -128,29 +128,29 @@ export function TemplatePreview({
                                     />
                                     <div className="absolute inset-0 flex items-center justify-center">
                                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80">
-                                            <Film className="h-5 w-5 text-zinc-800" />
+                                            <Film className="h-5 w-5 text-slate-800" />
                                         </div>
                                     </div>
                                 </div>
                             ) : effectiveMediaType === 'VIDEO' ? (
-                                <div className="flex h-28 w-full flex-col items-center justify-center gap-1.5 bg-zinc-200 dark:bg-zinc-800">
-                                    <Film className="h-7 w-7 text-zinc-400" />
-                                    <span className="text-[10px] text-zinc-400">
+                                <div className="flex h-28 w-full flex-col items-center justify-center gap-1.5 bg-slate-200 dark:bg-slate-800">
+                                    <Film className="h-7 w-7 text-slate-400" />
+                                    <span className="text-2xs text-slate-400">
                                         Video preview
                                     </span>
                                 </div>
                             ) : null}
 
                             {effectiveMediaType === 'DOCUMENT' && (
-                                <div className="flex items-center gap-2.5 border-b border-zinc-100 bg-zinc-50 px-3 py-2.5 dark:border-zinc-700/50 dark:bg-zinc-800/50">
+                                <div className="flex items-center gap-2.5 border-b border-slate-100 bg-slate-50 px-3 py-2.5 dark:border-slate-700/50 dark:bg-slate-800/50">
                                     <div className="flex h-9 w-9 items-center justify-center rounded bg-rose-100 dark:bg-rose-900/30">
                                         <FileText className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="text-[11px] font-semibold text-foreground">
+                                        <span className="text-2xs font-semibold text-foreground">
                                             Document
                                         </span>
-                                        <span className="text-[10px] text-zinc-400">
+                                        <span className="text-2xs text-slate-400">
                                             PDF / DOC / DOCX
                                         </span>
                                     </div>
@@ -173,7 +173,7 @@ export function TemplatePreview({
                             {bodyText ? (
                                 replaceVariables(bodyText)
                             ) : (
-                                <span className="text-zinc-400 italic">
+                                <span className="text-slate-400 italic">
                                     Enter template body text...
                                 </span>
                             )}
@@ -181,13 +181,13 @@ export function TemplatePreview({
 
                         {/* Footer */}
                         {footerText && (
-                            <div className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <div className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
                                 {replaceVariables(footerText)}
                             </div>
                         )}
 
                         {/* Time Stamp */}
-                        <div className="mt-1 text-right font-mono text-[9px] text-zinc-400 dark:text-zinc-500">
+                        <div className="mt-1 text-right tabular-nums text-2xs text-slate-400 dark:text-slate-500">
                             {new Date().toLocaleTimeString([], {
                                 hour: '2-digit',
                                 minute: '2-digit',
@@ -202,7 +202,7 @@ export function TemplatePreview({
                         {buttons.map((btn, index) => (
                             <div
                                 key={index}
-                                className="flex cursor-pointer items-center justify-center rounded-lg border border-zinc-200/50 bg-white px-3 py-2 text-center text-xs font-semibold text-sky-600 shadow-sm transition-colors hover:bg-zinc-50 dark:border-zinc-800/20 dark:bg-[#1f2c34] dark:text-sky-400 dark:hover:bg-zinc-800/50"
+                                className="flex cursor-pointer items-center justify-center rounded-lg border border-slate-200/50 bg-white px-3 py-2 text-center text-xs font-semibold text-sky-600 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-800/20 dark:bg-[#1f2c34] dark:text-sky-400 dark:hover:bg-slate-800/50"
                             >
                                 {btn.type === 'QUICK_REPLY' && (
                                     <CornerDownLeft className="mr-1.5 h-3 w-3 shrink-0" />

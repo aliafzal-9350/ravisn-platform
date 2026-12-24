@@ -31,7 +31,7 @@ export function NavFooter({
                             <SidebarMenuItem key={item.title}>
                                 <SidebarMenuButton
                                     asChild
-                                    className="text-neutral-600 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-neutral-100"
+                                    className="text-slate-600 hover:text-slate-800 dark:text-slate-300 dark:hover:text-slate-100"
                                 >
                                     {isExternal ? (
                                         <a

@@ -1,5 +1,5 @@
 import { Head, Link, router, usePoll } from '@inertiajs/react';
-import { Lightbulb, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -121,17 +121,17 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
     return (
         <>
             <Head title="Insights" />
-            <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-1 py-2 text-left">
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 pb-5">
+            <div className="flex flex-col gap-6 text-left">
+                <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-foreground">
-                            <Lightbulb className="h-6 w-6" /> Insights
+                        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem] md:leading-9">
+                            Insights
                         </h1>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
                             What customers wrote about in the last {days} days, what the AI could not answer, and how good the replies were.
                         </p>
                         {last && (
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
                                 Last report: {dateTime(last.finished_at)}, {last.replies_checked} replies checked.
                             </p>
                         )}
@@ -160,8 +160,8 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm">What customers write about</CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardTitle>What customers write about</CardTitle>
+                        <CardDescription>
                             {chats.read < chats.total ? `The latest ${chats.read} of ${chats.total} chats.` : `${chats.read} chats.`}
                         </CardDescription>
                     </CardHeader>
@@ -204,8 +204,8 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm">Questions the AI could not answer</CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardTitle>Questions the AI could not answer</CardTitle>
+                        <CardDescription>
                             Check the answer and add it. The AI uses it for the next customer who asks. Nothing is added without you.
                         </CardDescription>
                     </CardHeader>
@@ -221,8 +221,8 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm">Quality of replies</CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardTitle>Quality of replies</CardTitle>
+                        <CardDescription>
                             An AI model scores each reply from 1 (bad) to 5 (very good). It can be wrong, so read the chat before you judge a colleague.
                         </CardDescription>
                     </CardHeader>
@@ -242,7 +242,13 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
                                         {POINTS.map(([key, label]) => (
                                             <div key={key} className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-2">
                                                 <span className="text-muted-foreground">{label}</span>
-                                                <Progress value={group[key]} max={5} className="h-2" aria-hidden />
+                                                <Progress
+                                                    value={group[key]}
+                                                    max={5}
+                                                    // Blue is the AI and amber is the team, as everywhere else.
+                                                    className={group.by_ai ? 'h-2' : 'h-2 *:bg-chart-2'}
+                                                    aria-hidden
+                                                />
                                                 <span className="text-right font-semibold tabular-nums">{group[key].toFixed(1)}</span>
                                             </div>
                                         ))}
@@ -266,7 +272,7 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
                                             </div>
                                             <p className="break-words text-foreground">{reply.text}</p>
                                             {reply.problem && <p className="text-muted-foreground">{reply.problem}</p>}
-                                            <Link href={chatLink(reply.thread_id)} className="w-fit text-foreground underline underline-offset-2">
+                                            <Link href={chatLink(reply.thread_id)} className="inline-flex min-h-10 w-fit items-center text-sm font-medium text-foreground underline underline-offset-2 md:min-h-8">
                                                 Open chat
                                             </Link>
                                         </li>

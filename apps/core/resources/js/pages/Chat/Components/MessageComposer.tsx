@@ -1,4 +1,3 @@
-import * as React from 'react';
 import {
     FileText,
     Lock,
@@ -8,6 +7,7 @@ import {
     StickyNote,
     Zap,
 } from 'lucide-react';
+import * as React from 'react';
 import {
     Dialog,
     DialogContent,
@@ -108,8 +108,12 @@ export function MessageComposer({
 
     // Filter canned replies based on query after slash
     const filteredCanned = React.useMemo(() => {
-        if (!cannedQuery) return PREAPPROVED_CANNED_REPLIES;
+        if (!cannedQuery) {
+return PREAPPROVED_CANNED_REPLIES;
+}
+
         const q = cannedQuery.toLowerCase();
+
         return PREAPPROVED_CANNED_REPLIES.filter(
             (c) =>
                 c.shortcut.toLowerCase().includes(q) ||
@@ -129,6 +133,7 @@ export function MessageComposer({
         const slashIndex = textBeforeCursor.lastIndexOf('/');
 
         let newText: string;
+
         if (slashIndex !== -1) {
             newText = currentText.slice(0, slashIndex) + reply.body + currentText.slice(cursorPosition);
         } else {
@@ -149,13 +154,19 @@ export function MessageComposer({
     };
 
     const handleSend = async () => {
-        if (!text.trim() || sending || isTextLocked) return;
+        if (!text.trim() || sending || isTextLocked) {
+return;
+}
+
         setSending(true);
+
         try {
             const success = await onSendMessage(text.trim(), mode === 'note');
+
             if (success) {
                 setText('');
                 setShowCannedPopover(false);
+
                 if (textareaRef.current) {
                     textareaRef.current.style.height = 'auto';
                 }
@@ -171,21 +182,28 @@ export function MessageComposer({
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 setSelectedCannedIndex((prev) => (prev + 1) % filteredCanned.length);
+
                 return;
             }
+
             if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 setSelectedCannedIndex((prev) => (prev - 1 + filteredCanned.length) % filteredCanned.length);
+
                 return;
             }
+
             if (e.key === 'Enter' || e.key === 'Tab') {
                 e.preventDefault();
                 insertCannedReply(filteredCanned[selectedCannedIndex]);
+
                 return;
             }
+
             if (e.key === 'Escape') {
                 e.preventDefault();
                 setShowCannedPopover(false);
+
                 return;
             }
         }
@@ -219,8 +237,12 @@ export function MessageComposer({
     };
 
     const filteredTemplates = React.useMemo(() => {
-        if (!templateSearch.trim()) return templates;
+        if (!templateSearch.trim()) {
+return templates;
+}
+
         const q = templateSearch.toLowerCase();
+
         return templates.filter((t) =>
             t.name.toLowerCase().includes(q) ||
             (t.category && t.category.toLowerCase().includes(q))
@@ -228,10 +250,15 @@ export function MessageComposer({
     }, [templates, templateSearch]);
 
     const handleDispatchTemplate = async (template: MetaTemplateItem) => {
-        if (!onSendTemplate || templateSending) return;
+        if (!onSendTemplate || templateSending) {
+return;
+}
+
         setTemplateSending(true);
+
         try {
             const success = await onSendTemplate(template.id, template.name);
+
             if (success) {
                 setShowTemplatesModal(false);
                 setSelectedTemplate(null);
@@ -243,7 +270,7 @@ export function MessageComposer({
 
     return (
         <>
-            <div className="p-3 lg:p-4 bg-background border-t border-[#E2E8F0] dark:border-[#1E293B] relative">
+            <div className="relative bg-card border-t px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-4">
                 {/* 24-Hour Meta Window Expired Banner */}
                 {isWindowExpired && mode === 'reply' && (
                     <div className="mb-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200 shadow-xs animate-in fade-in duration-200">
@@ -253,10 +280,10 @@ export function MessageComposer({
                             </div>
                             <div className="leading-relaxed">
                                 <p className="font-semibold text-amber-950 dark:text-amber-100">
-                                    Meta 24-Hour Messaging Window Closed (Error 131047)
+                                    The 24-hour reply window has closed
                                 </p>
-                                <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
-                                    Meta restricts standard free-form text outside 24h. You must send a pre-approved template to re-engage {customerName}.
+                                <p className="text-2xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                                    WhatsApp only allows an approved template now. When {customerName} answers, you can write freely again.
                                 </p>
                             </div>
                         </div>
@@ -275,19 +302,19 @@ export function MessageComposer({
                 {showCannedPopover && (
                     <div
                         ref={cannedPopoverRef}
-                        className="absolute left-4 right-4 bottom-[calc(100%-8px)] mb-2 max-w-md bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden z-40 animate-in fade-in slide-in-from-bottom-2 duration-150"
+                        className="absolute left-4 right-4 bottom-[calc(100%-8px)] mb-2 max-w-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden z-40 animate-in fade-in slide-in-from-bottom-2 duration-150"
                     >
                         <div className="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200/70 dark:border-slate-700 flex items-center justify-between text-xs">
                             <div className="flex items-center gap-1.5 font-bold text-foreground">
                                 <Zap className="h-3.5 w-3.5 text-amber-500" />
-                                <span>Canned Responses</span>
+                                <span>Saved replies</span>
                                 {cannedQuery && (
-                                    <span className="font-mono text-[11px] px-1.5 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                                    <span className="tabular-nums text-2xs px-1.5 py-0.2 rounded-md bg-brand-100 dark:bg-brand-950/60 text-brand-800 dark:text-brand-300">
                                         /{cannedQuery}
                                     </span>
                                 )}
                             </div>
-                            <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                            <span className="text-2xs text-muted-foreground flex items-center gap-1">
                                 <span>↑↓ Navigate</span>
                                 <span>•</span>
                                 <span>↵ Select</span>
@@ -304,6 +331,7 @@ export function MessageComposer({
                             ) : (
                                 filteredCanned.map((reply, idx) => {
                                     const isSelected = idx === selectedCannedIndex;
+
                                     return (
                                         <button
                                             key={reply.shortcut}
@@ -312,15 +340,15 @@ export function MessageComposer({
                                             onMouseEnter={() => setSelectedCannedIndex(idx)}
                                             className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer flex items-start gap-2.5 ${
                                                 isSelected
-                                                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-foreground'
+                                                    ? 'bg-brand-50 dark:bg-brand-950/50 text-foreground'
                                                     : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 text-muted-foreground'
                                             }`}
                                         >
                                             <div className="shrink-0 mt-0.5">
                                                 <span
-                                                    className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] font-bold border ${
+                                                    className={`px-1.5 py-0.5 rounded-md tabular-nums text-2xs font-bold border ${
                                                         isSelected
-                                                            ? 'bg-emerald-600 text-white border-emerald-600'
+                                                            ? 'bg-brand-600 text-white border-brand-600'
                                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                                                     }`}
                                                 >
@@ -332,11 +360,11 @@ export function MessageComposer({
                                                     <p className="text-xs font-semibold text-foreground truncate">
                                                         {reply.title}
                                                     </p>
-                                                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground shrink-0">
+                                                    <span className="text-2xs text-muted-foreground shrink-0">
                                                         {reply.category}
                                                     </span>
                                                 </div>
-                                                <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                                                <p className="text-2xs text-muted-foreground truncate mt-0.5">
                                                     {reply.body}
                                                 </p>
                                             </div>
@@ -350,31 +378,31 @@ export function MessageComposer({
 
                 {/* Outer Composer Card */}
                 <div
-                    className={`rounded-xl border shadow-xs overflow-hidden transition-all ${
+                    className={`rounded-xl border overflow-hidden transition-all ${
                         mode === 'note'
                             ? 'border-amber-400/80 dark:border-amber-700/80 bg-amber-50/20 dark:bg-amber-950/20 focus-within:border-amber-500'
                             : isTextLocked
-                            ? 'border-amber-300 dark:border-amber-800/60 bg-slate-50/50 dark:bg-[#0E1524]'
-                            : 'border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#131B2E] focus-within:border-[#027A48]/50 dark:focus-within:border-emerald-500/50'
+                            ? 'border-amber-300 dark:border-amber-800/60 bg-slate-50/50 dark:bg-slate-900'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus-within:border-brand-600/50 dark:focus-within:border-brand-500/50'
                     }`}
                 >
                     {/* Mode Tabs / Toggles */}
-                    <div className="flex items-center justify-between px-3.5 pt-2 border-b border-[#E2E8F0]/60 dark:border-[#1E293B]/60">
+                    <div className="flex items-center justify-between px-3.5 pt-2 border-b border-slate-200/60 dark:border-slate-800/60">
                         <div className="flex items-center gap-4">
                             <button
                                 type="button"
                                 onClick={() => setMode('reply')}
-                                className={`pb-1.5 text-xs font-semibold whitespace-nowrap transition-all relative cursor-pointer ${
+                                className={`pb-2 pt-1 text-xs font-medium whitespace-nowrap transition-all relative cursor-pointer ${
                                     mode === 'reply'
                                         ? isWindowExpired
                                             ? 'text-amber-600 dark:text-amber-400 border-b-2 border-amber-600 dark:border-amber-400'
-                                            : 'text-[#027A48] dark:text-emerald-400 border-b-2 border-[#027A48] dark:border-emerald-400'
+                                            : 'text-brand-600 dark:text-brand-400 border-b-2 border-brand-600 dark:border-brand-400'
                                         : 'text-muted-foreground hover:text-foreground'
                                 }`}
                             >
                                 <span className="inline-flex items-center gap-1.5">
                                     <MessageSquare className="h-3.5 w-3.5" />
-                                    <span>Reply to Customer</span>
+                                    <span>Reply</span>
                                     {isWindowExpired && <Lock className="h-3 w-3 text-amber-500 ml-0.5" />}
                                 </span>
                             </button>
@@ -382,7 +410,7 @@ export function MessageComposer({
                             <button
                                 type="button"
                                 onClick={() => setMode('note')}
-                                className={`pb-1.5 text-xs font-semibold whitespace-nowrap transition-all relative cursor-pointer ${
+                                className={`pb-2 pt-1 text-xs font-medium whitespace-nowrap transition-all relative cursor-pointer ${
                                     mode === 'note'
                                         ? 'text-amber-600 dark:text-amber-400 border-b-2 border-amber-600 dark:border-amber-400'
                                         : 'text-muted-foreground hover:text-foreground'
@@ -390,15 +418,15 @@ export function MessageComposer({
                             >
                                 <span className="inline-flex items-center gap-1.5">
                                     <StickyNote className="h-3.5 w-3.5 text-amber-500" />
-                                    <span>Internal Staff Note</span>
+                                    <span>Team note</span>
                                 </span>
                             </button>
                         </div>
 
                         {mode === 'note' && (
-                            <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400 pb-1">
+                            <span className="hidden sm:inline-flex items-center gap-1 text-2xs font-semibold text-amber-700 dark:text-amber-400 pb-1">
                                 <Lock className="h-3 w-3" />
-                                <span>Visible to team only · Never sent to customer</span>
+                                <span>Only your team sees this</span>
                             </span>
                         )}
                     </div>
@@ -413,7 +441,7 @@ export function MessageComposer({
                                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition-transform active:scale-95 cursor-pointer"
                                 >
                                     <Lock className="h-3.5 w-3.5" />
-                                    <span>24h Window Closed · Open Templates Selector</span>
+                                    <span>Choose a template</span>
                                 </button>
                             </div>
                         )}
@@ -427,25 +455,25 @@ export function MessageComposer({
                             disabled={disabled || sending || isTextLocked}
                             placeholder={
                                 isTextLocked
-                                    ? `Direct text message is locked outside the 24-hour service window.`
+                                    ? 'Choose a template to write to this customer.'
                                     : mode === 'reply'
-                                    ? `Type message to ${customerName}... (Type / for quick replies)`
-                                    : `Write private internal note about ${customerName} (staff only)...`
+                                    ? 'Write a reply, or type / for saved replies'
+                                    : 'Write a note for your team'
                             }
-                            className={`w-full resize-none bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none leading-relaxed ${
+                            className={`w-full resize-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none leading-relaxed ${
                                 isTextLocked ? 'opacity-30 cursor-not-allowed select-none' : ''
                             }`}
                         />
                     </div>
 
                     {/* Bottom Action Toolbar */}
-                    <div className="px-3 pb-2.5 pt-1 flex items-center justify-between gap-2 border-t border-[#E2E8F0]/40 dark:border-[#1E293B]/40">
+                    <div className="px-3 pb-2.5 pt-1 flex items-center justify-between gap-2 border-t border-slate-200/40 dark:border-slate-800/40">
                         {/* Left Action Pills */}
                         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                             <button
                                 type="button"
                                 onClick={() => setShowTemplatesModal(true)}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors shrink-0 cursor-pointer ${
+                                className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-md text-xs font-medium transition-colors shrink-0 cursor-pointer ${
                                     isWindowExpired
                                         ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 hover:bg-amber-200'
                                         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -460,30 +488,30 @@ export function MessageComposer({
                                 onClick={() => {
                                     setShowCannedPopover(!showCannedPopover);
                                     setCannedQuery('');
-                                    if (textareaRef.current) textareaRef.current.focus();
+
+                                    if (textareaRef.current) {
+textareaRef.current.focus();
+}
                                 }}
                                 disabled={isTextLocked}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                                title="Open canned responses (or press /)"
+                                className="inline-flex items-center gap-1 h-9 px-2.5 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                title="Open saved replies (or press /)"
                             >
                                 <Zap className="h-3 w-3 text-amber-500" />
-                                <span>/ Canned</span>
+                                <span>Saved replies</span>
                             </button>
                         </div>
 
                         {/* Right Send Button */}
                         <div className="flex items-center gap-2 shrink-0">
-                            <span className="hidden md:inline text-[10px] text-muted-foreground">
-                                ↵ Send
-                            </span>
                             <button
                                 type="button"
                                 onClick={handleSend}
                                 disabled={!text.trim() || disabled || sending || isTextLocked}
-                                className={`inline-flex items-center justify-center gap-1.5 text-white text-xs font-semibold px-4 py-1.5 rounded-lg shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+                                className={`inline-flex items-center justify-center gap-1.5 text-white text-xs font-semibold h-10 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
                                     mode === 'note'
                                         ? 'bg-amber-600 hover:bg-amber-700 active:bg-amber-800'
-                                        : 'bg-[#027A48] hover:bg-[#026838] active:bg-[#015828]'
+                                        : 'bg-brand-600 hover:bg-brand-700 active:bg-brand-800'
                                 }`}
                             >
                                 {sending ? (
@@ -507,14 +535,14 @@ export function MessageComposer({
 
             {/* Meta Templates Selector Dialog */}
             <Dialog open={showTemplatesModal} onOpenChange={setShowTemplatesModal}>
-                <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden bg-background border-border">
+                <DialogContent className="sm:max-w-2xl max-h-[85dvh] flex flex-col p-0 overflow-hidden bg-background border-border">
                     <DialogHeader className="p-5 pb-3 border-b border-border">
                         <DialogTitle className="text-base font-bold flex items-center gap-2">
-                            <FileText className="h-4 w-4 text-[#027A48]" />
-                            <span>Select Approved Meta WhatsApp Template</span>
+                            <FileText className="h-4 w-4 text-brand-600" />
+                            <span>Choose a template</span>
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground">
-                            Required to message {customerName} outside the 24-hour customer window under Meta's rules.
+                            Approved messages you can send to {customerName} at any time.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -527,7 +555,7 @@ export function MessageComposer({
                                 value={templateSearch}
                                 onChange={(e) => setTemplateSearch(e.target.value)}
                                 placeholder="Search templates by name, category..."
-                                className="w-full pl-9 pr-4 py-2 rounded-lg text-xs bg-background border border-border focus:outline-none focus:border-[#027A48]"
+                                className="w-full pl-9 pr-4 py-2 rounded-lg text-xs bg-background border border-border focus:outline-none focus:border-brand-600"
                             />
                         </div>
                     </div>
@@ -541,21 +569,22 @@ export function MessageComposer({
                         ) : (
                             filteredTemplates.map((tpl) => {
                                 const isSelected = selectedTemplate?.id === tpl.id;
+
                                 return (
                                     <div
                                         key={tpl.id}
                                         onClick={() => setSelectedTemplate(tpl)}
                                         className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                                             isSelected
-                                                ? 'border-[#027A48] bg-emerald-50/30 dark:bg-emerald-950/20'
+                                                ? 'border-brand-600 bg-brand-50/30 dark:bg-brand-950/20'
                                                 : 'border-border hover:border-slate-300 dark:hover:border-slate-700 bg-background'
                                         }`}
                                     >
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="font-mono text-xs font-bold text-foreground">
+                                            <span className="tabular-nums text-xs font-bold text-foreground">
                                                 {tpl.name}
                                             </span>
-                                            <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                                            <span className="text-2xs px-2 py-0.5 rounded-full font-semibold bg-brand-100 dark:bg-brand-950 text-brand-800 dark:text-brand-300">
                                                 {tpl.category || 'MARKETING'}
                                             </span>
                                         </div>
@@ -578,9 +607,9 @@ export function MessageComposer({
                             type="button"
                             disabled={!selectedTemplate || templateSending}
                             onClick={() => selectedTemplate && handleDispatchTemplate(selectedTemplate)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#027A48] hover:bg-[#026838] text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-xs"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-xs"
                         >
-                            {templateSending ? 'Sending Template...' : 'Send Template to Customer'}
+                            {templateSending ? 'Sending Template...' : 'Send template'}
                         </button>
                     </div>
                 </DialogContent>

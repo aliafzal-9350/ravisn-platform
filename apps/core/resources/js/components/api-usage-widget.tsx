@@ -65,7 +65,7 @@ export function ApiUsageWidget({ apiUsage }: ApiUsageWidgetProps) {
             count: data.categories?.service?.count ?? 0,
             cost: data.categories?.service?.cost ?? '0.00',
             icon: MessageSquare,
-            color: 'text-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/20',
+            color: 'text-brand-500 bg-brand-500/10 dark:bg-brand-500/20',
         },
     ];
 
@@ -73,7 +73,7 @@ export function ApiUsageWidget({ apiUsage }: ApiUsageWidgetProps) {
         <Card className="overflow-hidden border border-border/50 bg-card shadow-sm transition-all duration-300 hover:shadow-md">
             <CardHeader className="border-b border-border/40 pb-4">
                 <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
-                    <span className="font-mono text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                    <span className="tabular-nums text-sm font-semibold text-brand-600 dark:text-brand-400">
                         &lt;/&gt;
                     </span>
                     <span>WhatsApp API Usage (USD)</span>
@@ -83,7 +83,7 @@ export function ApiUsageWidget({ apiUsage }: ApiUsageWidgetProps) {
                 <div className="grid gap-6 md:grid-cols-12">
                     {/* Left Section: Message Delivery Stats */}
                     <div className="md:col-span-7 lg:col-span-8">
-                        <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <h4 className="mb-3 text-xs font-semibold text-muted-foreground">
                             Category Breakdown
                         </h4>
                         <div className="grid grid-cols-2 gap-4">
@@ -114,13 +114,13 @@ export function ApiUsageWidget({ apiUsage }: ApiUsageWidgetProps) {
                     </div>
 
                     {/* Right Section: Total Aggregation Block */}
-                    <div className="flex flex-col justify-between rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent p-5 dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-transparent md:col-span-5 lg:col-span-4">
+                    <div className="flex flex-col justify-between rounded-xl border border-brand-500/20 bg-gradient-to-br from-brand-500/10 via-brand-500/5 to-transparent p-5 dark:from-brand-950/40 dark:via-brand-950/20 dark:to-transparent md:col-span-5 lg:col-span-4">
                         <div>
                             <div className="mb-4 flex items-center justify-between">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                                <span className="text-xs font-semibold text-brand-700 dark:text-brand-300">
                                     Summary
                                 </span>
-                                <div className="rounded-full bg-emerald-500/20 p-2 text-emerald-600 dark:text-emerald-400">
+                                <div className="rounded-full bg-brand-500/20 p-2 text-brand-600 dark:text-brand-400">
                                     <DollarSign className="h-5 w-5" />
                                 </div>
                             </div>
@@ -130,16 +130,16 @@ export function ApiUsageWidget({ apiUsage }: ApiUsageWidgetProps) {
                                     <span className="text-xs font-medium text-muted-foreground">
                                         Total Sent
                                     </span>
-                                    <div className="text-3xl font-extrabold tracking-tight text-foreground">
+                                    <div className="text-3xl font-bold tracking-tight text-foreground">
                                         {(data.total_sent ?? 0).toLocaleString()}
                                     </div>
                                 </div>
 
-                                <div className="border-t border-emerald-500/20 pt-3">
+                                <div className="border-t border-brand-500/20 pt-3">
                                     <span className="text-xs font-medium text-muted-foreground">
                                         Total Cost
                                     </span>
-                                    <div className="text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">
+                                    <div className="text-3xl font-bold tracking-tight text-brand-600 dark:text-brand-400">
                                         ${data.total_cost ?? '0.00'}
                                     </div>
                                 </div>
@@ -147,7 +147,7 @@ export function ApiUsageWidget({ apiUsage }: ApiUsageWidgetProps) {
                         </div>
 
                         <div className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Send className="h-3.5 w-3.5 text-emerald-500" />
+                            <Send className="h-3.5 w-3.5 text-brand-500" />
                             <span>Meta US Conversation Rates</span>
                         </div>
                     </div>

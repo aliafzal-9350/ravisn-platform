@@ -1,7 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Bot } from 'lucide-react';
 import * as React from 'react';
 import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -93,7 +93,7 @@ function Records({
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-sm">{title}</CardTitle>
+                <CardTitle>{title}</CardTitle>
             </CardHeader>
             <CardContent>
                 {records.length === 0 && <p className="text-xs text-muted-foreground">{empty}</p>}
@@ -137,22 +137,17 @@ export default function AiActionsIndex({ settings, bookings, orders, followUps, 
 
     return (
         <>
-            <Head title="AI Actions" />
-            <div className="mx-auto flex max-w-5xl flex-col gap-6 px-1 py-2 text-left">
-                <div className="border-b border-border/80 pb-5">
-                    <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-foreground">
-                        <Bot className="h-6 w-6" /> AI Actions
-                    </h1>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        The AI can take bookings, cash-on-delivery orders and follow-up requests in chat. It always shows the customer the details
-                        and waits for their yes. When it is unsure, it hands the chat to your team.
-                    </p>
-                </div>
+            <Head title="Bookings and orders" />
+            <div className="flex flex-col gap-6 text-left">
+                <PageHeader
+                    title="Bookings and orders"
+                    description="The AI can take bookings, cash-on-delivery orders and follow-up requests in chat. It always shows the customer the details and waits for their yes. When it is unsure, it hands the chat to your team."
+                />
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm">Settings</CardTitle>
-                        <CardDescription className="text-xs">The AI only uses these prices and hours.</CardDescription>
+                        <CardTitle>Settings</CardTitle>
+                        <CardDescription>The AI only uses these prices and hours.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={save} className="flex flex-col gap-5">
@@ -284,8 +279,8 @@ export default function AiActionsIndex({ settings, bookings, orders, followUps, 
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm">Activity record</CardTitle>
-                        <CardDescription className="text-xs">The last 50 steps by the AI, customers and your team.</CardDescription>
+                        <CardTitle>Activity record</CardTitle>
+                        <CardDescription>The last 50 steps by the AI, customers and your team.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         {events.length === 0 && <p className="text-xs text-muted-foreground">Nothing recorded yet.</p>}

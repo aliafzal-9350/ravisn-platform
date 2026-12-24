@@ -41,6 +41,7 @@ import {
     UserRoundCog,
     Users,
     Workflow,
+    Play,
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -265,7 +266,7 @@ const categories: CatalogItem['category'][] = [
 ];
 
 const colorClasses: Record<string, string> = {
-    emerald: 'bg-emerald-600 text-white',
+    emerald: 'bg-brand-600 text-white',
     violet: 'bg-violet-500 text-white',
     purple: 'bg-purple-500 text-white',
     green: 'bg-green-500 text-white',
@@ -279,33 +280,33 @@ function StartNode({ data }: NodeProps<FlowNode<FlowNodeData>>) {
     const nodeData = data as FlowNodeData;
 
     return (
-        <div className="w-[320px] overflow-hidden rounded-[24px] border-2 border-emerald-600 bg-white shadow-2xl shadow-zinc-900/10 dark:bg-zinc-950">
-            <div className="bg-emerald-600 px-5 py-4 text-left text-white">
-                <div className="text-xl font-black">Start Bot</div>
+        <div className="w-[320px] overflow-hidden rounded-[24px] border-2 border-brand-600 bg-white shadow-2xl shadow-slate-900/10 dark:bg-slate-950">
+            <div className="bg-brand-600 px-5 py-4 text-left text-white">
+                <div className="text-xl font-bold">Start Bot</div>
                 <div className="text-xs font-semibold text-white/80">
                     {nodeData.subtitle}
                 </div>
             </div>
             <div className="space-y-3 p-5 text-left">
-                <h3 className="text-sm font-black text-zinc-900 dark:text-zinc-50">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                     Dynamic variables (click to copy)
                 </h3>
                 {variables.map((variable) => (
                     <button
                         key={variable.token}
                         type="button"
-                        className="flex w-full items-center justify-between gap-4 rounded-xl border bg-zinc-50 px-4 py-2 text-left transition hover:border-emerald-400 hover:bg-emerald-50 dark:bg-zinc-900 dark:hover:bg-emerald-950/30"
+                        className="flex w-full items-center justify-between gap-4 rounded-xl border bg-slate-50 px-4 py-2 text-left transition hover:border-brand-400 hover:bg-brand-50 dark:bg-slate-900 dark:hover:bg-brand-950/30"
                         onClick={() => {
                             navigator.clipboard.writeText(variable.token);
                             toast.success('Variable copied: ' + variable.token);
                         }}
                     >
-                        <Copy className="h-4 w-4 text-zinc-500" />
+                        <Copy className="h-4 w-4 text-slate-500" />
                         <span>
-                            <span className="block font-mono text-sm font-black text-emerald-700 dark:text-emerald-300">
+                            <span className="block font-mono text-sm font-bold text-brand-700 dark:text-brand-300">
                                 {variable.token}
                             </span>
-                            <span className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                            <span className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
                                 {variable.label}
                             </span>
                         </span>
@@ -313,7 +314,7 @@ function StartNode({ data }: NodeProps<FlowNode<FlowNodeData>>) {
                 ))}
             </div>
             <Handle
-                className="!h-4 !w-4 !border-2 !border-white !bg-emerald-600"
+                className="!h-4 !w-4 !border-2 !border-white !bg-brand-600"
                 position={Position.Right}
                 type="source"
             />
@@ -330,7 +331,7 @@ function ActionNode({ data, selected }: NodeProps<FlowNode<FlowNodeData>>) {
         | 'idle'
         | undefined;
 
-    let borderClass = 'border-zinc-200 dark:border-zinc-800';
+    let borderClass = 'border-slate-200 dark:border-slate-800';
     let ringClass = '';
     let statusLabel = null;
 
@@ -338,15 +339,15 @@ function ActionNode({ data, selected }: NodeProps<FlowNode<FlowNodeData>>) {
         borderClass = 'border-amber-500 scale-105';
         ringClass = 'ring-4 ring-amber-500/30 animate-pulse';
         statusLabel = (
-            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-600">
+            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-2xs font-bold text-amber-600">
                 Running...
             </span>
         );
     } else if (simulatedStatus === 'success') {
         borderClass = 'border-emerald-500';
-        ringClass = 'ring-4 ring-emerald-500/20';
+        ringClass = 'ring-4 ring-brand-500/20';
         statusLabel = (
-            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600">
+            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-2xs font-bold text-emerald-600">
                 ✓ Success
             </span>
         );
@@ -354,21 +355,21 @@ function ActionNode({ data, selected }: NodeProps<FlowNode<FlowNodeData>>) {
         borderClass = 'border-rose-500';
         ringClass = 'ring-4 ring-rose-500/20';
         statusLabel = (
-            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
+            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-2xs font-bold text-rose-600 dark:text-rose-400">
                 ✗ Skipped / stopped
             </span>
         );
     } else if (selected) {
-        borderClass = 'border-emerald-600';
-        ringClass = 'ring-4 ring-emerald-500/10';
+        borderClass = 'border-brand-600';
+        ringClass = 'ring-4 ring-brand-500/10';
     }
 
     return (
         <div
-            className={`w-[260px] rounded-2xl border bg-white shadow-xl transition-all duration-300 dark:bg-zinc-950 ${borderClass} ${ringClass}`}
+            className={`w-[260px] rounded-2xl border bg-white shadow-xl transition-all duration-300 dark:bg-slate-950 ${borderClass} ${ringClass}`}
         >
             <Handle
-                className="!h-3 !w-3 !border-2 !border-white !bg-zinc-400"
+                className="!h-3 !w-3 !border-2 !border-white !bg-slate-400"
                 position={Position.Left}
                 type="target"
             />
@@ -376,18 +377,18 @@ function ActionNode({ data, selected }: NodeProps<FlowNode<FlowNodeData>>) {
                 className={`rounded-t-[14px] px-4 py-3 ${colorClasses[nodeData.color] ?? colorClasses.emerald}`}
             >
                 <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-black">{nodeData.title}</span>
+                    <span className="text-sm font-bold">{nodeData.title}</span>
                     {statusLabel}
                 </div>
-                <div className="mt-0.5 line-clamp-1 text-[11px] font-semibold opacity-85">
+                <div className="mt-0.5 line-clamp-1 text-2xs font-semibold opacity-85">
                     {nodeData.subtitle}
                 </div>
             </div>
-            <div className="px-4 py-2.5 text-left text-[11px] font-bold text-zinc-400 dark:text-zinc-500">
+            <div className="px-4 py-2.5 text-left text-2xs font-bold text-slate-400 dark:text-slate-500">
                 Step {(nodeData.actionIndex ?? 0) + 1}
             </div>
             <Handle
-                className="!h-3 !w-3 !border-2 !border-white !bg-emerald-600"
+                className="!h-3 !w-3 !border-2 !border-white !bg-brand-600"
                 position={Position.Right}
                 type="source"
             />
@@ -668,7 +669,10 @@ function mergeSavedGraph(
 export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
     const importInputRef = React.useRef<HTMLInputElement | null>(null);
     const [paletteSearch, setPaletteSearch] = React.useState('');
-    const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
+    const [isSidebarOpen, setIsSidebarOpen] = React.useState(
+        // On phones the panel covers the canvas, so it starts closed.
+        () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
+    );
     const [sidebarTab, setSidebarTab] = React.useState<'nodes' | 'templates'>(
         'nodes',
     );
@@ -2030,16 +2034,16 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                             <Icon className="h-5 w-5" />
                         </div>
                         <div>
-                            <div className="text-sm font-black text-zinc-950 dark:text-white">
+                            <div className="text-sm font-bold text-slate-950 dark:text-white">
                                 {item.title}
                             </div>
-                            <div className="text-[11px] font-semibold text-zinc-500">
+                            <div className="text-2xs font-semibold text-slate-500">
                                 {item.description}
                             </div>
                         </div>
                     </div>
                     <Button
-                        className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-50"
+                        className="h-8 w-8 p-0 text-rose-600 dark:text-rose-400 hover:bg-rose-50"
                         type="button"
                         variant="ghost"
                         onClick={() => handleRemoveAction(selectedActionIndex)}
@@ -2053,7 +2057,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                     selectedAction.type,
                 ) && (
                     <div className="space-y-1">
-                        <span className="text-xs font-bold text-zinc-500">
+                        <span className="text-xs font-bold text-slate-500">
                             Insert a quick variable:
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -2062,7 +2066,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                     key={v.token}
                                     type="button"
                                     onClick={() => insertVariable(v.token)}
-                                    className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-100"
+                                    className="rounded-md border border-brand-200 bg-brand-50 px-2 py-1 text-2xs font-bold text-brand-700 transition hover:bg-brand-100"
                                 >
                                     {v.label}
                                 </button>
@@ -2175,7 +2179,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                 Body (JSON)
                             </Label>
                             <Textarea
-                                className="min-h-20 font-mono text-[10px] leading-tight"
+                                className="min-h-20 font-mono text-2xs leading-tight"
                                 dir="ltr"
                                 value={selectedAction.body ?? ''}
                                 onChange={(event) =>
@@ -2312,7 +2316,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                     {conds.map((cond, idx) => (
                                         <div
                                             key={idx}
-                                            className="border-zinc-150 relative space-y-2 rounded-xl border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60"
+                                            className="border-slate-150 relative space-y-2 rounded-xl border bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60"
                                         >
                                             {conds.length > 1 && (
                                                 <button
@@ -2320,18 +2324,18 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                                     onClick={() =>
                                                         removeCondItem(idx)
                                                     }
-                                                    className="absolute top-2 left-2 text-[10px] font-bold text-rose-500 hover:text-rose-700"
+                                                    className="absolute top-2 left-2 text-2xs font-bold text-rose-600 dark:text-rose-400 hover:text-rose-700"
                                                 >
                                                     Remove
                                                 </button>
                                             )}
-                                            <div className="text-[10px] font-bold text-zinc-400">
+                                            <div className="text-2xs font-bold text-slate-400">
                                                 Condition #{idx + 1}
                                             </div>
 
                                             <div className="space-y-1">
                                                 <select
-                                                    className="h-8 w-full rounded-md border bg-background px-2 text-[11px] font-semibold"
+                                                    className="h-8 w-full rounded-md border bg-background px-2 text-2xs font-semibold"
                                                     value={cond.operator}
                                                     onChange={(e) =>
                                                         updateCondItem(idx, {
@@ -2357,7 +2361,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
 
                                             <div className="space-y-1">
                                                 <Input
-                                                    className="h-8 text-[11px]"
+                                                    className="h-8 text-2xs"
                                                     value={cond.value}
                                                     onChange={(e) =>
                                                         updateCondItem(idx, {
@@ -2372,7 +2376,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                     ))}
                                 </div>
 
-                                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] leading-relaxed font-bold text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-300">
+                                <div className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-2xs leading-relaxed font-bold text-brand-800 dark:border-brand-900/70 dark:bg-brand-950/30 dark:text-brand-300">
                                     Connect each condition from the canvas. Drag
                                     an edge from this condition node to the
                                     message or action node it should trigger.
@@ -2385,7 +2389,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                     type="button"
                                     onClick={addCondItem}
                                     variant="outline"
-                                    className="h-8 w-full border-dashed border-emerald-300 text-[11px] text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400"
+                                    className="h-8 w-full border-dashed border-brand-300 text-2xs text-brand-700 hover:bg-brand-50 dark:border-brand-800 dark:text-brand-400"
                                 >
                                     + Add another condition
                                 </Button>
@@ -2472,12 +2476,12 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
 
     return (
         <div
-            className={`fixed inset-0 z-40 grid bg-[#eef2f5] transition-all duration-300 dark:bg-zinc-950 ${isSidebarOpen ? 'lg:grid-cols-[360px_1fr]' : 'lg:grid-cols-[0_1fr]'}`}
+            className={`fixed inset-0 z-40 grid bg-[#eef2f5] transition-all duration-300 dark:bg-slate-950 ${isSidebarOpen ? 'lg:grid-cols-[360px_1fr]' : 'lg:grid-cols-[0_1fr]'}`}
             dir="ltr"
         >
             {isSidebarOpen && (
                 <button
-                    className="fixed inset-0 z-30 bg-zinc-950/40 lg:hidden"
+                    className="fixed inset-0 z-30 bg-slate-950/40 lg:hidden"
                     type="button"
                     onClick={() => setIsSidebarOpen(false)}
                 />
@@ -2487,7 +2491,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
             <button
                 type="button"
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className={`absolute top-1/2 z-50 hidden h-16 w-5 -translate-y-1/2 items-center justify-center rounded-r-xl border-y border-r bg-white text-zinc-500 shadow-md transition-all duration-300 hover:bg-zinc-50 hover:text-emerald-600 lg:flex dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 ${
+                className={`absolute top-1/2 z-50 hidden h-16 w-5 -translate-y-1/2 items-center justify-center rounded-r-xl border-y border-r bg-white text-slate-500 shadow-md transition-all duration-300 hover:bg-slate-50 hover:text-brand-600 lg:flex dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 ${
                     isSidebarOpen ? 'left-[360px]' : 'left-0'
                 }`}
                 title={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
@@ -2500,7 +2504,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
             </button>
 
             <aside
-                className={`fixed inset-y-0 left-0 z-40 flex min-h-0 w-[min(360px,calc(100vw-24px))] flex-col border-r bg-white transition-all duration-300 lg:relative lg:z-auto dark:bg-zinc-950 ${
+                className={`fixed inset-y-0 left-0 z-40 flex min-h-0 w-[min(360px,calc(100vw-24px))] flex-col border-r bg-white transition-all duration-300 lg:relative lg:z-auto dark:bg-slate-950 ${
                     isSidebarOpen
                         ? 'translate-x-0 lg:w-[360px]'
                         : '-translate-x-full lg:pointer-events-none lg:w-0 lg:translate-x-0 lg:opacity-0'
@@ -2511,13 +2515,13 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                     <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-2">
                             <Link
-                                className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
                                 href={automationsIndex.url()}
                             >
                                 <ArrowLeft className="h-5 w-5" />
                             </Link>
                             <button
-                                className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-900"
+                                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 lg:hidden dark:hover:bg-slate-900"
                                 type="button"
                                 onClick={() => setIsSidebarOpen(false)}
                             >
@@ -2525,37 +2529,36 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                             </button>
                         </div>
                         <div>
-                            <div className="text-xl font-black">
-                                Flow Options
+                            <div className="text-xl font-bold">
+                                Build a flow
                             </div>
-                            <p className="mt-1 text-xs font-semibold text-zinc-500">
-                                Design flows and automate conversations with
-                                ease
+                            <p className="mt-1 text-xs font-semibold text-slate-500">
+                                Tap a step to add it
                             </p>
                         </div>
                     </div>
                 </div>
 
                 {/* Tabs selection bar */}
-                <div className="flex border-b bg-zinc-50 p-1 dark:bg-zinc-900/50">
+                <div className="flex border-b bg-slate-50 p-1 dark:bg-slate-900/50">
                     <button
                         type="button"
                         onClick={() => setSidebarTab('nodes')}
                         className={`flex-1 rounded-lg py-2 text-center text-xs font-bold transition-all ${
                             sidebarTab === 'nodes'
-                                ? 'bg-white text-emerald-600 shadow-xs dark:bg-zinc-950 dark:text-emerald-400'
-                                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300'
+                                ? 'bg-white text-brand-600 shadow-xs dark:bg-slate-950 dark:text-brand-400'
+                                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
                         }`}
                     >
-                        Nodes
+                        Steps
                     </button>
                     <button
                         type="button"
                         onClick={() => setSidebarTab('templates')}
                         className={`flex-1 rounded-lg py-2 text-center text-xs font-bold transition-all ${
                             sidebarTab === 'templates'
-                                ? 'bg-white text-emerald-600 shadow-xs dark:bg-zinc-950 dark:text-emerald-400'
-                                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300'
+                                ? 'bg-white text-brand-600 shadow-xs dark:bg-slate-950 dark:text-brand-400'
+                                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
                         }`}
                     >
                         Templates
@@ -2567,14 +2570,14 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                         {/* Search and Imports section */}
                         <div className="space-y-3 border-b p-4">
                             <div className="relative">
-                                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                 <Input
                                     className="h-9 pl-9 text-xs"
                                     value={paletteSearch}
                                     onChange={(event) =>
                                         setPaletteSearch(event.target.value)
                                     }
-                                    placeholder="Search nodes and tools..."
+                                    placeholder="Search steps"
                                 />
                             </div>
                             <div className="grid grid-cols-2 gap-2">
@@ -2630,11 +2633,11 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                             className="space-y-2.5"
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className="h-px flex-1 bg-zinc-100 dark:bg-zinc-800" />
-                                                <h3 className="text-[10px] font-black tracking-wide text-zinc-400 uppercase">
+                                                <div className="h-px flex-1 bg-slate-100 dark:bg-slate-800" />
+                                                <h3 className="text-2xs font-bold text-slate-400">
                                                     {category}
                                                 </h3>
-                                                <div className="h-px flex-1 bg-zinc-100 dark:bg-zinc-800" />
+                                                <div className="h-px flex-1 bg-slate-100 dark:bg-slate-800" />
                                             </div>
                                             <div className="space-y-2">
                                                 {items.map((item) => {
@@ -2643,7 +2646,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                                     return (
                                                         <button
                                                             key={item.type}
-                                                            className="flex w-full items-center justify-between gap-3 rounded-xl border bg-white p-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:bg-zinc-950"
+                                                            className="flex w-full items-center justify-between gap-3 rounded-xl border bg-white p-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:bg-slate-950"
                                                             type="button"
                                                             onClick={() =>
                                                                 handleAddAction(
@@ -2657,10 +2660,10 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                                                 <Icon className="h-5 w-5" />
                                                             </div>
                                                             <div className="min-w-0 flex-1">
-                                                                <div className="truncate text-xs font-black text-zinc-900 dark:text-zinc-50">
+                                                                <div className="truncate text-xs font-bold text-slate-900 dark:text-slate-50">
                                                                     {item.title}
                                                                 </div>
-                                                                <div className="mt-0.5 truncate text-[10px] font-semibold text-zinc-400">
+                                                                <div className="mt-0.5 truncate text-2xs font-semibold text-slate-400">
                                                                     {
                                                                         item.description
                                                                     }
@@ -2685,7 +2688,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                             return (
                                 <div
                                     key={idx}
-                                    className="group relative overflow-hidden rounded-2xl border border-zinc-100 bg-white p-4 text-left transition-all duration-300 hover:border-emerald-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/40"
+                                    className="group relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-4 text-left transition-all duration-300 hover:border-brand-400 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/40"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div
@@ -2694,23 +2697,23 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                             <Icon className="h-5 w-5" />
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <h4 className="text-xs font-black text-zinc-800 transition-colors group-hover:text-emerald-600 dark:text-zinc-100">
+                                            <h4 className="text-xs font-bold text-slate-800 transition-colors group-hover:text-brand-600 dark:text-slate-100">
                                                 {t.name}
                                             </h4>
-                                            <p className="mt-1 text-[10px] leading-relaxed font-semibold text-zinc-400">
+                                            <p className="mt-1 text-2xs leading-relaxed font-semibold text-slate-400">
                                                 {t.description}
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div className="dark:border-zinc-850 mt-3.5 flex items-center justify-between border-t border-dashed border-zinc-100 pt-3">
-                                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[9px] font-bold text-zinc-500 dark:bg-zinc-800">
+                                    <div className="dark:border-slate-850 mt-3.5 flex items-center justify-between border-t border-dashed border-slate-100 pt-3">
+                                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-2xs font-bold text-slate-500 dark:bg-slate-800">
                                             {t.actions.length} steps
                                         </span>
                                         <Button
                                             type="button"
                                             onClick={() => loadTemplate(idx)}
-                                            className="h-7 border border-emerald-200 bg-emerald-50 px-3 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800/50 dark:bg-emerald-950/20 dark:text-emerald-400"
+                                            className="h-7 border border-brand-200 bg-brand-50 px-3 text-2xs font-bold text-brand-700 hover:bg-brand-100 dark:border-brand-800/50 dark:bg-brand-950/20 dark:text-brand-400"
                                         >
                                             Apply template
                                         </Button>
@@ -2723,21 +2726,22 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
             </aside>
 
             <main className="relative min-h-0">
-                <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 border-b bg-white/70 px-3 py-3 backdrop-blur sm:px-5 dark:bg-zinc-950/70">
+                <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 border-b bg-white/70 px-3 py-3 backdrop-blur sm:px-5 dark:bg-slate-950/70">
                     <div className="flex min-w-0 items-center gap-2">
                         {!isSidebarOpen && (
                             <button
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-zinc-600 shadow-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-300"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-slate-600 shadow-sm hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300"
                                 type="button"
                                 onClick={() => setIsSidebarOpen(true)}
                             >
                                 <Menu className="h-5 w-5" />
                             </button>
                         )}
-                        <div className="flex min-w-0 items-center gap-2 rounded-2xl bg-white px-4 py-2 shadow-sm dark:bg-zinc-900">
-                            <Workflow className="h-4 w-4 text-emerald-600" />
+                        <div className="flex min-w-0 items-center gap-2 rounded-2xl bg-white px-4 py-2 shadow-sm dark:bg-slate-900">
+                            <Workflow className="h-4 w-4 shrink-0 text-brand-600 max-sm:hidden" />
                             <input
-                                className="min-w-0 bg-transparent text-sm font-black text-zinc-700 outline-none placeholder:text-zinc-400 dark:text-zinc-200"
+                                aria-label="Flow name"
+                                className="w-full min-w-0 bg-transparent text-sm font-bold text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
                                 value={formData.name}
                                 onChange={(event) =>
                                     setFormDataField('name', event.target.value)
@@ -2751,9 +2755,10 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                             type="button"
                             variant="outline"
                             onClick={() => setIsSimulatorOpen((prev) => !prev)}
-                            className="h-10 gap-2 border-none bg-zinc-900 px-4 text-xs font-bold text-white hover:bg-zinc-800 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+                            className="h-10 gap-2 border-none bg-slate-900 px-3 sm:px-4 text-xs font-bold text-white hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700"
                         >
-                            Live Flow Test
+                            <Play className="size-4 sm:hidden" />
+                            <span className="max-sm:sr-only">Test flow</span>
                         </Button>
                         <Button
                             asChild
@@ -2764,29 +2769,29 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                             <Link href={automationsIndex.url()}>Cancel</Link>
                         </Button>
                         <Button
-                            className="h-10 gap-2 bg-emerald-600 px-4 text-xs text-white hover:bg-emerald-700"
+                            className="h-10 gap-2 px-4 text-xs"
                             disabled={isProcessing}
                             type="button"
                             onClick={submitFlow}
                         >
                             <Check className="h-4 w-4" />
-                            Save Flow
+                            Save
                         </Button>
                     </div>
                 </div>
 
                 {/* Floating Node Settings Drawer (Left Side) */}
                 {selectedActionIndex !== null && selectedAction && (
-                    <div className="absolute top-20 left-4 z-30 max-h-[calc(100vh-120px)] w-[350px] animate-in overflow-y-auto rounded-2xl border border-zinc-200 bg-white/95 p-5 text-left shadow-2xl backdrop-blur duration-300 slide-in-from-left dark:border-zinc-800 dark:bg-zinc-950/95">
+                    <div className="absolute top-20 left-4 z-30 max-h-[calc(100vh-120px)] w-[350px] animate-in overflow-y-auto rounded-2xl border border-slate-200 bg-white/95 p-5 text-left shadow-2xl backdrop-blur duration-300 slide-in-from-left dark:border-slate-800 dark:bg-slate-950/95">
                         <div className="mb-3 flex items-center justify-between">
                             <button
                                 type="button"
                                 onClick={() => setSelectedActionIndex(null)}
-                                className="rounded-md bg-zinc-100 px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800"
+                                className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600 hover:bg-slate-200 dark:bg-slate-800"
                             >
                                 Close
                             </button>
-                            <span className="text-xs font-bold text-zinc-400">
+                            <span className="text-xs font-bold text-slate-400">
                                 Step settings
                             </span>
                         </div>
@@ -2796,7 +2801,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
 
                 {/* WhatsApp Interactive Simulator Panel */}
                 {isSimulatorOpen && (
-                    <div className="absolute bottom-4 left-4 z-30 flex h-[480px] w-[360px] animate-in flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-zinc-50 shadow-2xl duration-300 slide-in-from-bottom dark:border-zinc-800 dark:bg-zinc-900">
+                    <div className="absolute bottom-4 left-4 z-30 flex h-[480px] w-[360px] animate-in flex-col overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-2xl duration-300 slide-in-from-bottom dark:border-slate-800 dark:bg-slate-900">
                         {/* Mock Phone Header */}
                         <div className="flex items-center justify-between bg-[#075e54] p-4 text-white">
                             <button
@@ -2810,18 +2815,18 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                 Close
                             </button>
                             <div className="text-left">
-                                <div className="flex items-center justify-start gap-1.5 text-sm font-black">
+                                <div className="flex items-center justify-start gap-1.5 text-sm font-bold">
                                     <span>RAVISN Bot</span>
                                     <span className="h-2.5 w-2.5 animate-ping rounded-full bg-emerald-400"></span>
                                 </div>
-                                <div className="text-[10px] opacity-75">
+                                <div className="text-2xs opacity-75">
                                     Live flow simulator
                                 </div>
                             </div>
                         </div>
 
                         {/* Message Timeline */}
-                        <div className="flex-1 space-y-3 overflow-y-auto bg-[#efeae2] p-4 dark:bg-zinc-950">
+                        <div className="flex-1 space-y-3 overflow-y-auto bg-[#efeae2] p-4 dark:bg-slate-950">
                             {simulatorMessages.map((msg, index) => {
                                 if (msg.sender === 'system') {
                                     return (
@@ -2829,7 +2834,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                             key={index}
                                             className="text-center"
                                         >
-                                            <span className="inline-block max-w-[85%] rounded-xl bg-zinc-200/95 px-3 py-1.5 text-[10px] leading-relaxed font-bold text-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-300">
+                                            <span className="inline-block max-w-[85%] rounded-xl bg-slate-200/95 px-3 py-1.5 text-2xs leading-relaxed font-bold text-slate-700 dark:bg-slate-800/90 dark:text-slate-300">
                                                 {msg.text}
                                             </span>
                                         </div>
@@ -2846,8 +2851,8 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                         <div
                                             className={`max-w-[80%] rounded-2xl p-3 text-left text-xs leading-relaxed font-semibold shadow-sm ${
                                                 isUser
-                                                    ? 'rounded-tr-none bg-white text-zinc-900 dark:bg-zinc-900 dark:text-white'
-                                                    : 'rounded-tl-none border-l-2 border-emerald-500 bg-[#d9fdd3] text-zinc-900 dark:bg-emerald-950/60 dark:text-emerald-50'
+                                                    ? 'rounded-tr-none bg-white text-slate-900 dark:bg-slate-900 dark:text-white'
+                                                    : 'rounded-tl-none border-l-2 border-brand-500 bg-[#d9fdd3] text-slate-900 dark:bg-brand-950/60 dark:text-brand-50'
                                             }`}
                                         >
                                             {msg.text}
@@ -2863,7 +2868,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                 e.preventDefault();
                                 handleSimulateMessage(simulatorInput);
                             }}
-                            className="flex items-center gap-2 border-t bg-white p-3 dark:bg-zinc-900"
+                            className="flex items-center gap-2 border-t bg-white p-3 dark:bg-slate-900"
                         >
                             <Button
                                 type="submit"
@@ -2880,7 +2885,7 @@ export function FlowBuilder({ groups, flow }: FlowBuilderProps) {
                                     setSimulatorInput(e.target.value)
                                 }
                                 disabled={isSimulating}
-                                className="h-9 flex-1 bg-zinc-50 text-left text-xs dark:bg-zinc-800"
+                                className="h-9 flex-1 bg-slate-50 text-left text-xs dark:bg-slate-800"
                                 placeholder="Type a test message..."
                             />
                         </form>

@@ -17,6 +17,8 @@ export interface Column<T> {
     accessorKey?: keyof T | string;
     cell?: (row: T) => React.ReactNode;
     className?: string;
+    /** Phones: `title` heads the card, `footer` closes it, `hidden` is left out. */
+    mobile?: 'title' | 'footer' | 'hidden';
 }
 
 interface DataTableProps<T> {
@@ -66,28 +68,60 @@ export function DataTable<T>({
         }
     };
 
+    const renderCell = (column: Column<T>, row: T) =>
+        column.cell ? column.cell(row) : column.accessorKey ? (row as any)[column.accessorKey] : null;
+    const isFooter = (column: Column<T>) => (column.mobile ?? (column.header === 'Actions' ? 'footer' : undefined)) === 'footer';
+    const titleColumn = columns.find((column) => column.mobile === 'title') ?? columns[0];
+    const footerColumn = columns.find(isFooter);
+    const detailColumns = columns.filter(
+        (column) => column !== titleColumn && column !== footerColumn && column.mobile !== 'hidden',
+    );
+
     return (
         <div className={cn('space-y-4', className)}>
             {((searchKey && !onSearchChange) || onSearchChange) && (
-                <div className="relative flex max-w-sm items-center">
+                <div className="relative flex items-center md:max-w-sm">
                     <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
                     <Input
                         placeholder={searchPlaceholder}
                         value={searchTerm}
                         onChange={handleSearchChange}
-                        className="h-11 rounded-full border-transparent bg-white pl-10 shadow-sm dark:bg-card"
+                        className="pl-10"
                     />
                 </div>
             )}
 
-            <div className="overflow-x-auto rounded-lg border border-transparent bg-card shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
+            {/* Phones: one card per row, so nothing is cut off at the side. */}
+            <ul className="space-y-3 lg:hidden">
+                {filteredData.map((row, rowIdx) => (
+                    <li key={rowIdx} className="rounded-xl border bg-card">
+                        <div className="px-4 pt-4 pb-3">{renderCell(titleColumn, row)}</div>
+                        <dl className="space-y-2.5 px-4 pb-4 text-sm">
+                            {detailColumns.map((column) => (
+                                <div key={column.header} className="flex items-center justify-between gap-4">
+                                    <dt className="shrink-0 text-xs text-muted-foreground">{column.header}</dt>
+                                    <dd className="min-w-0 text-right">{renderCell(column, row)}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        {footerColumn && <div className="border-t px-2 py-1.5">{renderCell(footerColumn, row)}</div>}
+                    </li>
+                ))}
+                {filteredData.length === 0 && (
+                    <li className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+                        {emptyMessage}
+                    </li>
+                )}
+            </ul>
+
+            <div className="hidden overflow-x-auto rounded-xl border bg-card lg:block">
                 <Table>
-                    <TableHeader className="bg-muted/60">
+                    <TableHeader className="bg-muted/50">
                         <TableRow>
                             {columns.map((column, idx) => (
                                 <TableHead
                                     key={idx}
-                                    className={cn('text-xs font-semibold uppercase tracking-normal text-muted-foreground', column.className)}
+                                    className={cn('text-xs font-semibold text-muted-foreground', column.className)}
                                 >
                                     {column.header}
                                 </TableHead>
@@ -102,15 +136,9 @@ export function DataTable<T>({
                                     className="transition-colors hover:bg-accent/35 data-[state=selected]:bg-muted"
                                 >
                                     {columns.map((column, colIdx) => {
-                                        const cellContent = column.cell
-                                            ? column.cell(row)
-                                            : column.accessorKey
-                                            ? (row as any)[column.accessorKey]
-                                            : null;
-
                                         return (
                                             <TableCell key={colIdx} className={cn('py-3.5', column.className)}>
-                                                {cellContent}
+                                                {renderCell(column, row)}
                                             </TableCell>
                                         );
                                     })}
@@ -118,7 +146,7 @@ export function DataTable<T>({
                             ))
                         ) : (
                             <TableRow>
-                                <TableCell colSpan={columns.length} className="h-24 text-center text-sm text-muted-foreground">
+                                <TableCell colSpan={columns.length} className="h-32 text-center text-sm text-muted-foreground">
                                     {emptyMessage}
                                 </TableCell>
                             </TableRow>

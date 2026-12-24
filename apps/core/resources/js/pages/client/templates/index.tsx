@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Plus, RefreshCw, Trash2, Eye } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import type { Column } from '@/components/ui/data-table';
 import { DataTable } from '@/components/ui/data-table';
@@ -65,7 +66,7 @@ export default function TemplatesIndex({ templates }: TemplatesIndexProps) {
 
     const columns: Column<MessageTemplate>[] = [
         {
-            header: 'Template Name',
+            header: 'Name',
             accessorKey: 'name',
             className: 'font-semibold',
             cell: (row) => (
@@ -73,7 +74,7 @@ export default function TemplatesIndex({ templates }: TemplatesIndexProps) {
                     <span className="font-semibold text-foreground">
                         {row.name}
                     </span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
+                    <span className="tabular-nums text-2xs text-muted-foreground">
                         Channel: {row.phone_number}
                     </span>
                 </div>
@@ -87,7 +88,7 @@ export default function TemplatesIndex({ templates }: TemplatesIndexProps) {
                     <StatusBadge status={row.status} />
                     {row.rejection_reason && (
                         <span
-                            className="block max-w-[160px] truncate text-[10px] font-medium text-rose-500"
+                            className="block max-w-[160px] truncate text-2xs font-medium text-rose-600 dark:text-rose-400"
                             title={row.rejection_reason}
                         >
                             Reason: {row.rejection_reason}
@@ -99,24 +100,24 @@ export default function TemplatesIndex({ templates }: TemplatesIndexProps) {
         {
             header: 'Language',
             accessorKey: 'language',
-            className: 'uppercase text-center font-semibold text-xs',
+            className: 'text-sm',
             cell: (row) => (
-                <span className="block text-center">{row.language}</span>
+                <span>{row.language}</span>
             ),
         },
         {
             header: 'Category',
             accessorKey: 'category',
             cell: (row) => (
-                <span className="inline-flex items-center rounded bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300">
+                <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-300">
                     {row.category}
                 </span>
             ),
         },
         {
-            header: 'Created At',
+            header: 'Created',
             accessorKey: 'created_at',
-            className: 'font-mono text-xs text-muted-foreground',
+            className: 'tabular-nums text-xs text-muted-foreground',
         },
         {
             header: 'Actions',
@@ -135,7 +136,7 @@ export default function TemplatesIndex({ templates }: TemplatesIndexProps) {
                     <Button
                         size="sm"
                         variant="ghost"
-                        className="gap-1.5 text-rose-600 hover:bg-rose-500/5 hover:text-rose-700"
+                        className="gap-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-500/5 hover:text-rose-700"
                         onClick={() => handleDelete(row.id, row.name)}
                     >
                         <Trash2 className="h-4 w-4" />
@@ -148,43 +149,34 @@ export default function TemplatesIndex({ templates }: TemplatesIndexProps) {
 
     return (
         <>
-            <Head title="Message Templates" />
+            <Head title="Templates" />
             <div className="flex flex-col gap-6 text-left">
                 {/* Heading */}
-                <div className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Message Templates
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Create structured template messages (text, headers,
-                            footers, and quick buttons) approved by Meta.
-                        </p>
-                    </div>
-
-                    <div className="flex gap-2 self-start sm:self-auto">
-                        <Button
-                            onClick={handleSync}
-                            disabled={syncing}
-                            variant="outline"
-                            className="gap-1.5"
-                        >
-                            <RefreshCw
-                                className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`}
-                            />
-                            <span>Sync Statuses</span>
-                        </Button>
-                        <Button
-                            className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
-                            asChild
-                        >
-                            <Link href="/dashboard/templates/create">
-                                <Plus className="h-4 w-4" />
-                                <span>Create Template</span>
-                            </Link>
-                        </Button>
-                    </div>
-                </div>
+                <PageHeader
+                    title="Templates"
+                    description="WhatsApp must approve a template before you can use it to start a chat."
+                >
+                    <Button
+                        onClick={handleSync}
+                        disabled={syncing}
+                        variant="outline"
+                        className="gap-1.5"
+                    >
+                        <RefreshCw
+                            className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`}
+                        />
+                        <span>Check approval</span>
+                    </Button>
+                    <Button
+                        className="gap-2"
+                        asChild
+                    >
+                        <Link href="/dashboard/templates/create">
+                            <Plus className="h-4 w-4" />
+                            <span>New template</span>
+                        </Link>
+                    </Button>
+                </PageHeader>
 
                 {/* Templates DataTable */}
                 <DataTable
