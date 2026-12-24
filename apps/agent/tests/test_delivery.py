@@ -218,7 +218,7 @@ async def test_a_handover_laravel_already_made_still_tells_the_customer(db, thre
 
 
 async def test_no_reply_is_sent_after_a_takeover_however_often_it_is_clicked(db, job, redis, monkeypatch, takeovers):
-    """Takeover storm (SR-1): the buttons are clicked all the time while 60 replies go out."""
+    """Takeover storm (SR-1): the buttons are clicked all the time while 60 or more replies go out."""
     answer_with(monkeypatch)
     monkeypatch.setattr(settings, "MAX_REPLIES_PER_MINUTE", 1000)
     active, wrong, clicks = True, [], 0
@@ -244,12 +244,15 @@ async def test_no_reply_is_sent_after_a_takeover_however_often_it_is_clicked(db,
 
     meta = WatchingMeta()
     clicking = asyncio.create_task(storm())
-    for number in range(60):
+    replies = 0
+    # On a slow machine 60 replies can be over before there were enough clicks.
+    while replies < 60 or (clicks <= 20 and replies < 600):
         await process_job({**job, "message_id": str(uuid.uuid4())}, redis, meta)
+        replies += 1
     clicking.cancel()
 
     assert wrong == []
-    assert clicks > 20 and 0 < len(meta.sent) < 60, "the storm must hit some replies and miss others"
+    assert clicks > 20 and 0 < len(meta.sent) < replies, "the storm must hit some replies and miss others"
 
 
 @pytest.mark.parametrize("error", [MetaUncertainError("no answer"), asyncio.CancelledError()])
