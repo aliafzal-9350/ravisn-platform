@@ -6,8 +6,9 @@ import pytest
 from src.config import settings
 from src.graph.nodes.response_generator_node import finish_reply, response_generator_node
 from src.graph.nodes.router_node import router_node
-from src.services import intent_classifier, language
+from src.services import intent_classifier, intent_model, language
 from src.services.intent_classifier import classify
+from src.services.intent_model import Prediction
 from src.services.llm_factory import LLMFactory
 from src.services.pii import Redactor
 
@@ -15,7 +16,7 @@ from src.services.pii import Redactor
 @pytest.fixture
 def models(monkeypatch):
     """Scripted local and hosted models."""
-    answers = {"local": None, "hosted": None}
+    answers = {"local": None, "own": None, "hosted": None}
 
     def answering(name):
         async def model(_text):
@@ -23,6 +24,7 @@ def models(monkeypatch):
         return model
 
     monkeypatch.setattr(intent_classifier, "_local", answering("local"))
+    monkeypatch.setattr(intent_classifier.intent_model, "predict", lambda _text: answers["own"])
     monkeypatch.setattr(intent_classifier, "_hosted", answering("hosted"))
     return answers
 
@@ -41,6 +43,43 @@ async def test_the_teams_model_is_asked_before_a_hosted_one(models):
     assert (result.intent, result.source) == ("order_support", "local")
     models["local"] = None
     assert (await classify("parcel?")).source == "hosted"
+
+
+async def test_our_own_model_decides_only_when_it_is_sure(models):
+    models.update(own=Prediction("order_support", 0.9, 0.4), hosted=("product_sales", 0.1))
+    result = await classify("parcel?")
+    assert (result.intent, result.frustration, result.source) == ("order_support", 0.4, "own:intent-model")
+    models["own"] = Prediction("order_support", 0.4, 0.4)
+    assert (await classify("parcel?")).source == "hosted"
+    models["hosted"] = None
+    assert (await classify("parcel?")).source == "rules:keywords"
+
+
+async def test_our_own_model_can_be_switched_off(models, monkeypatch):
+    monkeypatch.setattr(settings, "INTENT_OWN_MODEL", False)
+    models.update(own=Prediction("order_support", 0.9, 0.4), hosted=("product_sales", 0.1))
+    assert (await classify("parcel?")).source == "hosted"
+
+
+@pytest.mark.parametrize("text, understood", [("parcel kahan hai?", True), ("Où est mon colis ?", True), ("میرا آرڈر کہاں ہے", False), ("mera آرڈر کہاں ہے", False), ("??", False), ("👍", False)])
+def test_our_own_model_only_reads_latin_letters(text, understood):
+    assert intent_model.understands(text) is understood
+
+
+@pytest.mark.parametrize("text, intent", [
+    ("mera parcel abhi tak nahi aaya, order kab milega?", "order_support"), ("where is my refund", "order_support"),
+    ("kal ka appointment book karna hai", "appointment_booking"), ("what payment methods do you accept?", "faq_inquiry"),
+])
+def test_the_shipped_model_file_works(text, intent):
+    prediction = intent_model.predict(text)
+    assert prediction.intent == intent and 0 <= prediction.frustration < settings.FRUSTRATION_THRESHOLD
+
+
+def test_a_missing_model_file_is_no_error(monkeypatch, tmp_path):
+    monkeypatch.setattr(intent_model, "MODEL_FOLDER", tmp_path)
+    monkeypatch.setattr(intent_model, "_model", None)
+    monkeypatch.setattr(intent_model, "_failed", False)
+    assert intent_model.predict("parcel kahan hai?") is None
 
 
 @pytest.mark.parametrize("text, intent", [

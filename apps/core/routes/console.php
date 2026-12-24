@@ -21,3 +21,7 @@ Schedule::command('data:delete-old')->dailyAt('03:00')->withoutOverlapping();
 Schedule::command('queue:prune-failed', ['--hours' => 24 * (int) config('retention.raw_webhook_days')])->dailyAt('03:10');
 // Does nothing unless the embedding model was changed.
 Schedule::command('knowledge:reembed')->dailyAt('03:20')->withoutOverlapping();
+
+// Not on the queue: a report takes minutes, and customers' messages wait there.
+Schedule::command('insights:run')->everyMinute()->withoutOverlapping(60)->runInBackground();
+Schedule::command('insights:run --daily')->dailyAt('02:00');

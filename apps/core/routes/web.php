@@ -12,6 +12,7 @@ use App\Http\Controllers\Client\ContactGroupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Client\DeveloperController;
 use App\Http\Controllers\Client\InboxController;
+use App\Http\Controllers\Client\InsightController;
 use App\Http\Controllers\Client\KnowledgeController;
 use App\Http\Controllers\Client\MediaController;
 use App\Http\Controllers\Client\MessageTemplateController;
@@ -149,6 +150,11 @@ Route::middleware(['auth', 'verified'])
                     ->whereIn('type', ['booking', 'order', 'follow_up'])->whereUuid('id')->name('ai-actions.update');
 
                 // Knowledge Base Manager (pgvector RAG)
+                Route::get('insights', [InsightController::class, 'index'])->name('insights.index');
+                Route::post('insights', [InsightController::class, 'run'])->middleware('throttle:10,1')->name('insights.run');
+                Route::put('insights/daily', [InsightController::class, 'daily'])->name('insights.daily');
+                Route::patch('insights/suggestions/{id}', [InsightController::class, 'resolve'])->name('insights.suggestion');
+
                 Route::get('knowledge', [KnowledgeController::class, 'index'])->name('knowledge.index');
                 Route::post('knowledge/entry', [KnowledgeController::class, 'storeEntry'])->name('knowledge.entry.store');
                 Route::put('knowledge/entry/{id}', [KnowledgeController::class, 'updateEntry'])->name('knowledge.entry.update');

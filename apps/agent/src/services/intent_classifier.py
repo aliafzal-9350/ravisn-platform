@@ -1,9 +1,11 @@
 """What the customer wants and how upset they are.
 
-The team's fine-tuned Qwen2.5-0.5B, served on our own CPU by Ollama, is asked
-first; then a hosted model; then keyword rules. `source` says which one
-answered. A clear request for a person always wins, whatever the models say.
+Asked in this order: the fine-tuned Qwen2.5-0.5B if Ollama serves one, our own
+small model (intent_model), a hosted model when ours is not sure, and keyword
+rules. `source` says which one answered. A clear request for a person always
+wins, whatever the models say.
 """
+import asyncio
 import json
 import logging
 import re
@@ -14,7 +16,7 @@ from typing import List
 import httpx
 
 from src.config import settings
-from src.services import intent_prompt
+from src.services import intent_model, intent_prompt
 from src.services.llm_factory import LLMFactory
 from src.services.pii import Redactor
 
@@ -79,6 +81,15 @@ async def _local(text: str) -> Classification | None:
     return Classification(*parsed, source=f"local:{settings.INTENT_MODEL}") if parsed else None
 
 
+async def _own(text: str) -> tuple[Classification, bool] | None:
+    """Our own model, and whether it is sure enough to be the last word."""
+    if not settings.INTENT_OWN_MODEL:
+        return None
+    # The first call loads the file; other conversations go on meanwhile.
+    found = await asyncio.to_thread(intent_model.predict, Redactor().mask(text))
+    return found and (Classification(found.intent, found.frustration, "own:intent-model"), found.confidence >= intent_model.MIN_CONFIDENCE)
+
+
 async def _hosted(text: str) -> Classification | None:
     result = await LLMFactory.complete(intent_prompt.messages(text), temperature=0.0, max_tokens=60, timeout=6.0)
     parsed = intent_prompt.parse(result["content"]) if result else None
@@ -93,7 +104,10 @@ async def classify(text: str) -> Classification:
         upset = any(pattern.search(text) for pattern in FRUSTRATION)
         return Classification("human_escalation", KEYWORD_FRUSTRATION if upset else 0.0, "rules:asked_for_person")
 
-    result = await _local(text) or await _hosted(text) or _by_keywords(text)
+    result = await _local(text)
+    if result is None:
+        own, sure = await _own(text) or (None, False)
+        result = own if sure else await _hosted(text) or _by_keywords(text)
     if any(pattern.search(text) for pattern in FRUSTRATION):
         result.frustration = max(result.frustration, KEYWORD_FRUSTRATION)
     return result

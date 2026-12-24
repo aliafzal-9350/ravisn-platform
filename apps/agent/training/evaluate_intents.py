@@ -2,8 +2,9 @@
 
     python -m training.evaluate_intents training/data
 
-Always measures the keyword rules. Adds every hosted model with an API key
-(they are asked without training) and the team's model if INTENT_MODEL_URL is set.
+Always measures the keyword rules and our own small model. Adds every hosted
+model with an API key (they are asked without training) and the Qwen model if
+INTENT_MODEL_URL is set.
 """
 import argparse
 import asyncio
@@ -27,7 +28,7 @@ FAILED = "no_answer"
 
 async def _keywords(text: str) -> Classification:
     """The rules alone, as production uses them when no model answers."""
-    with patch.object(settings, "INTENT_MODEL_URL", ""), patch.object(LLMFactory, "_providers", return_value=[]):
+    with patch.object(settings, "INTENT_MODEL_URL", ""), patch.object(settings, "INTENT_OWN_MODEL", False), patch.object(LLMFactory, "_providers", return_value=[]):
         return await intent_classifier.classify(text)
 
 
@@ -38,8 +39,15 @@ def _hosted(provider) -> Classifier:
     return ask
 
 
+async def _own(text: str) -> Optional[Classification]:
+    """Our small model alone, also when it is not sure."""
+    with patch.object(settings, "INTENT_OWN_MODEL", True):
+        found = await intent_classifier._own(text)
+    return found and found[0]
+
+
 def candidates() -> Dict[str, Classifier]:
-    found: Dict[str, Classifier] = {"keyword rules": _keywords}
+    found: Dict[str, Classifier] = {"keyword rules": _keywords, "own small model": _own}
     found.update({f"{p[0]}:{p[2]} (no training)": _hosted(p) for p in LLMFactory._providers()})
     if settings.INTENT_MODEL_URL:
         found[f"{settings.INTENT_MODEL} (fine-tuned, local)"] = intent_classifier._local
