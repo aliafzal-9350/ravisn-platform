@@ -554,7 +554,7 @@ export default function CampaignCreate({
                                                 setSelectedTempId(''); // reset template
                                             }}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger aria-label="WhatsApp number">
                                                 <SelectValue placeholder="Select Number" />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -592,7 +592,7 @@ export default function CampaignCreate({
                                                     0
                                                 }
                                             >
-                                                <SelectTrigger>
+                                                <SelectTrigger aria-label="Template">
                                                     <SelectValue
                                                         placeholder={
                                                             filteredTemplates.length >
@@ -909,7 +909,7 @@ export default function CampaignCreate({
                                                     handleGroupSelect
                                                 }
                                             >
-                                                <SelectTrigger>
+                                                <SelectTrigger aria-label="Contact group">
                                                     <SelectValue
                                                         placeholder={
                                                             groups.length > 0

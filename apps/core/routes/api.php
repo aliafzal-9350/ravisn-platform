@@ -44,6 +44,8 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::post('/{id}/messages', [ChatController::class, 'sendMessage'])->name('api.threads.send-message');
         Route::patch('/{id}/toggle-bot', [ChatController::class, 'toggleBot'])->name('api.threads.toggle-bot');
         Route::post('/{id}/toggle-bot', [ChatController::class, 'toggleBot']);
+        Route::post('/{id}/resolve', [ChatController::class, 'resolve'])->name('api.threads.resolve');
+        Route::post('/{id}/read', [ChatController::class, 'markRead'])->name('api.threads.read');
     });
 
     // 5. Channels Management APIs

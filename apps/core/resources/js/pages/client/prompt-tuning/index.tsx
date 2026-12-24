@@ -276,6 +276,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                         </div>
                                         <input
                                             type="range"
+                                            aria-label="Creativity (temperature)"
                                             min="0"
                                             max="1"
                                             step="0.05"
@@ -288,6 +289,7 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                     <div className="flex flex-col gap-1">
                                         <Label className="text-xs">Conversational Tone</Label>
                                         <select
+                                            aria-label="Conversational tone"
                                             value={aiTone}
                                             onChange={(e) => setAiTone(e.target.value)}
                                             className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
@@ -395,12 +397,14 @@ export default function PromptTuningIndex({ config, presets = [], variables = []
                                     placeholder="Type customer message to test prompt..."
                                     value={testQuery}
                                     onChange={(e) => setTestQuery(e.target.value)}
+                                    aria-label="Send test message"
                                     disabled={simLoading}
                                     className="text-xs border-border bg-background"
                                 />
                                 <Button
                                     type="submit"
                                     size="sm"
+                                    aria-label="Send test message"
                                     disabled={simLoading || !testQuery.trim()}
                                     className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
                                 >

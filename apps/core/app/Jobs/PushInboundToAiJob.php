@@ -195,6 +195,7 @@ class PushInboundToAiJob implements ShouldQueue
                 }
 
                 $contact->update(['last_inbound_at' => now()]);
+                $thread->reopenForInbound();
 
                 $message = Message::create([
                     'thread_id' => $thread->id,
@@ -383,6 +384,7 @@ class PushInboundToAiJob implements ShouldQueue
                     );
 
                     $contact->update(['last_inbound_at' => now()]);
+                    $thread->reopenForInbound();
 
                     $content = $msgEvent['message']['text'] ?? null;
                     $attachment = $msgEvent['message']['attachments'][0] ?? null;

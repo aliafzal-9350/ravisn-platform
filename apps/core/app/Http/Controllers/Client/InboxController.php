@@ -55,7 +55,7 @@ class InboxController extends Controller
             'contact',
             'channelIdentity',
             'messages' => function ($q) {
-                $q->latest('created_at')->limit(1);
+                $q->reorder()->latest('created_at')->limit(1);
             },
         ])->orderByDesc('last_message_at');
 
@@ -208,7 +208,7 @@ class InboxController extends Controller
             'accounts' => $accounts,
             'templates' => $templates,
             'openCount' => Thread::forTenant($tenantId)->where(function ($q) {
-                $q->where('status', 'open')->orWhereNull('status');
+                $q->where('status', '!=', 'resolved')->orWhereNull('status');
             })->count(),
         ]);
     }
@@ -291,6 +291,7 @@ class InboxController extends Controller
             if ($msgType === 'text') {
                 $lastInbound = $waChat->messages()
                     ->where('direction', 'inbound')
+                    ->reorder()
                     ->latest('created_at')
                     ->first();
 

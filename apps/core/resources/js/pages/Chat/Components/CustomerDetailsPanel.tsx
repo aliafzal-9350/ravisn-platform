@@ -92,7 +92,7 @@ export function CustomerDetailsPanel({
 
     if (!contact) {
         return (
-            <aside className="w-[320px] xl:w-[340px] min-w-[300px] max-w-[360px] shrink-0 h-full flex flex-col items-center justify-center p-6 bg-[#FFFFFF] dark:bg-[#131B2E] border-l border-[#E2E8F0] dark:border-[#1E293B] text-center">
+            <aside className="absolute inset-y-0 right-0 z-20 w-full sm:w-[340px] xl:static shrink-0 h-full shadow-xl xl:shadow-none flex flex-col items-center justify-center p-6 bg-[#FFFFFF] dark:bg-[#131B2E] border-l border-[#E2E8F0] dark:border-[#1E293B] text-center">
                 <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
                     <User className="w-6 h-6 stroke-[1.5]" />
                 </div>
@@ -115,7 +115,7 @@ export function CustomerDetailsPanel({
     };
 
     return (
-        <aside className="w-[320px] xl:w-[340px] min-w-[300px] max-w-[360px] shrink-0 h-full flex flex-col bg-[#FFFFFF] dark:bg-[#131B2E] border-l border-[#E2E8F0] dark:border-[#1E293B] overflow-hidden">
+        <aside className="absolute inset-y-0 right-0 z-20 w-full sm:w-[340px] xl:static shrink-0 h-full shadow-xl xl:shadow-none flex flex-col bg-[#FFFFFF] dark:bg-[#131B2E] border-l border-[#E2E8F0] dark:border-[#1E293B] overflow-hidden">
             {/* Panel Header */}
             <div className="p-4 flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#1E293B] shrink-0">
                 <div className="min-w-0 pr-2">
@@ -131,6 +131,7 @@ export function CustomerDetailsPanel({
                         type="button"
                         onClick={onClose}
                         className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+                        aria-label="Close customer details"
                         title="Close panel"
                     >
                         <X className="w-4 h-4" />
@@ -221,6 +222,7 @@ export function CustomerDetailsPanel({
                     </label>
                     <div className="relative">
                         <select
+                            aria-label="Lead stage"
                             value={leadStage}
                             onChange={(e) => setLeadStage(e.target.value)}
                             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500 appearance-none cursor-pointer"
