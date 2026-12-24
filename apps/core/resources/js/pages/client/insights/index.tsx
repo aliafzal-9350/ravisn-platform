@@ -242,7 +242,13 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
                                         {POINTS.map(([key, label]) => (
                                             <div key={key} className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-2">
                                                 <span className="text-muted-foreground">{label}</span>
-                                                <Progress value={group[key]} max={5} className="h-2" aria-hidden />
+                                                <Progress
+                                                    value={group[key]}
+                                                    max={5}
+                                                    // Blue is the AI and amber is the team, as everywhere else.
+                                                    className={group.by_ai ? 'h-2' : 'h-2 *:bg-chart-2'}
+                                                    aria-hidden
+                                                />
                                                 <span className="text-right font-semibold tabular-nums">{group[key].toFixed(1)}</span>
                                             </div>
                                         ))}
@@ -266,7 +272,7 @@ export default function InsightsIndex({ days, daily, running, last, topics, chat
                                             </div>
                                             <p className="break-words text-foreground">{reply.text}</p>
                                             {reply.problem && <p className="text-muted-foreground">{reply.problem}</p>}
-                                            <Link href={chatLink(reply.thread_id)} className="w-fit text-foreground underline underline-offset-2">
+                                            <Link href={chatLink(reply.thread_id)} className="inline-flex min-h-10 w-fit items-center text-sm font-medium text-foreground underline underline-offset-2 md:min-h-8">
                                                 Open chat
                                             </Link>
                                         </li>
