@@ -203,3 +203,12 @@ async def test_a_suspicious_message_never_reaches_the_tools(world):
 
     assert world.prompts == [] and paths(world) == ["turn"]
     assert "assist" in final["final_response"]
+
+
+async def test_a_voice_note_nobody_could_hear_is_never_taken_as_an_answer(world, quiet_handoff, monkeypatch):
+    """With an order waiting for a yes, an untranscribed voice note goes to a person."""
+    world.turn = {"outcome": "confirmed", "reply": "Order placed", "handoff": False}
+    voice = {**state(content=None), "message_type": "audio"}
+    result = await compiled_agent_graph.ainvoke(voice)
+    assert result["decision"] == "handoff"
+    assert "turn" not in paths(world)
