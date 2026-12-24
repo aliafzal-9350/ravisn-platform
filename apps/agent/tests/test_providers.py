@@ -1,4 +1,5 @@
 """What is sent to each AI provider, without calling one."""
+import asyncio
 import io
 import json
 import math
@@ -7,12 +8,13 @@ import wave
 from types import SimpleNamespace
 
 import httpx
+import openai
 import pytest
 
 from src.config import settings
 from src.db.models import KnowledgeBase, KnowledgeChunk
 from src.graph import graph as graph_module
-from src.services import audio_service, usage
+from src.services import audio_service, llm_factory, usage
 from src.services.audio_service import AudioService, speech_ms
 from src.services.embedding_service import EmbeddingService, EmbeddingUnavailableError, _pseudo_embedding
 from src.services.hybrid_retriever import HybridRetrieverService
@@ -93,9 +95,11 @@ async def test_vectors_of_another_model_are_not_compared(db, monkeypatch):
 
 @pytest.fixture
 def chat(monkeypatch):
-    import openai
+    class Sent(list):
+        """The requests, and what each model should fail with."""
 
-    sent = []
+    sent = Sent()
+    sent.errors = {}
 
     class Client:
         def __init__(self, **_options):
@@ -103,6 +107,8 @@ def chat(monkeypatch):
 
         async def create(self, **request):
             sent.append(request)
+            if request["model"] in sent.errors:
+                raise sent.errors[request["model"]]
             message = SimpleNamespace(content="ok", tool_calls=None)
             return SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=SimpleNamespace(prompt_tokens=1_000_000, completion_tokens=100_000))
 
@@ -133,6 +139,60 @@ async def test_only_gemini_gets_the_signature_of_a_tool_call(chat, monkeypatch, 
     gemini, groq = (request["messages"][0]["tool_calls"][0] for request in chat)
     assert gemini["extra_content"] == (signature or FOREIGN_CALL)
     assert "extra_content" not in groq
+
+
+def overloaded(model, status=503):
+    response = httpx.Response(status, request=httpx.Request("POST", "https://example.com"))
+    return openai.APIStatusError(f"{model} says {status}", response=response, body=None)
+
+
+async def test_an_overloaded_model_is_replaced_and_then_asked_last(chat, monkeypatch):
+    chat.errors["gemini-3.8-flash"] = overloaded("gemini-3.8-flash")
+    question = [{"role": "user", "content": "hi"}]
+
+    assert (await LLMFactory.complete(question))["model"] == "gemini:gemini-3.5-flash-lite"
+    await LLMFactory.complete(question)
+    assert [r["model"] for r in chat] == ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
+
+    chat.errors["gemini-3.5-flash-lite"] = overloaded("gemini-3.5-flash-lite", 429)
+    chat.errors.pop("gemini-3.8-flash")
+    assert (await LLMFactory.complete(question))["model"] == "gemini:gemini-3.8-flash"
+
+    monkeypatch.setattr(llm_factory, "REST_SECONDS", -1)
+    chat.errors["gemini-3.8-flash"] = overloaded("gemini-3.8-flash")
+    llm_factory._resting.clear()
+    await LLMFactory.complete(question)
+    chat.clear()
+    await LLMFactory.complete(question)
+    assert chat[0]["model"] == "gemini-3.8-flash"
+
+
+async def test_a_refused_request_does_not_rest_the_model(chat):
+    chat.errors["gemini-3.8-flash"] = overloaded("gemini-3.8-flash", 400)
+    await LLMFactory.complete([{"role": "user", "content": "hi"}])
+    assert llm_factory._resting == {}
+
+
+async def test_a_model_that_does_not_answer_in_time_rests():
+    """With the real client, whose errors depend on its own HTTP library."""
+    async def silent(_reader, _writer):
+        await asyncio.sleep(1)
+
+    server = await asyncio.start_server(silent, "127.0.0.1", 0)
+    client = openai.AsyncOpenAI(api_key="k", base_url=f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}", timeout=0.1, max_retries=0)
+    with pytest.raises(openai.APITimeoutError) as raised:
+        await client.chat.completions.create(model="slow", messages=[{"role": "user", "content": "hi"}])
+    server.close()
+
+    llm_factory.note_failure("slow", raised.value)
+    assert set(llm_factory._resting) == {"slow"}
+
+
+async def test_an_overloaded_model_does_not_lose_a_voice_note(google):
+    good = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "salam"}]}}]}
+    google.answer = lambda _body: (503, {}) if len(google.requests) == 1 else (200, good)
+    text, _, metrics = await AudioService.transcribe_audio(recording(8000))
+    assert text == "salam" and metrics["asr_model"] == "gemini-3.5-flash-lite"
 
 
 async def test_the_cost_adds_up_all_calls_and_is_unknown_for_an_unknown_model(chat, monkeypatch):

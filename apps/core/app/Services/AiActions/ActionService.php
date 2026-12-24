@@ -64,7 +64,8 @@ class ActionService
                     ? $this->commit($tenant, $action, $message)
                     : ['outcome' => 'resend', 'reply' => $action->summary, 'handoff' => false],
                 'no' => $this->close($action, $message, 'cancelled', 'customer', $this->say($action,
-                    'Theek hai, yeh nahi kiya. Kuch aur chahiye to batayein.', 'No problem, I did not go ahead. Let me know if you need anything else.')),
+                    'Theek hai, yeh nahi kiya. Kuch aur chahiye to batayein.', 'No problem, I did not go ahead. Let me know if you need anything else.',
+                    'ٹھیک ہے، یہ نہیں کیا۔ کچھ اور چاہیے تو بتائیں۔')),
                 default => [
                     'outcome' => 'none',
                     'pending' => ['type' => $action->type, 'summary' => $action->summary],
@@ -237,7 +238,8 @@ class ActionService
             $start = CarbonImmutable::parse($details['starts_at']);
             if ($start->isPast() || ! $checker->slotIsFree($start)) {
                 return $this->close($action, $message, 'cancelled', 'system', $this->say($action,
-                    'Maazrat, yeh waqt ab available nahi raha. Koi aur waqt batayein.', 'Sorry, that time is no longer available. Which other time suits you?'));
+                    'Maazrat, yeh waqt ab available nahi raha. Koi aur waqt batayein.', 'Sorry, that time is no longer available. Which other time suits you?',
+                    'معذرت، یہ وقت اب دستیاب نہیں رہا۔ کوئی اور وقت بتائیں۔'));
             }
 
             Booking::create([...$owner, ...$details, 'status' => 'confirmed']);
@@ -248,22 +250,23 @@ class ActionService
                 'meeting_scheduled_at' => $start->setTimezone($settings->timezone)->format('Y-m-d H:i'),
             ]]);
             $when = $checker->localTime($start);
-            $reply = $this->say($action, "Aap ki booking confirm ho gayi: {$when}. Shukriya!", "Your booking is confirmed: {$when}. Thank you!");
+            $reply = $this->say($action, "Aap ki booking confirm ho gayi: {$when}. Shukriya!", "Your booking is confirmed: {$when}. Thank you!", "آپ کی بکنگ کنفرم ہو گئی: {$when}۔ شکریہ!");
             $notice = "{$contact->full_name} booked {$details['service']} for {$when}.";
         } elseif ($action->type === 'order') {
             $handoff = $details['total'] > $settings->orderApprovalLimit;
             Order::create([...$owner, ...$details, 'status' => $handoff ? 'needs_approval' : 'confirmed']);
             $total = ActionDetails::rupees($details['total']);
             $reply = $handoff
-                ? $this->say($action, "Shukriya! Aap ka order ({$total}) hamari team ko mil gaya hai. Woh jald aap se final confirmation ke liye raabta karegi.", "Thank you! Our team has your order ({$total}) and will contact you soon with the final confirmation.")
-                : $this->say($action, "Aap ka order confirm ho gaya. Total {$total}, cash on delivery. Shukriya!", "Your order is confirmed. Total {$total}, cash on delivery. Thank you!");
+                ? $this->say($action, "Shukriya! Aap ka order ({$total}) hamari team ko mil gaya hai. Woh jald aap se final confirmation ke liye raabta karegi.", "Thank you! Our team has your order ({$total}) and will contact you soon with the final confirmation.", "شکریہ! آپ کا آرڈر ({$total}) ہماری ٹیم کو مل گیا ہے۔ وہ جلد حتمی تصدیق کے لیے آپ سے رابطہ کرے گی۔")
+                : $this->say($action, "Aap ka order confirm ho gaya. Total {$total}, cash on delivery. Shukriya!", "Your order is confirmed. Total {$total}, cash on delivery. Thank you!", "آپ کا آرڈر کنفرم ہو گیا۔ کل رقم {$total}، کیش آن ڈیلیوری۔ شکریہ!");
             $notice = "{$action->contact->full_name} ordered for {$total}.".($handoff ? ' It needs your approval.' : '');
         } else {
             FollowUp::create([...$owner, ...$details, 'status' => 'scheduled', 'message' => $this->say($action,
                 "Assalam o Alaikum! Aap ne kaha tha ke hum aap ko is baare mein message karein: {$details['topic']}. Kya hum madad kar sakte hain?",
-                "Hello! You asked us to message you about: {$details['topic']}. How can we help?")]);
+                "Hello! You asked us to message you about: {$details['topic']}. How can we help?",
+                "السلام علیکم! آپ نے کہا تھا کہ ہم آپ کو اس بارے میں میسج کریں: {$details['topic']}۔ کیا ہم مدد کر سکتے ہیں؟")]);
             $when = (new ActionDetails($action->tenant_id, $settings, $action->contact))->localTime($details['due_at']);
-            $reply = $this->say($action, "Theek hai, hum {$when} par aap se raabta karenge.", "Done, we will contact you on {$when}.");
+            $reply = $this->say($action, "Theek hai, hum {$when} par aap se raabta karenge.", "Done, we will contact you on {$when}.", "ٹھیک ہے، ہم {$when} پر آپ سے رابطہ کریں گے۔");
             $notice = "{$action->contact->full_name} asked for a follow-up on {$when}.";
         }
 
@@ -284,9 +287,11 @@ class ActionService
         return $result;
     }
 
-    private function say(AiAction $action, string $romanUrdu, string $english): string
+    private function say(AiAction $action, string $romanUrdu, string $english, string $urdu): string
     {
-        return $action->language === 'english' ? $english : $romanUrdu;
+        return match ($action->language) {
+            'english' => $english, 'urdu' => $urdu, default => $romanUrdu,
+        };
     }
 
     /** What the record keeps about a proposal: no names, numbers or addresses. */

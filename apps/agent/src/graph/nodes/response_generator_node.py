@@ -135,8 +135,18 @@ def _must_abstain(state: AgentState) -> bool:
     )
 
 
+# Models sometimes copy the passages they were given in front of their answer.
+_COPIED_KNOWLEDGE = re.compile(r"<knowledge>.*?(</knowledge>|\Z)|</?knowledge>", re.IGNORECASE | re.DOTALL)
+
+
 def finish_reply(state: AgentState, text: str) -> AgentState:
     """Last check on what a model wrote, then make it the reply."""
+    text = _COPIED_KNOWLEDGE.sub("", text).strip()
+    if not text:
+        state["telemetry"]["model"] = "fallback:no_answer"
+        state["decision"] = "handoff"
+        return state
+
     topics = re.split(r"[,;\n]", (state.get("ai_config") or {}).get("prohibited_topics") or "")
     for topic in filter(None, (topic.strip() for topic in topics)):
         if re.search(rf"\b{re.escape(topic)}\b", text, re.IGNORECASE):
@@ -169,7 +179,8 @@ async def response_generator_node(state: AgentState) -> AgentState:
     telemetry["history_turns"] = len(history)
 
     result = await LLMFactory.generate_response(
-        system_prompt=build_system_prompt(state.get("channel", "whatsapp"), state.get("rag_context", ""), ai_config),
+        system_prompt=build_system_prompt(state.get("channel", "whatsapp"), state.get("rag_context", ""), ai_config)
+        + language.instruction(language.of_customer(state.get("raw_content"), history)),
         user_query=state.get("raw_content") or "",
         temperature=_temperature(ai_config),
         history=history,

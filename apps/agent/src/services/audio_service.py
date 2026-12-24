@@ -2,12 +2,14 @@ import asyncio
 import base64
 import logging
 import time
+from functools import partial
 from typing import Any, Dict, Optional, Tuple
 
 import httpx
 
 from src.config import settings
 from src.services import usage
+from src.services.llm_factory import gemini_models, note_failure, rested_first
 
 logger = logging.getLogger(__name__)
 
@@ -80,16 +82,17 @@ class AudioService:
 
         providers = [
             ("groq", settings.GROQ_API_KEY, settings.GROQ_WHISPER_MODEL, cls._groq),
-            ("gemini", settings.GEMINI_API_KEY, settings.GEMINI_CHAT_MODEL, cls._gemini),
+            *[("gemini", settings.GEMINI_API_KEY, model, partial(cls._gemini, model)) for model in gemini_models()],
             ("openai", settings.OPENAI_API_KEY, settings.OPENAI_TRANSCRIBE_MODEL, cls._openai),
         ]
-        for name, api_key, model, transcribe in providers:
+        for name, api_key, model, transcribe in rested_first(providers, lambda provider: provider[2]):
             if not api_key:
                 continue
             try:
                 text = (await asyncio.wait_for(transcribe(audio_bytes, filename, mime_type), TIMEOUT)).strip()
             except Exception as e:
-                logger.warning(f"[AudioService] {name} could not transcribe: {e!r}")
+                note_failure(model, e)
+                logger.warning(f"[AudioService] {name}:{model} could not transcribe: {e!r}")
                 continue
             if text.strip(" .") == NO_SPEECH:
                 text = ""
@@ -122,9 +125,8 @@ class AudioService:
         return result.text or ""
 
     @staticmethod
-    async def _gemini(audio: bytes, _filename: str, mime_type: Optional[str]) -> str:
+    async def _gemini(model: str, audio: bytes, _filename: str, mime_type: Optional[str]) -> str:
         """The chat model listens itself: Google's speech-to-text models do not list Urdu."""
-        model = settings.GEMINI_CHAT_MODEL
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
             response = await client.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
@@ -139,7 +141,7 @@ class AudioService:
                 },
             )
         if response.status_code != 200:
-            raise ValueError(f"HTTP {response.status_code}: {response.text[:200]}")
+            raise httpx.HTTPStatusError(f"HTTP {response.status_code}: {response.text[:200]}", request=response.request, response=response)
         body = response.json()
         used = body.get("usageMetadata") or {}
         usage.record(model, used.get("promptTokenCount", 0), used.get("candidatesTokenCount", 0) + used.get("thoughtsTokenCount", 0))

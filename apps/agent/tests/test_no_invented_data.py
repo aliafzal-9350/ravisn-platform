@@ -33,7 +33,7 @@ def fake_whisper(monkeypatch, result):
 
     client = SimpleNamespace(audio=SimpleNamespace(transcriptions=SimpleNamespace(create=create)))
     monkeypatch.setitem(sys.modules, "groq", SimpleNamespace(AsyncGroq=lambda **_: client))
-    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(AsyncOpenAI=lambda **_: client))
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(AsyncOpenAI=lambda **_: client, APIConnectionError=ConnectionError))
 
 
 def voice_state(**overrides):

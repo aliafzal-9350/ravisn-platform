@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     # 2. Secondary: Google Gemini
     GEMINI_API_KEY: Optional[str] = None
     GEMINI_CHAT_MODEL: str = "gemini-3.8-flash"
+    # Asked when the model above is overloaded or out of quota, which is common on
+    # the free plan. Each model has its own quota. Empty = none.
+    GEMINI_FALLBACK_MODEL: str = "gemini-3.5-flash-lite"
 
     # 3. Tertiary: xAI Grok
     XAI_API_KEY: Optional[str] = None
@@ -89,6 +92,9 @@ class Settings(BaseSettings):
     # Evidence scores: use from STRONG up, search again from WEAK up, else say we don't know.
     EVIDENCE_STRONG: float = 0.70
     EVIDENCE_WEAK: float = 0.45
+    # The re-ranker does not read Urdu or Roman Urdu. A passage this similar to the
+    # question counts as weak evidence too. Only for gemini-embedding-2: every model has its own scale.
+    EVIDENCE_SIMILARITY: float = 0.65
 
     # Stops two bots answering each other: more replies than this to one
     # contact in a minute pauses the AI and calls a person.

@@ -11,7 +11,7 @@ The RAVISN intelligence tier tries up to four AI providers in order. A provider 
             │
             ▼ (On Timeout / 429 Rate Limit / 5xx Error)
   [ Fallback 1: Google Gemini ]
-  - Model: gemini-3.8-flash
+  - Model: gemini-3.8-flash, then gemini-3.5-flash-lite
   - Temperature: 0.3
             │
             ▼ (On Failure)
@@ -26,6 +26,10 @@ The RAVISN intelligence tier tries up to four AI providers in order. A provider 
             ▼ (On Quota / Network Depletion)
   [ Nobody answers: the conversation is handed to a person ]
 ```
+
+A model that is overloaded, too slow or out of quota is asked last for the next five minutes, so that not every customer waits for it to fail again.
+
+**Gemini's free plan.** In the first run with a real key (24 December 2026) `gemini-3.8-flash` answered none of about eight direct requests ("high demand"), and `gemini-3.5-flash-lite` answered nearly all of them. Each model has its own limits, shown in [Google AI Studio](https://aistudio.google.com/usage). One customer message needs about three model calls, so with a limit of 15 calls a minute the platform can answer about five messages a minute; above that, conversations go to a person. For a demonstration on the free plan, set `GEMINI_CHAT_MODEL=gemini-3.5-flash-lite` so that no time is lost on the other model.
 
 ---
 

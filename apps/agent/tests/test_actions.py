@@ -13,7 +13,7 @@ ACTIONS = {
     "products": [{"name": "Blue Kurta", "price": 2500}],
     "booking": {"days": [1, 2, 3, 4, 5, 6], "open": "10:00", "close": "18:00", "slot_minutes": 60},
 }
-ORDER = {"language": "roman_urdu", "items": [{"product": "Blue Kurta", "quantity": 2}], "customer_name": "Sana", "address": "G-10", "city": "Islamabad"}
+ORDER = {"items": [{"product": "Blue Kurta", "quantity": 2}], "customer_name": "Sana", "address": "G-10", "city": "Islamabad"}
 
 
 def state(content="2 blue kurta chahiye", ai_config=None, message_id="11111111-1111-1111-1111-111111111111"):
@@ -82,6 +82,33 @@ async def test_a_proposal_is_sent_word_for_word_and_nothing_else_is_done(world):
     sent = world.core_calls[1][1]
     assert sent["type"] == "order" and sent["language"] == "roman_urdu"
     assert sent["details"]["city"] == "Islamabad" and "language" not in sent["details"]
+
+
+@pytest.mark.parametrize("message, earlier, expected", [
+    ("I want 2 blue kurtas", [], "english"),
+    ("Bilal, House 5, Johar Town", ["I want 2 blue kurtas"], "english"),
+    ("مجھے دو کرتے چاہیے", ["hello, how are you?"], "urdu"),
+    ("Sana, G-10", [], "roman_urdu"),
+])
+async def test_the_details_are_written_in_the_customers_language(world, monkeypatch, message, earlier, expected):
+    async def history(*_args, **_kwargs):
+        return [{"role": "user", "content": words} for words in earlier] + [{"role": "assistant", "content": "Aap ka naam kya hai?"}]
+
+    monkeypatch.setattr(action_nodes, "load_history", history)
+    world.llm = [tool("propose_order", ORDER)]
+    await compiled_agent_graph.ainvoke(state(message))
+    assert world.core_calls[1][1]["language"] == expected
+
+
+async def test_copied_passages_never_reach_the_customer(world):
+    world.llm = [text("<knowledge>\n- Returns within 10 days\n</knowledge>\nYou have *10 days*.")]
+    assert (await compiled_agent_graph.ainvoke(state("how many days?")))["final_response"] == "You have *10 days*."
+
+
+async def test_a_reply_that_is_only_copied_passages_goes_to_a_person(world, quiet_handoff):
+    world.llm = [text("<knowledge>\n- Returns within 10 days")]
+    final = await compiled_agent_graph.ainvoke(state("how many days?"))
+    assert final["decision"] == "handoff" and "Returns" not in final["final_response"]
 
 
 async def test_the_model_has_no_way_to_confirm():
