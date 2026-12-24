@@ -11,6 +11,21 @@ The Laravel application started from **zeromsg** by megoxv (MIT). Its notice is 
 | [BAAI/bge-reranker-base](https://huggingface.co/BAAI/bge-reranker-base) | Re-ranks search results on our own server | MIT |
 | [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) | Optional multilingual re-ranker | Apache-2.0 |
 | [Qwen/Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | Starting point of the team's intent model | Apache-2.0 |
+| [intfloat/multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) | Starting point of our own small intent model in `apps/agent/src/data/intent-model` | MIT |
+
+### Data our own model was trained on
+
+The data itself is not in this repository; `training/public_data.py` downloads it. Changes made: labels were mapped to ours, look-alikes removed, and some English messages rewritten in Roman Urdu by Gemini.
+
+| Dataset | Licence |
+| :--- | :--- |
+| [Bitext customer support](https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset) (Bitext Innovations; also on Kaggle) | CDLA-Sharing-1.0 |
+| [CLINC150 out-of-scope](https://huggingface.co/datasets/clinc/clinc_oos) (Larson et al., 2019) | CC-BY-3.0 |
+| [Hinglish retail intent](https://huggingface.co/datasets/Hari5115/hinglish-retail-intent-dataset) (Hari5115) | MIT |
+| [Hinglish support intents India](https://huggingface.co/datasets/Sachin-099/hinglish-support-intents-india) (Sachin-099) | CC-BY-4.0 |
+| [Pak Roman Urdu sentiment](https://huggingface.co/datasets/junaid008/pak_roman_urdu_sentiment) (junaid008; contains the UCI Roman Urdu set that is also on Kaggle) | CC-BY-4.0 |
+| [Roman Urdu hate speech, RUHSOLD](https://huggingface.co/datasets/community-datasets/roman_urdu_hate_speech) (Rizwan, Shakeel and Karim, 2020) | MIT |
+| [Roman Urdu Toxic Corpus](https://huggingface.co/datasets/hafiz-hassaan-saeed/Roman-Urdu-Toxic-Corpus) (Hafiz Hassaan Saeed) | CC-BY-4.0 |
 
 Groq, Google Gemini, xAI and OpenAI are used as online services under their own terms; none of their models is part of this repository.
 

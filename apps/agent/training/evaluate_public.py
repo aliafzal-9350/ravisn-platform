@@ -87,17 +87,23 @@ async def main() -> None:
     if args.hosted:
         part = random.Random(1).sample(range(len(asked)), args.hosted)
         for provider in LLMFactory._providers():
-            ask, answers, needed = _hosted(provider), [], []
-            for n in part:
-                start = time.perf_counter()
-                answer = await ask(asked[n]["text"])
-                needed.append((time.perf_counter() - start) * 1000)
-                answers.append(answer.intent if answer else FAILED)
-                await asyncio.sleep(args.pause)
+            # Kept, so that a new version of our model can be compared without asking again.
+            store = args.folder / f"answers-{provider[2]}.json"
+            kept = json.loads(store.read_text(encoding="utf-8")) if store.exists() else {}
+            ask = _hosted(provider)
+            for text in (asked[n]["text"] for n in part):
+                if text not in kept:
+                    start = time.perf_counter()
+                    if answer := await ask(text):
+                        kept[text] = [answer.intent, (time.perf_counter() - start) * 1000]
+                        store.write_text(json.dumps(kept, ensure_ascii=False, indent=0), encoding="utf-8")
+                    await asyncio.sleep(args.pause)
+            answers = [kept.get(asked[n]["text"], [FAILED])[0] for n in part]
+            needed = [kept[asked[n]["text"]][1] for n in part if asked[n]["text"] in kept]
             # A request that failed says nothing about the model, so both are compared on the answered ones.
             answered = [i for i, answer in enumerate(answers) if answer != FAILED]
             result.setdefault("same_messages", {})[f"{provider[0]}:{provider[2]}"] = {
-                "no_answer": len(part) - len(answered), "ms_median": round(percentile(needed, 0.5)),
+                "no_answer": len(part) - len(answered), "ms_median": round(percentile(needed, 0.5)) if needed else None,
                 "hosted": f1([asked[part[i]] for i in answered], [answers[i] for i in answered]) if answered else None,
                 "own small model": f1([asked[part[i]] for i in answered], [own[part[i]] for i in answered]) if answered else None}
     print(json.dumps(result, indent=2))

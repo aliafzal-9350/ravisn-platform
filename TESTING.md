@@ -63,4 +63,4 @@ TEST_DATABASE_URL=postgresql+asyncpg://user:password@127.0.0.1:5432/ravisn_db py
 
 ## 4. AI quality
 
-Tests check that the code does what it should; they say nothing about how good the answers are. That is measured on real, labelled customer messages: see [apps/agent/training/README.md](apps/agent/training/README.md).
+Tests check that the code does what it should; they say nothing about how good the answers are. That is measured on real, labelled customer messages: see [apps/agent/training/README.md](apps/agent/training/README.md). Our own intent model was measured on public messages: [MODEL_CARD.md](apps/agent/training/MODEL_CARD.md).

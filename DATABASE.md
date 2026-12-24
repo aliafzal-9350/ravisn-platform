@@ -86,6 +86,11 @@ Captures every message exchange with token counts and inference telemetry:
 - `latency_ms`: Total execution time in milliseconds
 - `detected_intent`: Classified user intent (`sales`, `support`, `pricing`, `human_agent`)
 
+### 3.4 Insights
+- `insight_reports`: one row per look back at a client's chats (`waiting`, `running`, `done`, `failed`), with the topics. At most one open report per client.
+- `knowledge_suggestions`: questions the AI could not answer, with a draft answer, until a person adds or dismisses them. Written without personal details.
+- `message_reviews`: the scores of one reply (accuracy, helpfulness, tone, 1 to 5). Deleted together with the message.
+
 ---
 
 ## 4. Database Maintenance & Operations
