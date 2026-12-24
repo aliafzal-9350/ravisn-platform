@@ -28,8 +28,8 @@ graph TD
 A first look at the real model (16 invented questions on 4 passages; this is not an evaluation):
 
 - Plain Roman Urdu questions scored about 0, even with the right passage first. "What are your opening hours?" scored 0.003.
-- As short English queries, 9 of the 11 answerable questions had a clearly higher score than any unanswerable one, but some stayed under 0.45. The assistant would then say that it does not know, although the document has the answer.
-- So the questions must be rewritten below 0.45 too, and `EVIDENCE_WEAK` is probably too strict. Calibrate it on labelled questions.
+- Written as short English queries (by hand, 10 of them), 9 had the right passage first and scored above every unanswerable question (highest: 0.09). One of those 9, about the shop's address, got only 0.18, so the assistant would say that it does not know.
+- So questions must be rewritten below 0.45 too, and `EVIDENCE_WEAK` may be too strict. Calibrate it on labelled questions.
 - `BAAI/bge-reranker-v2-m3-int8` is multilingual, needs about half the memory and put the right passage first more often on the original questions (10 of 11, against 8). Compare both with `evaluate_retrieval`.
 - Scoring 20 full passages took about 1.8 seconds on two CPU threads, far more than the 76 ms that the report plans for the whole search.
 
