@@ -7,6 +7,7 @@ import {
     XCircle,
     AlertCircle,
     Play,
+    Ban,
     Pause,
     Loader2,
     Eye,
@@ -71,9 +72,11 @@ export function StatusBadge({ status, className, ...props }: StatusBadgeProps) {
         case 'suspended':
         case 'inactive':
         case 'paused':
-            label = s === 'suspended' ? 'Suspended' : s === 'inactive' ? 'Inactive' : 'Paused';
+            label = s.charAt(0).toUpperCase() + s.slice(1);
             customStyles = 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-400 border-zinc-500/30';
-            icon = <Pause className="mr-1 h-3.5 w-3.5 text-zinc-500" />;
+            icon = s === 'cancelled' || s === 'skipped'
+                ? <Ban className="mr-1 h-3.5 w-3.5 text-zinc-500" />
+                : <Pause className="mr-1 h-3.5 w-3.5 text-zinc-500" />;
             break;
 
         // Banned, Rejected, Failed

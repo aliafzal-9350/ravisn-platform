@@ -364,7 +364,9 @@ class DashboardController extends Controller
                 'median_first_reply_seconds' => $medianFirstReply === null ? null : (int) round((float) $medianFirstReply),
                 'waiting_for_person' => $threadsQuery()->where('status', 'human_takeover')->count(),
                 'ai_replies' => $messagesQuery()->where('direction', 'outbound')->where('is_ai_generated', true)->count(),
-                'staff_replies' => $messagesQuery()->where('direction', 'outbound')->whereNotNull('user_id')->where('message_type', '!=', 'note')->count(),
+                'staff_replies' => $messagesQuery()->where('direction', 'outbound')->where('message_type', '!=', 'note')
+                    // Replies from before users were recorded carry only the marker.
+                    ->where(fn ($query) => $query->whereNotNull('user_id')->orWhere('ai_model', 'human_agent'))->count(),
                 'qualified_leads' => $qualifiedLeads,
                 'demos_booked' => $demosBooked,
             ],
