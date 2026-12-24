@@ -18,8 +18,27 @@ final class ActionDetails
 
     public const CONFIRM = [
         'roman_urdu' => 'Agar sab theek hai to *HAAN* likhein. Nahi chahiye to *NAHI* likhein.',
+        'urdu' => 'اگر سب ٹھیک ہے تو *ہاں* لکھیں۔ نہیں چاہیے تو *نہیں* لکھیں۔',
         'english' => 'If this is right, reply *YES*. If you do not want it, reply *NO*.',
     ];
+
+    /** The words of the summary: Roman Urdu, Urdu, English. */
+    private const LABELS = [
+        'booking' => ['Aap ki booking ki tafseel:', 'آپ کی بکنگ کی تفصیل:', 'Your booking details:'],
+        'order' => ['Aap ke order ki tafseel:', 'آپ کے آرڈر کی تفصیل:', 'Your order details:'],
+        'follow_up' => ['Hum aap ko dobara message karenge:', 'ہم آپ کو دوبارہ میسج کریں گے:', 'We will message you again:'],
+        'service' => ['Service', 'سروس', 'Service'],
+        'time' => ['Waqt', 'وقت', 'Time'],
+        'name' => ['Naam', 'نام', 'Name'],
+        'phone' => ['Phone', 'فون', 'Phone'],
+        'address' => ['Pata', 'پتہ', 'Address'],
+        'total' => ['Total', 'کل رقم', 'Total'],
+        'topic' => ['Baat', 'بات', 'About'],
+        'cod' => ['(cash on delivery; delivery charges shamil nahi)', '(کیش آن ڈیلیوری؛ ڈیلیوری چارجز شامل نہیں)', '(cash on delivery; delivery charges not included)'],
+    ];
+
+    /** What a model writes when it does not know a detail. */
+    private const PLACEHOLDERS = ['customer', 'the customer', 'customer name', 'name', 'test customer', 'whatsapp user', 'user', 'unknown', 'none', 'null', 'n/a', 'na', 'not provided', 'not given', 'not specified', 'to be confirmed', 'tbd', 'address', 'city', '-', '?'];
 
     public function __construct(private string $tenantId, private ActionSettings $settings, private Contact $contact) {}
 
@@ -41,28 +60,26 @@ final class ActionDetails
     /** @param  array<string, mixed>  $details */
     public function summary(string $type, array $details, string $language): string
     {
-        $urdu = $language === 'roman_urdu';
+        $say = fn (string $label) => self::LABELS[$label][match ($language) { 'roman_urdu' => 0, 'urdu' => 1, default => 2 }];
         $lines = match ($type) {
             'booking' => [
-                $urdu ? 'Aap ki booking ki tafseel:' : 'Your booking details:',
-                "• Service: {$details['service']}",
-                ($urdu ? '• Waqt: ' : '• Time: ').$this->localTime($details['starts_at']),
-                ($urdu ? '• Naam: ' : '• Name: ').$details['customer_name'],
+                "• {$say('service')}: {$details['service']}",
+                "• {$say('time')}: {$this->localTime($details['starts_at'])}",
+                "• {$say('name')}: {$details['customer_name']}",
             ],
             'order' => [
-                $urdu ? 'Aap ke order ki tafseel:' : 'Your order details:',
                 ...array_map(fn ($item) => "• {$item['quantity']} x {$item['name']} = ".self::rupees($item['quantity'] * $item['price']), $details['items']),
-                '• Total: *'.self::rupees($details['total']).'* '.($urdu ? '(cash on delivery; delivery charges shamil nahi)' : '(cash on delivery; delivery charges not included)'),
-                ($urdu ? '• Naam: ' : '• Name: ').$details['customer_name'],
-                '• Phone: '.$details['phone'],
-                ($urdu ? '• Pata: ' : '• Address: ')."{$details['address']}, {$details['city']}",
+                "• {$say('total')}: *".self::rupees($details['total'])."* {$say('cod')}",
+                "• {$say('name')}: {$details['customer_name']}",
+                "• {$say('phone')}: {$details['phone']}",
+                "• {$say('address')}: {$details['address']}, {$details['city']}",
             ],
             'follow_up' => [
-                $urdu ? 'Hum aap ko dobara message karenge:' : 'We will message you again:',
-                ($urdu ? '• Waqt: ' : '• Time: ').$this->localTime($details['due_at']),
-                ($urdu ? '• Baat: ' : '• About: ').$details['topic'],
+                "• {$say('time')}: {$this->localTime($details['due_at'])}",
+                "• {$say('topic')}: {$details['topic']}",
             ],
         };
+        array_unshift($lines, $say($type));
 
         return implode("\n", [...$lines, '', self::CONFIRM[$language]]);
     }
@@ -171,6 +188,9 @@ final class ActionDetails
     {
         $value = $input[$field] ?? null;
         $value = is_string($value) ? trim(preg_replace('/\s+/u', ' ', $value)) : '';
+        if (in_array(mb_strtolower(trim($value, ' .[]<>()')), self::PLACEHOLDERS, true)) {
+            $value = '';
+        }
         if ($value === '' || mb_strlen($value) > $max) {
             throw new InvalidDetails($value === '' ? "{$field} is missing. Ask the customer for it." : "{$field} is too long (at most {$max} characters).");
         }

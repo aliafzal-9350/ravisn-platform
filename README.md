@@ -88,7 +88,7 @@ cd ravisn-platform
 cp .env.example .env
 ```
 
-Fill in `.env`: the database, `APP_KEY`, the three generated secrets, and one AI key. A free Gemini key from [Google AI Studio](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` is enough for testing: it writes the answers, transcribes voice notes and indexes documents. Google may use content sent on the free plan, so use a paid key for real customers.
+Fill in `.env`: the database, `APP_KEY`, the three generated secrets, and one AI key. A free Gemini key from [Google AI Studio](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` is enough for testing: it writes the answers, transcribes voice notes and indexes documents. Google may use content sent on the free plan, so use a paid key for real customers. The free plan is also small and often overloaded: see [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md).
 
 ### 3. Launch Docker Topology
 ```bash

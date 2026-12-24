@@ -131,6 +131,14 @@ test('a booking is only created after the customer confirms it', function () {
         ->and(SystemNotification::where('tenant_id', $this->a->tenant->id)->count())->toBe(1);
 });
 
+test('the details and the confirmation are in the customer\'s own script', function () {
+    $summary = internalPost('propose', $this->a, says($this->a, 'request'), ['type' => 'order', 'details' => ORDER, 'language' => 'urdu'])->assertOk()->json('reply');
+    botSent($this->a, $summary);
+
+    expect($summary)->toContain('آپ کے آرڈر کی تفصیل')->toContain('*ہاں*')->not->toContain('HAAN');
+    expect(customerReplies($this->a, 'جی ہاں')->assertJsonPath('outcome', 'confirmed')->json('reply'))->toContain('کنفرم ہو گیا');
+});
+
 test('an order is only created after the customer confirms it, priced from the price list', function () {
     $summary = proposeAndShow($this->a, 'order', [...ORDER, 'total' => 1, 'items' => [['product' => 'blue kurta', 'quantity' => 2, 'price' => 1]]]);
 
@@ -287,6 +295,8 @@ test('details that are missing or impossible are sent back as a question', funct
     expect($response->json('problem'))->toContain($problem)->and(AiAction::count())->toBe(0);
 })->with([
     'no address' => ['order', [...ORDER, 'address' => ''], 'address'],
+    'made-up name' => ['order', [...ORDER, 'customer_name' => 'Customer'], 'customer_name is missing'],
+    'made-up address' => ['order', [...ORDER, 'address' => '[Not provided]'], 'address is missing'],
     'unknown product' => ['order', [...ORDER, 'items' => [['product' => 'Red Shoes', 'quantity' => 1]]], 'Blue Kurta'],
     'zero quantity' => ['order', [...ORDER, 'items' => [['product' => 'Khussa', 'quantity' => 0]]], 'quantity'],
     'malformed items' => ['order', [...ORDER, 'items' => 'kurta'], 'items'],

@@ -20,6 +20,7 @@ from src.db.models import ToolExecution
 from src.db.session import async_session_factory
 from src.graph.nodes.response_generator_node import build_system_prompt, finish_reply
 from src.graph.state import AgentState
+from src.services import language
 from src.services.conversation_history import load_history
 from src.services.core_client import CoreUnavailable, call_core
 from src.services.llm_factory import LLMFactory
@@ -35,7 +36,6 @@ MAX_INVALID_CALLS = 2
 LEAD_STAGES = ["New Lead", "Qualified Opportunity", "Enterprise Lead (High Priority)", "Discovery Call Booked"]
 
 _TEXT = {"type": "string"}
-_LANGUAGE = {"type": "string", "enum": ["roman_urdu", "english"], "description": "roman_urdu unless the customer writes English"}
 
 
 def _tool(name: str, description: str, properties: Dict[str, Any]) -> Dict[str, Any]:
@@ -48,11 +48,10 @@ def _tool(name: str, description: str, properties: Dict[str, Any]) -> Dict[str, 
 
 TOOLS = [
     _tool("book_consultation_slot", "Show the customer the details of an appointment to confirm. Only when they gave every detail.", {
-        "language": _LANGUAGE, "service": _TEXT, "customer_name": _TEXT,
+        "service": _TEXT, "customer_name": _TEXT,
         "starts_at": {"type": "string", "description": "Local time, like 2026-12-24T15:00"},
     }),
     _tool("propose_order", "Show the customer the details of a cash-on-delivery order to confirm. Only when they gave every detail.", {
-        "language": _LANGUAGE,
         "items": {"type": "array", "items": {
             "type": "object",
             "properties": {"product": {"type": "string", "description": "Exact name from the price list"}, "quantity": {"type": "integer"}},
@@ -62,7 +61,7 @@ TOOLS = [
         "phone": {"type": "string", "description": "Only if the customer gave a different number for the delivery"},
     }),
     _tool("propose_follow_up", "Offer to message the customer again later. Only when they asked for it and gave a time.", {
-        "language": _LANGUAGE, "topic": {"type": "string", "description": "What to message about, in a few words"},
+        "topic": {"type": "string", "description": "What to message about, in a few words"},
         "due_at": {"type": "string", "description": "Local time, like 2026-12-24T15:00"},
     }),
     _tool("lookup_product_inventory", "Look up products, their prices and whether they are available. Use it before answering about a product.", {
@@ -165,7 +164,9 @@ async def act_node(state: AgentState) -> AgentState:
     ai_config = state.get("ai_config") or {}
     system = build_system_prompt(state.get("channel", "whatsapp"), state.get("rag_context", ""), ai_config)
     history = await load_history(state.get("thread_id"), state.get("message_id"))
-    messages: List[Dict[str, Any]] = LLMFactory.chat_messages(f"{system}\n\n{_instructions(actions, context)}", state["raw_content"], history)
+    customer_language = language.of_customer(state["raw_content"], history)
+    system = f"{system}\n\n{_instructions(actions, context)}{language.instruction(customer_language)}"
+    messages: List[Dict[str, Any]] = LLMFactory.chat_messages(system, state["raw_content"], history)
     state["telemetry"]["history_turns"] = len(history)
 
     invalid_calls = 0
@@ -194,7 +195,7 @@ async def act_node(state: AgentState) -> AgentState:
             arguments, problem = _read_arguments(call)
             started = time.perf_counter()
             try:
-                feedback = problem or await _run_tool(state, call["name"], dict(arguments))
+                feedback = problem or await _run_tool(state, call["name"], dict(arguments), customer_language or "roman_urdu")
             except CoreUnavailable:
                 await _record_tool(state, call["name"], arguments, "failed", "Laravel is unreachable", started)
                 raise
@@ -263,8 +264,8 @@ def _look_up_products(state: AgentState, query: str) -> str:
     return "\n".join(f"{p['name']}: Rs {p['price']}, {'available' if p.get('available', True) else 'not available now'}" for p in found[:20])
 
 
-async def _run_tool(state: AgentState, name: str, arguments: Dict[str, Any]) -> Optional[str]:
-    """Run one checked tool call. Returns feedback for the model, or None when the turn is over."""
+async def _run_tool(state: AgentState, name: str, arguments: Dict[str, Any], customer_language: str) -> Optional[str]:
+    """Run one checked tool call. `customer_language` is for the text Laravel writes. Returns feedback for the model, or None when the turn is over."""
     if name == "escalate_to_human_staff":
         reason = arguments["reason"][:500] or "The AI was unsure."
         await call_core("handoff", state, reason=reason)
@@ -279,8 +280,7 @@ async def _run_tool(state: AgentState, name: str, arguments: Dict[str, Any]) -> 
         return f"The stage is now {result['stage']}. Do not mention this to the customer; answer their message."
 
     kind = _PROPOSALS[name]
-    language = arguments.pop("language")
-    result = await call_core("propose", state, type=kind, details=arguments, language=language)
+    result = await call_core("propose", state, type=kind, details=arguments, language=customer_language)
 
     if result["status"] == "proposed":
         # Sent word for word: Laravel only accepts a yes to exactly this text.

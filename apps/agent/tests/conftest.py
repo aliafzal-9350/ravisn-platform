@@ -18,6 +18,12 @@ USES_DATABASE = (
 )
 
 
+@pytest.fixture(autouse=True)
+def no_resting_models(monkeypatch):
+    """A model that failed in one test must not be asked last in the next."""
+    monkeypatch.setattr("src.services.llm_factory._resting", {})
+
+
 @pytest_asyncio.fixture
 async def db(monkeypatch):
     """Session factory for a throwaway schema, also used by the code under test."""

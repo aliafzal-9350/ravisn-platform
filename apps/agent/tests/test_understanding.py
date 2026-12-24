@@ -81,6 +81,7 @@ def test_contact_details_are_masked_and_restored(private):
 
 @pytest.mark.parametrize("text, expected", [
     ("Do you deliver on Sunday?", "english"), ("aap ki delivery kab hoti hai?", "roman_urdu"), ("آپ کب کھلتے ہیں؟", "urdu"), ("ok", "english"),
+    ("aur agar size chota nikla to wapis ho jayega?", "roman_urdu"), ("2 blue kurta chahiye please", "roman_urdu"), ("I want to order", "english"),
 ])
 def test_the_customers_language_is_recognised(text, expected):
     assert language.detect(text) == expected

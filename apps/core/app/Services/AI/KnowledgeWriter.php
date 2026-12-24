@@ -13,15 +13,57 @@ final class KnowledgeWriter
 
     public function __construct(private readonly EmbeddingService $embeddings) {}
 
-    /** @return list<string> 600 characters each, overlapping by 80 */
+    /** The longest passage, and what two parts of one long paragraph share. */
+    private const LENGTH = 600;
+
+    private const OVERLAP = 80;
+
+    /** Shorter than this and not a sentence is a heading: it stays with the text below it. */
+    private const HEADING = 100;
+
+    /**
+     * One passage per paragraph, so that each is about one thing. A passage on
+     * several subjects matches a question about any of them badly.
+     *
+     * @return list<string>
+     */
     public static function split(string $text): array
     {
-        $chunks = [];
-        for ($start = 0, $length = mb_strlen($text); $start < $length; $start += 520) {
-            $chunks[] = trim(mb_substr($text, $start, 600));
+        $passages = [];
+        $heading = '';
+        foreach (preg_split('/\R\h*\R\s*/u', trim($text)) ?: [$text] as $paragraph) {
+            $paragraph = trim($heading."\n\n".trim($paragraph));
+            $heading = '';
+            if (mb_strlen($paragraph) < self::HEADING && ! preg_match('/[.!?؟۔]$/u', $paragraph)) {
+                $heading = $paragraph;
+
+                continue;
+            }
+            array_push($passages, ...self::cut($paragraph));
         }
 
-        return array_values(array_filter($chunks, fn ($chunk) => $chunk !== ''));
+        return array_values(array_filter([...$passages, $heading], fn ($passage) => $passage !== ''));
+    }
+
+    /**
+     * A long paragraph in parts that end after a sentence, or else between two words.
+     *
+     * @return list<string>
+     */
+    private static function cut(string $text): array
+    {
+        $parts = [];
+        while (mb_strlen($text) > self::LENGTH) {
+            $part = mb_substr($text, 0, self::LENGTH);
+            $end = preg_match('/^.{200,}[.!?؟۔](?=\s)/us', $part, $match) || preg_match('/^.{200,}(?=\s)/us', $part, $match)
+                ? mb_strlen($match[0]) : self::LENGTH;
+            $parts[] = trim(mb_substr($text, 0, $end));
+            // The overlap starts at a word.
+            $overlap = preg_replace('/^\S*\s+/u', '', mb_substr($text, $end - self::OVERLAP, self::OVERLAP));
+            $text = trim($overlap.mb_substr($text, $end));
+        }
+
+        return [...$parts, $text];
     }
 
     /**

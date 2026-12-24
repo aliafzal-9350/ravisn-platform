@@ -94,13 +94,13 @@ async def test_a_conversation_creates_a_booking_an_order_and_a_follow_up(monkeyp
 
     # Booking
     assert "3:00 PM" in await customer("kal 3 baje haircut ki booking, naam Sana", [
-        ("book_consultation_slot", {"language": "roman_urdu", "service": "Haircut", "customer_name": "Sana", "starts_at": f"{tomorrow}T15:00"})])
+        ("book_consultation_slot", {"service": "Haircut", "customer_name": "Sana", "starts_at": f"{tomorrow}T15:00"})])
     assert await count("bookings") == 0
     assert "confirm ho gayi" in await customer("haan ji")
     assert await count("bookings") == 1
 
     # Order, with a missing address and a change of mind before the yes
-    order = {"language": "roman_urdu", "items": [{"product": "blue kurta", "quantity": 2}], "customer_name": "Sana", "address": "", "city": "Islamabad"}
+    order = {"items": [{"product": "blue kurta", "quantity": 2}], "customer_name": "Sana", "address": "", "city": "Islamabad"}
     assert await customer("2 blue kurta bhi chahiye", [("propose_order", order), "Address bata dein?"]) == "Address bata dein?"
     assert "Rs 5,000" in await customer("House 12, G-10", [("propose_order", {**order, "address": "House 12, G-10"})])
     assert "Rs 7,500" in await customer("haan lekin 3 kar do", [
@@ -110,7 +110,7 @@ async def test_a_conversation_creates_a_booking_an_order_and_a_follow_up(monkeyp
 
     # Follow-up
     assert "winter sale" in await customer("winter sale ka kal 12 baje yaad dilana", [
-        ("propose_follow_up", {"language": "roman_urdu", "topic": "winter sale", "due_at": f"{tomorrow}T12:00"})])
+        ("propose_follow_up", {"topic": "winter sale", "due_at": f"{tomorrow}T12:00"})])
     await customer("ok")
 
     orders = await sql("SELECT total, status, city FROM orders WHERE tenant_id = :t", t=str(tenant))

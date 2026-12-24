@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 # Reciprocal rank fusion: how quickly a result's worth falls with its rank.
 RRF_K = 60
 LEGACY_EMBEDDING_MODEL = "text-embedding-3-small"
+# The model EVIDENCE_SIMILARITY was chosen for.
+SIMILARITY_MODEL = "gemini-embedding-2"
 
 # Okapi BM25 (k1 = 1.2, b = 0.75) over the stored word index, within one tenant.
 _BM25_SQL = text("""
@@ -139,8 +141,11 @@ class HybridRetrieverService:
         scores = await rerank_scores(query, [item["content"] for item in items])
         for index, item in enumerate(items):
             item["reranker"] = "cross_encoder" if scores else "simple"
-            item["rerank_score"] = round(scores[index] if scores else cls._simple_score(query, item), 4)
-        return sorted(items, key=lambda item: item["rerank_score"], reverse=True)
+            score = scores[index] if scores else cls._simple_score(query, item)
+            if EmbeddingService.model() == SIMILARITY_MODEL and item.get("vector_score", 0.0) >= settings.EVIDENCE_SIMILARITY:
+                score = max(score, settings.EVIDENCE_WEAK)
+            item["rerank_score"] = round(score, 4)
+        return sorted(items, key=lambda item: (item["rerank_score"], item.get("vector_score", 0.0)), reverse=True)
 
     @staticmethod
     def _simple_score(query: str, item: Dict[str, Any]) -> float:

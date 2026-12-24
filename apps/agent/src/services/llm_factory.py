@@ -1,6 +1,9 @@
+import asyncio
 import time
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
+
+import httpx
 
 from src.config import settings
 from src.services import usage
@@ -13,6 +16,33 @@ logger = logging.getLogger(__name__)
 THINKING_TOKENS = 1024
 # Google's own value for a tool call that another model made (it refuses calls without a signature).
 FOREIGN_CALL = {"google": {"thought_signature": "skip_thought_signature_validator"}}
+
+# A model that is overloaded, too slow or out of quota is asked last for this long,
+# so that not every customer waits for it to fail again.
+REST_SECONDS = 300.0
+_resting: Dict[str, float] = {}
+_Choice = TypeVar("_Choice")
+
+
+def note_failure(model: str, error: Exception) -> None:
+    """Let a model rest if it was unavailable. A refused request says nothing about the next one."""
+    from openai import APIConnectionError
+
+    status = getattr(getattr(error, "response", None), "status_code", None) or 0
+    unreachable = isinstance(error, (APIConnectionError, httpx.TransportError, asyncio.TimeoutError))
+    if status == 429 or status >= 500 or unreachable:
+        _resting[model] = time.monotonic() + REST_SECONDS
+
+
+def rested_first(choices: List[_Choice], model_of: Callable[[_Choice], str]) -> List[_Choice]:
+    """The same choices in the same order, with resting models at the end."""
+    now = time.monotonic()
+    return sorted(choices, key=lambda choice: _resting.get(model_of(choice), 0.0) > now)
+
+
+def gemini_models() -> List[str]:
+    """The Gemini models to ask, in order."""
+    return list(dict.fromkeys(filter(None, (settings.GEMINI_CHAT_MODEL, settings.GEMINI_FALLBACK_MODEL))))
 
 
 def _options(provider: str, model: str, temperature: float, max_tokens: int) -> Dict[str, Any]:
@@ -42,7 +72,7 @@ def _tool_calls_for(provider: str, messages: List[Dict[str, Any]]) -> List[Dict[
 
 
 class LLMFactory:
-    """Hosted chat models, asked in order: Groq, Gemini, xAI, OpenAI."""
+    """Hosted chat models, asked in order: Groq, Gemini (two models), xAI, OpenAI."""
 
     @staticmethod
     def chat_messages(system_prompt: str, user_query: str, history: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, str]]:
@@ -56,9 +86,10 @@ class LLMFactory:
     @staticmethod
     def _providers() -> List[Tuple[str, str, str, Optional[str]]]:
         """Configured providers in order. All speak OpenAI's chat format."""
+        google = "https://generativelanguage.googleapis.com/v1beta/openai/"
         providers = [
             ("groq", settings.GROQ_API_KEY, settings.GROQ_CHAT_MODEL, "https://api.groq.com/openai/v1"),
-            ("gemini", settings.GEMINI_API_KEY, settings.GEMINI_CHAT_MODEL, "https://generativelanguage.googleapis.com/v1beta/openai/"),
+            *[("gemini", settings.GEMINI_API_KEY, model, google) for model in gemini_models()],
             ("xai", settings.XAI_API_KEY, settings.XAI_CHAT_MODEL, "https://api.x.ai/v1"),
             ("openai", settings.OPENAI_API_KEY, settings.OPENAI_CHAT_MODEL, None),
         ]
@@ -86,7 +117,7 @@ class LLMFactory:
         extra = {"tools": tools, "tool_choice": "auto"} if tools else {}
         start = time.perf_counter()
 
-        for name, api_key, model, base_url in cls._providers() * rounds:
+        for name, api_key, model, base_url in rested_first(cls._providers(), lambda provider: provider[2]) * rounds:
             try:
                 client = AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=timeout, max_retries=0)
                 resp = await client.chat.completions.create(
@@ -114,7 +145,8 @@ class LLMFactory:
                     "latency_ms": int((time.perf_counter() - start) * 1000),
                 }
             except Exception as e:
-                logger.warning(f"[LLMFactory] {name} did not answer: {e}")
+                note_failure(model, e)
+                logger.warning(f"[LLMFactory] {name}:{model} did not answer: {e}")
 
         return None
 

@@ -107,6 +107,20 @@ async def test_the_reranker_decides_the_order(db, documents, monkeypatch):
     assert found[0]["content"] == DOCUMENTS[3] and found[0]["reranker"] == "cross_encoder"
 
 
+@pytest.mark.parametrize("model, evidence", [("gemini-embedding-2", "MEDIUM"), ("text-embedding-3-small", "LOW")])
+async def test_a_similar_passage_counts_when_the_reranker_cannot_read_the_question(monkeypatch, model, evidence):
+    async def unreadable(_query, texts):
+        return [0.001 for _ in texts]
+
+    monkeypatch.setattr(hybrid_retriever, "rerank_scores", unreadable)
+    monkeypatch.setattr(EmbeddingService, "model", classmethod(lambda _cls: model))
+    found = await HybridRetrieverService._rerank("wapsi ke kitne din?", [
+        {"id": "a", "content": "Payment", "vector_score": 0.6}, {"id": "b", "content": "Returns", "vector_score": 0.7}, {"id": "c", "content": "Words only"}])
+    assert found[0]["id"] == "b"
+    assert HybridRetrieverService.grade_context_quality(found)[0] == evidence
+    assert found[1]["rerank_score"] < 0.45
+
+
 def chunk(score, text="Refunds take 7 days."):
     return {"id": "c1", "content": text, "metadata": {"title": "Policy", "source": "policy.txt"}, "rerank_score": score}
 
