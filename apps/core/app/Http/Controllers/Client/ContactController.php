@@ -6,12 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Models\Contact;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ContactController extends Controller
 {
+    /**
+     * Only the caller's own groups are valid; another tenant's group is
+     * reported exactly like one that does not exist.
+     */
+    private function ownGroupRule(Request $request): Exists
+    {
+        return Rule::exists('contact_groups', 'id')->where('tenant_id', (string) $request->user()->tenant_id);
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -104,7 +115,7 @@ class ContactController extends Controller
             'var4' => ['nullable', 'string', 'max:255'],
             'var5' => ['nullable', 'string', 'max:255'],
             'group_ids' => ['nullable', 'array'],
-            'group_ids.*' => ['string', 'exists:contact_groups,id'],
+            'group_ids.*' => ['string', $this->ownGroupRule($request)],
         ]);
 
         $tenant = $request->user()->tenant;
@@ -159,7 +170,7 @@ class ContactController extends Controller
             'var4' => ['nullable', 'string', 'max:255'],
             'var5' => ['nullable', 'string', 'max:255'],
             'group_ids' => ['nullable', 'array'],
-            'group_ids.*' => ['string', 'exists:contact_groups,id'],
+            'group_ids.*' => ['string', $this->ownGroupRule($request)],
         ]);
 
         // Clean phone number
@@ -216,7 +227,7 @@ class ContactController extends Controller
         $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'], // Max 5MB
             'group_ids' => ['nullable', 'array'],
-            'group_ids.*' => ['string', 'exists:contact_groups,id'],
+            'group_ids.*' => ['string', $this->ownGroupRule($request)],
         ]);
 
         $tenant = $request->user()->tenant;

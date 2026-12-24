@@ -89,11 +89,17 @@ class ActionExecutor
             return ['status' => 'skipped', 'reason' => 'No group_id configured'];
         }
 
+        // Flows are stored as JSON, so re-check ownership when they run.
+        $group = $tenant->contactGroups()->find($action['group_id']);
+        if (! $group) {
+            return ['status' => 'skipped', 'reason' => 'Group not found in this workspace'];
+        }
+
         $contact = $tenant->contacts()->firstOrCreate(
             ['phone' => $customerPhone],
             ['name' => $customerPhone]
         );
-        $contact->groups()->syncWithoutDetaching([$action['group_id']]);
+        $contact->groups()->syncWithoutDetaching([$group->id]);
 
         return ['status' => 'completed', 'group_id' => $action['group_id']];
     }
@@ -104,9 +110,15 @@ class ActionExecutor
             return ['status' => 'skipped', 'reason' => 'No group_id configured'];
         }
 
+        // Flows are stored as JSON, so re-check ownership when they run.
+        $group = $tenant->contactGroups()->find($action['group_id']);
+        if (! $group) {
+            return ['status' => 'skipped', 'reason' => 'Group not found in this workspace'];
+        }
+
         $contact = $tenant->contacts()->where('phone', $customerPhone)->first();
         if ($contact) {
-            $contact->groups()->detach([$action['group_id']]);
+            $contact->groups()->detach([$group->id]);
         }
 
         return ['status' => 'completed', 'group_id' => $action['group_id']];

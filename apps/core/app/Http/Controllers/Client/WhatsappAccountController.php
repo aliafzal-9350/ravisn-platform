@@ -67,6 +67,8 @@ class WhatsappAccountController extends Controller
 
         $tenant = $request->user()->tenant;
 
+        abort_if(WhatsappAccount::isOwnedByAnotherTenant($validated['phone_number_id'], $tenant->id), 422, 'This number is already connected to another workspace.');
+
         if (! empty($validated['access_token'])) {
             $whatsAppApi->withToken($validated['access_token']);
         }
@@ -212,6 +214,12 @@ class WhatsappAccountController extends Controller
                     continue;
                 }
 
+                if (WhatsappAccount::isOwnedByAnotherTenant($phoneNumberId, $tenant->id)) {
+                    Log::warning('Skipped a WhatsApp number already connected to another workspace', ['tenant_id' => $tenant->id]);
+
+                    continue;
+                }
+
                 $rawPhone = $num['display_phone_number'] ?? '';
                 // Ensure phone number starts with +
                 $formattedPhone = $rawPhone;
@@ -340,6 +348,12 @@ class WhatsappAccountController extends Controller
                         continue;
                     }
 
+                    if (WhatsappAccount::isOwnedByAnotherTenant($phoneNumberId, $tenant->id)) {
+                        Log::warning('Skipped a WhatsApp number already connected to another workspace', ['tenant_id' => $tenant->id]);
+
+                        continue;
+                    }
+
                     $rawPhone = $num['display_phone_number'] ?? '';
                     $formattedPhone = $rawPhone;
                     if ($rawPhone && ! str_starts_with($rawPhone, '+')) {
@@ -415,6 +429,8 @@ class WhatsappAccountController extends Controller
             'app_id' => ['nullable', 'string', 'max:255'],
             'app_secret' => ['nullable', 'string', 'max:255'],
         ]);
+
+        abort_if(WhatsappAccount::isOwnedByAnotherTenant($validated['phone_number_id'], $tenant->id), 422, 'This number is already connected to another workspace.');
 
         if (! empty($validated['access_token'])) {
             $whatsAppApi->withToken($validated['access_token']);

@@ -54,6 +54,19 @@ class WhatsappAccount extends Model
     }
 
     /**
+     * Inbound messages are routed to a tenant by phone_number_id, so a number
+     * linked by two tenants would deliver one tenant's chats to the other.
+     */
+    public static function isOwnedByAnotherTenant(string $phoneNumberId, int|string $tenantId): bool
+    {
+        return static::where('phone_number_id', $phoneNumberId)->where('tenant_id', '!=', (string) $tenantId)->exists()
+            || ChannelIdentity::where('external_id', $phoneNumberId)
+                ->where('tenant_id', '!=', (string) $tenantId)
+                ->where('is_active', true)
+                ->exists();
+    }
+
+    /**
      * Get the tenant that owns the account.
      */
     public function tenant(): BelongsTo
