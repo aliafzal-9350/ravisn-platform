@@ -119,5 +119,6 @@ docker compose exec core php artisan migrate --seed
 - 🧪 [**Testing**](TESTING.md): Pest PHP, Pytest and the end-to-end test.
 - 🚢 [**Deployment & Operations**](DEPLOYMENT.md): Production topology, Nginx, backups, and scaling.
 - 🛠️ [**Troubleshooting**](TROUBLESHOOTING.md): Common error recovery and diagnostics.
+- 📄 [**Licence**](LICENSE): RAVISN is open source under the MIT Licence.
 - ⚖️ [**Third-party Licences**](THIRD_PARTY_LICENSES.md): Models and libraries used, with their licences.
 - 📋 [**Project Status**](PROJECT_STATUS.md): What is built, tested and still open.
