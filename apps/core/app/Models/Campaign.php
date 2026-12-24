@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'tenant_id', 'whatsapp_account_id', 'message_template_id', 'name',
     'message_type', 'direct_message_body', 'header_media_url', 'parameters', 'status', 'total_recipients',
-    'sent_count', 'delivered_count', 'failed_count', 'read_count',
+    'sent_count', 'delivered_count', 'failed_count', 'read_count', 'skipped_count', 'opt_in_confirmed_at', 'opt_in_confirmed_by',
     'total_cost', 'scheduled_at', 'scheduled_timezone', 'started_at', 'completed_at',
 ])]
 class Campaign extends Model
@@ -45,6 +45,7 @@ class Campaign extends Model
             'total_cost' => 'decimal:4',
             'scheduled_at' => 'datetime',
             'started_at' => 'datetime',
+            'opt_in_confirmed_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
     }
@@ -90,7 +91,7 @@ class Campaign extends Model
             return 0;
         }
 
-        return round(($this->sent_count + $this->failed_count) / $this->total_recipients * 100, 1);
+        return round(($this->sent_count + $this->failed_count + $this->skipped_count) / $this->total_recipients * 100, 1);
     }
 
     /**

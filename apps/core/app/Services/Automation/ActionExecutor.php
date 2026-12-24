@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\WhatsappAccount;
 use App\Models\WhatsappChat;
 use App\Services\WhatsApp\WhatsAppCloudApi;
+use App\Services\Http\PublicHttp;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -158,7 +159,7 @@ class ActionExecutor
         }
 
         try {
-            $response = Http::withHeaders([
+            $response = app(PublicHttp::class)->to($url)->withHeaders([
                 'Content-Type' => 'application/json',
             ])->send($method, $url, [
                 'body' => $bodyPayload,

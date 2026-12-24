@@ -14,6 +14,7 @@ use App\Services\Inbox\CampaignChat;
 use App\Services\Inbox\InboundChannelResolver;
 use App\Services\Inbox\MessagingConsent;
 use App\Services\Meta\WebhookEventDeduplicator;
+use App\Support\PhoneNumber;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -175,7 +176,7 @@ class PushInboundToAiJob implements ShouldQueue
 
                 $contact = Contact::query()
                     ->when($tenantId, fn ($query) => $query->where('tenant_id', $tenantId))
-                    ->where(fn ($query) => $query->where('phone_number', $senderPhone)->orWhere('phone', $senderPhone))
+                    ->where(fn ($query) => $query->whereIn('phone_number', PhoneNumber::forms($senderPhone))->orWhereIn('phone', PhoneNumber::forms($senderPhone)))
                     ->first();
 
                 if (! $contact) {

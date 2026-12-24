@@ -134,3 +134,14 @@ test('another workspace cannot resolve or read a conversation', function () {
         $this->actingAs($stranger)->postJson("/api/v1/threads/{$this->thread->id}/{$path}")->assertNotFound();
     }
 });
+
+test('a conversation shows who took it over, and is unassigned again when the AI returns', function () {
+    [$user, $thread] = [$this->user, $this->thread];
+
+    $this->actingAs($user)->postJson("/api/v1/threads/{$thread->id}/toggle-bot", ['bot_active' => false])->assertOk();
+    expect($thread->refresh()->assignedUser->is($user))->toBeTrue()
+        ->and(App\Models\AuditLog::sole()->event)->toBe('conversation.taken_over');
+
+    $this->postJson("/api/v1/threads/{$thread->id}/toggle-bot", ['bot_active' => true])->assertOk();
+    expect($thread->refresh()->assigned_user_id)->toBeNull();
+});

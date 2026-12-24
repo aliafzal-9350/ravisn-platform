@@ -221,6 +221,8 @@ Route::middleware(['auth', 'verified'])
                 Route::delete('campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
                 Route::post('campaigns/{campaign}/start', [CampaignController::class, 'start'])->name('campaigns.start');
                 Route::post('campaigns/{campaign}/pause', [CampaignController::class, 'pause'])->name('campaigns.pause');
+                Route::post('campaigns/{campaign}/cancel', [CampaignController::class, 'cancel'])->name('campaigns.cancel');
+                Route::get('campaigns/{campaign}/export', [CampaignController::class, 'export'])->name('campaigns.export');
                 Route::post('campaigns/upload-recipients', [CampaignController::class, 'uploadRecipients'])->name('campaigns.upload-recipients');
 
                 // Team management

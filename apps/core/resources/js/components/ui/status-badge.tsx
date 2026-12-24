@@ -66,6 +66,8 @@ export function StatusBadge({ status, className, ...props }: StatusBadgeProps) {
             break;
 
         // Suspended, Inactive, Paused
+        case 'cancelled':
+        case 'skipped':
         case 'suspended':
         case 'inactive':
         case 'paused':

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\AiActionEvent;
+use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\FollowUp;
 use App\Models\Order;
@@ -77,6 +78,8 @@ class AiActionController extends Controller
             $tenant = Tenant::whereKey($this->tenant($request)->id)->lockForUpdate()->first();
             $tenant->update(['settings' => [...($tenant->settings ?? []), 'ai_actions' => $validated]]);
         });
+
+        AuditLog::record($request->user(), 'settings.ai_actions_changed');
 
         return back()->with('toast', ['type' => 'success', 'message' => 'AI action settings saved.']);
     }

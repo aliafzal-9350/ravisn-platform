@@ -109,7 +109,7 @@ test('a campaign message is kept in the chat, without filling the inbox, and an 
     $this->queue->shouldReceive('push')->once()->andReturn('1-0');
     $user = User::factory()->create(['tenant_id' => $this->tenant->id, 'role' => 'admin']);
     $account = WhatsappAccount::factory()->create(['tenant_id' => $this->tenant->id, 'phone_number_id' => 'phone-77']);
-    $campaign = Campaign::factory()->create(['tenant_id' => $this->tenant->id, 'whatsapp_account_id' => $account->id, 'message_type' => 'direct', 'direct_message_body' => 'Eid sale!', 'name' => 'Eid']);
+    $campaign = Campaign::factory()->create(['tenant_id' => $this->tenant->id, 'whatsapp_account_id' => $account->id, 'message_type' => 'direct', 'direct_message_body' => 'Eid sale!', 'name' => 'Eid', 'status' => 'processing']);
     $recipient = $campaign->recipients()->create(['phone_number' => '+923001112233', 'status' => 'pending']);
 
     SendCampaignMessage::dispatchSync($campaign, $recipient);

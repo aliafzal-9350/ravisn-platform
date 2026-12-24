@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -119,6 +120,7 @@ class SystemPromptController extends Controller
 
         $tenant->settings = $settings;
         $tenant->save();
+        AuditLog::record($request->user(), 'settings.ai_changed', null, ['fields' => array_keys($validated)]);
 
         return back()->with('toast', ['type' => 'success', 'message' => 'AI settings saved. They apply from the next customer message.']);
     }

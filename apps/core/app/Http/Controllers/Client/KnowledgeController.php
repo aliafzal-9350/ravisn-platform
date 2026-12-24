@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Client;
 use App\Exceptions\EmbeddingUnavailableException;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessKnowledgeIngestionJob;
+use App\Models\AuditLog;
 use App\Models\KnowledgeBase;
 use App\Models\KnowledgeChunk;
 use App\Models\KnowledgeIngestionJob;
 use App\Services\AI\EmbeddingService;
+use App\Services\AI\KnowledgeWriter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -117,6 +119,7 @@ class KnowledgeController extends Controller
             'content' => $content,
             'metadata' => $meta,
         ]);
+        AuditLog::record($request->user(), 'document.entry_added', $question);
 
         // Save embedding vector in pgvector column if running PostgreSQL
         if (DB::getDriverName() === 'pgsql' && ! empty($embedding)) {
@@ -174,6 +177,7 @@ class KnowledgeController extends Controller
             'content' => $content,
             'metadata' => $meta,
         ]);
+        AuditLog::record($request->user(), 'document.entry_changed', $question);
 
         if (DB::getDriverName() === 'pgsql' && ! empty($embedding)) {
             $vectorString = '['.implode(',', $embedding).']';
@@ -206,6 +210,7 @@ class KnowledgeController extends Controller
     {
         $chunk = $this->tenantChunk($request, $id);
         $chunk->delete();
+        AuditLog::record($request->user(), 'document.entry_deleted', $chunk->metadata['title'] ?? null);
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
@@ -227,6 +232,7 @@ class KnowledgeController extends Controller
     {
         $kb = $this->tenantKnowledgeBase($request);
         KnowledgeChunk::where('knowledge_base_id', $kb->id)->delete();
+        AuditLog::record($request->user(), 'document.all_deleted');
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
@@ -274,6 +280,7 @@ class KnowledgeController extends Controller
             ]);
 
             ProcessKnowledgeIngestionJob::dispatch((string) $ingestionJob->id);
+            AuditLog::record($request->user(), 'document.uploaded', $title);
 
             return response()->json([
                 'status' => 'processing',
@@ -286,38 +293,17 @@ class KnowledgeController extends Controller
             return response()->json(['error' => 'Document content cannot be empty.'], 422);
         }
 
-        $chunks = [];
-        $len = mb_strlen($content);
-        $start = 0;
-        while ($start < $len) {
-            $chunkText = trim(mb_substr($content, $start, 600));
-            if (! empty($chunkText)) {
-                $chunks[] = $chunkText;
-            }
-            $start += 520; // 600 - 80 overlap
-        }
+        $chunks = KnowledgeWriter::split($content);
+        $source = $title ?: 'Pasted Content';
 
         try {
-            $insertedCount = 0;
-            foreach ($chunks as $idx => $chunkText) {
-                $embedding = $this->embeddingService->embed($chunkText);
-                $chunk = KnowledgeChunk::create([
-                    'knowledge_base_id' => $kb->id,
-                    'content' => $chunkText,
-                    'metadata' => [
-                        'source' => $title ?: 'Pasted Content',
-                        'chunk_index' => $idx,
-                        'total_chunks' => count($chunks),
-                        'title' => $title ?: 'Pasted Content',
-                    ],
-                ]);
-
-                if (DB::getDriverName() === 'pgsql') {
-                    $vecStr = '['.implode(',', $embedding).']';
-                    DB::statement('UPDATE knowledge_chunks SET embedding = ?::vector WHERE id = ?', [$vecStr, $chunk->id]);
-                }
-                $insertedCount++;
-            }
+            $insertedCount = app(KnowledgeWriter::class)->store($kb, array_map(fn ($chunk, $index) => ['content' => $chunk, 'metadata' => [
+                'source' => $source,
+                'chunk_index' => $index,
+                'total_chunks' => count($chunks),
+                'title' => $source,
+            ]], $chunks, array_keys($chunks)), replaces: $title);
+            AuditLog::record($request->user(), 'document.uploaded', $source);
         } catch (EmbeddingUnavailableException $e) {
             return $this->embeddingUnavailableResponse($request, $e);
         }
@@ -326,7 +312,7 @@ class KnowledgeController extends Controller
             'status' => 'success',
             'message' => "Document successfully parsed and stored: {$insertedCount} chunks indexed in pgvector.",
             'chunks_count' => $insertedCount,
-            'char_count' => $len,
+            'char_count' => mb_strlen($content),
             'document_title' => $title ?: 'Pasted Content',
         ]);
     }
@@ -338,6 +324,7 @@ class KnowledgeController extends Controller
     {
         $chunk = $this->tenantChunk($request, $id);
         $chunk->delete();
+        AuditLog::record($request->user(), 'document.entry_deleted', $chunk->metadata['title'] ?? null);
 
         return back()->with('toast', ['type' => 'success', 'message' => 'Knowledge item deleted.']);
     }

@@ -9,12 +9,14 @@ use App\Models\SystemNotification;
 use App\Models\WhatsappAccount;
 use App\Services\Inbox\CampaignChat;
 use App\Services\WhatsApp\WhatsAppCloudApi;
+use App\Support\PhoneNumber;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
@@ -44,20 +46,40 @@ class SendCampaignMessage implements ShouldQueue
 
     public function handle(WhatsAppCloudApi $whatsAppApi): void
     {
-        // 1. Skip if contact opted out
-        $contact = Contact::where('tenant_id', $this->campaign->tenant_id)
-            ->where(function ($q) {
-                $q->where('phone', $this->recipient->phone_number)
-                    ->orWhere('phone_number', $this->recipient->phone_number);
-            })
-            ->first();
+        // Pausing and resuming can queue the same customer twice; only one may send.
+        $lock = Cache::lock("campaign-recipient:{$this->recipient->id}", 60);
+        if (! $lock->get()) {
+            $this->release(5);
 
-        if ($contact && ($contact->opted_out || ($contact->is_opted_out ?? false))) {
+            return;
+        }
+
+        try {
+            // Paused: stays pending and is queued again on resume.
+            if ($this->recipient->refresh()->status === 'pending' && $this->campaign->refresh()->status === 'processing') {
+                $this->send($whatsAppApi);
+            }
+        } finally {
+            $lock->release();
+        }
+    }
+
+    protected function send(WhatsAppCloudApi $whatsAppApi): void
+    {
+        // 1. Skip if contact opted out
+        $phones = PhoneNumber::forms($this->recipient->phone_number);
+        $contacts = Contact::where('tenant_id', $this->campaign->tenant_id)
+            ->where(fn ($query) => $query->whereIn('phone', $phones)->orWhereIn('phone_number', $phones))
+            ->orderByRaw('last_inbound_at DESC NULLS LAST')
+            ->get();
+        $contact = $contacts->first();
+
+        if ($contacts->contains(fn (Contact $contact) => $contact->opted_out)) {
             $this->recipient->update([
-                'status' => 'failed',
+                'status' => 'skipped',
                 'error_message' => 'Contact opted out.',
             ]);
-            $this->campaign->increment('failed_count');
+            $this->campaign->increment('skipped_count');
             $this->checkCampaignCompleted();
             return;
         }
@@ -384,7 +406,7 @@ class SendCampaignMessage implements ShouldQueue
 
     protected function checkCampaignCompleted(): void
     {
-        if ($this->campaign->hasProcessedAllRecipients()) {
+        if ($this->campaign->refresh()->status !== 'cancelled' && $this->campaign->hasProcessedAllRecipients()) {
             $this->campaign->update([
                 'status' => 'completed',
                 'completed_at' => now(),

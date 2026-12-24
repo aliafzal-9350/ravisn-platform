@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Events\MessageCreatedEvent;
 use App\Events\ThreadUpdatedEvent;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\ChannelIdentity;
 use App\Models\Message;
 use App\Models\MessageTemplate;
 use App\Models\Thread;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -387,7 +389,7 @@ class ChatController extends Controller
             $msg = Message::create([
                 'thread_id' => $thread->id,
                 'contact_id' => $thread->contact_id,
-                'user_id' => (Str::isUuid($request->user()?->id ?? '') ? $request->user()?->id : null),
+                'user_id' => $request->user()?->id,
                 'direction' => 'outbound',
                 'channel_type' => $thread->channel_type ?? 'whatsapp',
                 'external_message_id' => $externalMsgId,
@@ -404,6 +406,7 @@ class ChatController extends Controller
                 $thread->update([
                     'bot_active' => false,
                     'status' => 'human_takeover',
+                    'assigned_user_id' => $request->user()?->id ?? $thread->assigned_user_id,
                     'resolved_at' => null,
                     'last_message_at' => now(),
                 ]);
@@ -455,8 +458,12 @@ class ChatController extends Controller
         $thread->update([
             'bot_active' => $botActive,
             'status' => $botActive ? 'open' : 'human_takeover',
+            'assigned_user_id' => $botActive ? null : $request->user()?->id,
             'resolved_at' => null,
         ]);
+        if ($request->user() instanceof User) {
+            AuditLog::record($request->user(), $botActive ? 'conversation.returned_to_ai' : 'conversation.taken_over', (string) $thread->id);
+        }
 
         return $this->threadStateChanged($thread);
     }

@@ -107,6 +107,16 @@ class DashboardController extends Controller
             ->whereNotNull('latency_ms')
             ->avg('latency_ms');
 
+        // Seconds from a customer's first message to the first answer, whoever gave it.
+        $medianFirstReply = DB::query()->fromSub(
+            $messagesQuery()->selectRaw("MIN(created_at) FILTER (WHERE direction = 'inbound') AS asked, thread_id")->groupBy('thread_id'),
+            'first_messages'
+        )->selectRaw("percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (
+            SELECT MIN(reply.created_at) FROM messages reply
+            WHERE reply.thread_id = first_messages.thread_id AND reply.created_at >= first_messages.asked
+              AND reply.direction = 'outbound' AND reply.campaign_id IS NULL AND reply.message_type <> 'note'
+        ) - asked)) AS seconds")->value('seconds');
+
         // 5. 7-Day Trend Series (Every day guaranteed)
         $sevenDaysAgo = Carbon::now()->subDays(6)->startOfDay();
         $now = Carbon::now()->endOfDay();
@@ -351,6 +361,10 @@ class DashboardController extends Controller
                 'avg_latency_ms' => $avgLatencyMs === null ? null : (int) round($avgLatencyMs),
                 'total_failed' => $totalFailed,
                 'resolution_rate' => $resolutionRate,
+                'median_first_reply_seconds' => $medianFirstReply === null ? null : (int) round((float) $medianFirstReply),
+                'waiting_for_person' => $threadsQuery()->where('status', 'human_takeover')->count(),
+                'ai_replies' => $messagesQuery()->where('direction', 'outbound')->where('is_ai_generated', true)->count(),
+                'staff_replies' => $messagesQuery()->where('direction', 'outbound')->whereNotNull('user_id')->where('message_type', '!=', 'note')->count(),
                 'qualified_leads' => $qualifiedLeads,
                 'demos_booked' => $demosBooked,
             ],

@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessCampaign;
+use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\CampaignRecipient;
+use App\Models\WhatsappAccount;
+use App\Services\Campaigns\RecipientList;
+use App\Support\Csv;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignController extends Controller
 {
@@ -67,6 +72,7 @@ class CampaignController extends Controller
                 'id' => (string) $account->id,
                 'phone_number' => $account->phone_number,
                 'display_name' => $account->display_name,
+                'daily_limit' => $this->dailyLimit($account),
             ]);
 
         $templates = $tenant->messageTemplates()
@@ -126,7 +132,10 @@ class CampaignController extends Controller
             'scheduled_at' => ['nullable', 'date'],
             'scheduled_timezone' => ['required_with:scheduled_at', 'nullable', 'timezone'],
             'contact_group_id' => ['nullable', 'string', 'exists:contact_groups,id'],
-            'recipients' => ['required_without:contact_group_id', 'array'],
+            'recipients_file' => ['nullable', 'file', 'mimes:csv,txt', 'max:5120'],
+            'default_name' => ['nullable', 'string', 'max:60'],
+            'opt_in_confirmed' => ['accepted'],
+            'recipients' => ['required_without_all:contact_group_id,recipients_file', 'array', 'max:'.RecipientList::MAX_ROWS],
             'recipients.*.phone_number' => ['required_with:recipients', 'string'],
             'recipients.*.variables' => ['nullable', 'array'],
         ]);
@@ -174,46 +183,27 @@ class CampaignController extends Controller
             $headerMediaUrl = asset('storage/'.$path);
         }
 
-        $recipientsList = [];
-        if (! empty($validated['contact_group_id'])) {
-            $group = $tenant->contactGroups()->findOrFail($validated['contact_group_id']);
-            $contacts = $group->contacts()
-                ->where(function ($q) {
-                    $q->where('opted_out', false)->orWhereNull('opted_out');
-                })
-                ->get();
-
-            foreach ($contacts as $contact) {
-                // Pass the contact name and variables
-                $recipientsList[] = [
-                    'phone_number' => $contact->phone ?? $contact->phone_number,
-                    'variables' => [
-                        $contact->name,
-                        $contact->var1 ?? '',
-                        $contact->var2 ?? '',
-                        $contact->var3 ?? '',
-                        $contact->var4 ?? '',
-                        $contact->var5 ?? '',
-                    ],
-                ];
-            }
-        } else {
-            $rawRecipients = $validated['recipients'] ?? [];
-            $optedOutPhones = $tenant->contacts()
-                ->where('opted_out', true)
-                ->pluck('phone')
-                ->merge($tenant->contacts()->where('opted_out', true)->pluck('phone_number'))
-                ->filter()
-                ->toArray();
-
-            $recipientsList = array_values(array_filter($rawRecipients, function ($r) use ($optedOutPhones) {
-                $phone = $r['phone_number'] ?? '';
-                return ! in_array($phone, $optedOutPhones);
-            }));
+        try {
+            $list = match (true) {
+                ! empty($validated['contact_group_id']) => new RecipientList($tenant, $tenant->contactGroups()
+                    ->findOrFail($validated['contact_group_id'])->contacts()->get()
+                    ->map(fn ($contact) => [
+                        'phone_number' => $contact->phone ?? $contact->phone_number,
+                        'name' => (string) $contact->name,
+                        'variables' => [
+                            (string) $contact->name, $contact->var1 ?? '', $contact->var2 ?? '',
+                            $contact->var3 ?? '', $contact->var4 ?? '', $contact->var5 ?? '',
+                        ],
+                    ])),
+                $request->hasFile('recipients_file') => RecipientList::fromCsv($tenant, $request->file('recipients_file')->getPathname()),
+                default => new RecipientList($tenant, $validated['recipients']),
+            };
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['recipients' => $e->getMessage()])->withInput();
         }
 
-        if (empty($recipientsList)) {
-            return back()->withErrors(['recipients' => __('No recipients found in the selected group.')]);
+        if ($list->valid === []) {
+            return back()->withErrors(['recipients' => __('No valid, opted-in number was found in this list.')])->withInput();
         }
 
         $campaign = $tenant->campaigns()->create([
@@ -224,20 +214,28 @@ class CampaignController extends Controller
             'header_media_url' => $headerMediaUrl,
             'name' => $validated['name'],
             'status' => $scheduledAt ? 'scheduled' : 'draft',
-            'total_recipients' => count($recipientsList),
+            'total_recipients' => count($list->valid),
+            'opt_in_confirmed_at' => now(),
+            'opt_in_confirmed_by' => $request->user()->id,
             'scheduled_at' => $scheduledAt,
             'scheduled_timezone' => $scheduledAt ? $validated['scheduled_timezone'] : null,
         ]);
 
-        // Create recipients
-        foreach ($recipientsList as $recipientData) {
-            $campaign->recipients()->create([
-                'campaign_id' => (string) $campaign->id,
-                'phone_number' => $recipientData['phone_number'],
-                'template_variables' => $recipientData['variables'] ?? null,
+        $list->saveContacts($tenant);
+        $defaultName = $validated['default_name'] ?? 'Customer';
+        foreach (array_chunk($list->valid, 500) as $part) {
+            CampaignRecipient::insert(array_map(fn ($entry) => [
+                'campaign_id' => $campaign->id,
+                'phone_number' => $entry['phone_number'],
+                // The name fills {{1}}; Meta refuses an empty value.
+                'template_variables' => $entry['variables'] === [] ? null
+                    : json_encode([$entry['variables'][0] ?: $defaultName, ...array_slice($entry['variables'], 1)]),
                 'status' => 'pending',
-            ]);
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], $part));
         }
+        AuditLog::record($request->user(), $scheduledAt ? 'campaign.scheduled' : 'campaign.created', $campaign->name, $list->summary);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Campaign created successfully.')]);
 
@@ -288,6 +286,8 @@ class CampaignController extends Controller
                 'delivered_count' => $campaign->delivered_count,
                 'failed_count' => $campaign->failed_count,
                 'read_count' => $campaign->read_count,
+                'skipped_count' => $campaign->skipped_count,
+                'daily_limit' => $this->dailyLimit($campaign->whatsappAccount),
                 'replied_count' => $campaign->recipients()->whereNotNull('replied_at')->count(),
                 'total_cost' => number_format((float) $campaign->total_cost, 4),
                 'progress' => $campaign->progressPercentage(),
@@ -312,13 +312,23 @@ class CampaignController extends Controller
             abort(403);
         }
 
-        if (! in_array($campaign->status, ['draft', 'scheduled', 'paused'])) {
+        if ($campaign->opt_in_confirmed_at === null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('Nobody confirmed that these customers agreed to be messaged. Create the campaign again and confirm it.')]);
+
+            return to_route('client.campaigns.show', $campaign);
+        }
+
+        // One statement, so that two clicks cannot start it twice.
+        $started = $tenant->campaigns()->whereKey($campaign->id)->whereIn('status', ['draft', 'scheduled', 'paused'])
+            ->update(['status' => 'processing', 'started_at' => $campaign->started_at ?? now()]);
+        if ($started === 0) {
             Inertia::flash('toast', ['type' => 'error', 'message' => __('Campaign cannot be started in its current state.')]);
 
             return to_route('client.campaigns.show', $campaign);
         }
 
-        ProcessCampaign::dispatch($campaign);
+        ProcessCampaign::dispatch($campaign->refresh());
+        AuditLog::record($request->user(), 'campaign.started', $campaign->name, ['recipients' => $campaign->total_recipients]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Campaign started! Messages are being sent.')]);
 
@@ -343,10 +353,60 @@ class CampaignController extends Controller
         }
 
         $campaign->update(['status' => 'paused']);
+        AuditLog::record($request->user(), 'campaign.paused', $campaign->name);
 
         Inertia::flash('toast', ['type' => 'info', 'message' => __('Campaign paused.')]);
 
         return to_route('client.campaigns.show', $campaign);
+    }
+
+    /**
+     * Stop a campaign for good: numbers not sent yet are skipped.
+     */
+    public function cancel(Request $request, Campaign $campaign): RedirectResponse
+    {
+        abort_if((string) $campaign->tenant_id !== (string) $request->user()->tenant_id, 403);
+
+        if (in_array($campaign->status, ['draft', 'scheduled', 'processing', 'paused'], true)) {
+            // The status first: messages waiting in the queue check it before sending.
+            $campaign->update(['status' => 'cancelled', 'completed_at' => now()]);
+            $skipped = $campaign->recipients()->where('status', 'pending')
+                ->update(['status' => 'skipped', 'error_message' => 'Campaign cancelled.']);
+            $campaign->increment('skipped_count', $skipped);
+            AuditLog::record($request->user(), 'campaign.cancelled', $campaign->name, ['skipped' => $skipped]);
+            Inertia::flash('toast', ['type' => 'info', 'message' => __('Campaign cancelled.')]);
+        }
+
+        return to_route('client.campaigns.show', $campaign);
+    }
+
+    /**
+     * Download the campaign report as CSV.
+     */
+    public function export(Request $request, Campaign $campaign): StreamedResponse
+    {
+        abort_if((string) $campaign->tenant_id !== (string) $request->user()->tenant_id, 403);
+
+        return response()->streamDownload(function () use ($campaign) {
+            $file = fopen('php://output', 'w');
+            fwrite($file, "\u{FEFF}"); // lets Excel read Urdu names
+            fputcsv($file, ['Phone', 'Name', 'Status', 'Error', 'Sent', 'Delivered', 'Read', 'Replied'], escape: '');
+            foreach ($campaign->recipients()->lazyById(1000) as $recipient) {
+                fputcsv($file, Csv::row([
+                    $recipient->phone_number, $recipient->template_variables[0] ?? '', $recipient->status, $recipient->error_message,
+                    ...array_map(fn ($time) => $time?->format('Y-m-d H:i:s'), [$recipient->sent_at, $recipient->delivered_at, $recipient->read_at, $recipient->replied_at]),
+                ]), escape: '');
+            }
+            fclose($file);
+        }, "campaign-{$campaign->id}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** How many customers Meta lets this number start a conversation with in 24 hours; null when unknown or unlimited. */
+    private function dailyLimit(WhatsappAccount $account): ?int
+    {
+        return preg_match('/^TIER_(\d+)(K?)$/', strtoupper((string) $account->messaging_limit_tier), $tier)
+            ? (int) $tier[1] * ($tier[2] === 'K' ? 1000 : 1)
+            : null;
     }
 
     /**
@@ -365,6 +425,7 @@ class CampaignController extends Controller
 
         // Delete campaign
         $campaign->delete();
+        AuditLog::record($request->user(), 'campaign.deleted', $campaign->name);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -375,46 +436,22 @@ class CampaignController extends Controller
     }
 
     /**
-     * Upload recipients from an Excel/CSV file.
+     * Check an uploaded list and say who would be sent to; nothing is saved.
      */
     public function uploadRecipients(Request $request): JsonResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:5120'],
-        ]);
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:5120']]);
 
-        $file = $request->file('file');
-        $recipients = [];
-
-        // Parse CSV
-        if (($handle = fopen($file->getPathname(), 'r')) !== false) {
-            $header = fgetcsv($handle);
-
-            while (($row = fgetcsv($handle)) !== false) {
-                if (isset($row[0]) && ! empty(trim($row[0]))) {
-                    $phoneNumber = trim($row[0]);
-
-                    // Ensure phone number starts with +
-                    if (! str_starts_with($phoneNumber, '+')) {
-                        $phoneNumber = '+'.$phoneNumber;
-                    }
-
-                    $variables = array_slice($row, 1);
-                    $variables = array_filter($variables, fn ($v): bool => $v !== null && $v !== '');
-
-                    $recipients[] = [
-                        'phone_number' => $phoneNumber,
-                        'variables' => ! empty($variables) ? array_values($variables) : null,
-                    ];
-                }
-            }
-
-            fclose($handle);
+        try {
+            $list = RecipientList::fromCsv($request->user()->tenant, $request->file('file')->getPathname());
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
         }
 
         return response()->json([
-            'recipients' => $recipients,
-            'count' => count($recipients),
+            'summary' => $list->summary,
+            'preview' => $list->valid[0] ?? null,
+            'rejected' => array_map(fn ($entry) => [...$entry, 'cells' => Csv::row($entry)], $list->rejected),
         ]);
     }
 

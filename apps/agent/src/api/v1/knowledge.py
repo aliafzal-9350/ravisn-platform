@@ -6,7 +6,7 @@ import logging
 from datetime import datetime
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import pypdf
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -59,6 +59,10 @@ class KnowledgeDocumentCreate(BaseModel):
 
 class EmbedRequest(BaseModel):
     text: str
+
+
+class EmbedBatchRequest(BaseModel):
+    texts: List[str] = Field(min_length=1, max_length=100)
 
 
 class KnowledgeEntryCreate(BaseModel):
@@ -163,6 +167,15 @@ async def generate_text_embedding(req: EmbedRequest):
         "dimensions": len(embedding),
         "model": "text-embedding-3-small"
     }
+
+
+@router.post("/embed-batch")
+async def generate_text_embeddings(req: EmbedBatchRequest):
+    """Embeddings of several texts, in the same order."""
+    try:
+        return {"embeddings": await EmbeddingService.generate_batch_embeddings(req.texts)}
+    except EmbeddingUnavailableError as e:
+        raise HTTPException(status_code=503, detail=f"Embedding provider unavailable: {e}")
 
 
 @router.post("/entry")

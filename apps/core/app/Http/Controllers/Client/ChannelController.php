@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\ChannelIdentity;
 use App\Models\Message;
 use App\Models\WhatsappAccount;
@@ -558,6 +559,7 @@ class ChannelController extends Controller
                 'is_active' => false,
                 'settings' => array_merge($record->settings ?? [], ['status' => 'Disconnected']),
             ]);
+            AuditLog::record($request->user(), 'channel.disconnected', $record->account_name);
         }
 
         if ($request->wantsJson() || $request->is('api/*')) {

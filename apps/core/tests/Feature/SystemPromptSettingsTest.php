@@ -105,7 +105,8 @@ test('the tenant\'s prompt settings travel with every AI task', function () {
 test('the handover threshold and opening hours are saved and reach the agent', function () use ($payload) {
     $tenant = Tenant::create(['name' => 'Alpha', 'email' => 'alpha@example.com', 'status' => 'active']);
     $hours = ['enabled' => true, 'days' => [1, 2], 'open' => '09:00', 'close' => '17:00', 'timezone' => 'Asia/Karachi'];
-    $save = fn (array $extra) => $this->actingAs(promptUser('Alpha', $tenant))
+    $user = promptUser('Alpha', $tenant);
+    $save = fn (array $extra) => $this->actingAs($user)
         ->post(route('client.prompt-tuning.update'), [...$payload, ...$extra]);
 
     $save(['frustration_threshold' => 0.75, 'business_hours' => $hours])->assertSessionHasNoErrors();

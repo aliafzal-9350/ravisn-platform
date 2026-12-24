@@ -31,8 +31,8 @@ class ProcessCampaign implements ShouldQueue
      */
     public function handle(): void
     {
-        if ($this->campaign->status === 'paused') {
-            Log::info("Campaign {$this->campaign->id} is paused, skipping");
+        if (in_array($this->campaign->status, ['paused', 'cancelled'], true)) {
+            Log::info("Campaign {$this->campaign->id} is {$this->campaign->status}, skipping");
 
             return;
         }

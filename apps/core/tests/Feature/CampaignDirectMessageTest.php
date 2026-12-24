@@ -41,6 +41,7 @@ it('creates a direct message campaign without a template', function () {
             'whatsapp_account_id' => $account->id,
             'message_type' => 'direct',
             'direct_message_body' => 'Thanks for chatting with us today.',
+            'opt_in_confirmed' => true,
             'recipients' => [
                 ['phone_number' => '+15557654321'],
             ],
@@ -57,7 +58,7 @@ it('creates a direct message campaign without a template', function () {
 
     $this->assertDatabaseHas('campaign_recipients', [
         'campaign_id' => $campaign->id,
-        'phone_number' => '+15557654321',
+        'phone_number' => '15557654321',
     ]);
 });
 
@@ -92,6 +93,7 @@ it('requires a body for direct message campaigns', function () {
             'whatsapp_account_id' => $account->id,
             'message_type' => 'direct',
             'direct_message_body' => '',
+            'opt_in_confirmed' => true,
             'recipients' => [
                 ['phone_number' => '+15557654321'],
             ],

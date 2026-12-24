@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
 use Illuminate\Http\RedirectResponse;
+use App\Support\Csv;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
@@ -354,7 +355,7 @@ class ContactController extends Controller
 
             foreach ($contacts as $contact) {
                 $groupsList = $contact->groups->pluck('name')->join(', ');
-                fputcsv($file, [
+                fputcsv($file, Csv::row([
                     $contact->name,
                     $contact->phone,
                     $contact->email,
@@ -366,7 +367,7 @@ class ContactController extends Controller
                     $contact->var4,
                     $contact->var5,
                     $contact->created_at->format('Y-m-d H:i'),
-                ]);
+                ]));
             }
 
             fclose($file);
