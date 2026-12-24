@@ -87,7 +87,14 @@ docker compose up -d --build
 # 2. Run migrations (encrypts existing channel credentials and adds knowledge-base ownership)
 docker compose exec -e DB_MIGRATION_MODE=true core php artisan migrate --force
 
-# 3. Cache configuration, routes and views
+# 2b. Allow each phone number once per business. If numbers are there twice, it lists them;
+#     merge those contacts in the app and run it again.
+docker compose exec core php artisan contacts:enforce-unique
+
+# 2c. Only after changing the embedding model or provider: index the documents again
+docker compose exec core php artisan knowledge:reembed
+
+# 3. Cache configuration, routes and views (halves the webhook answer time; repeat after every .env change)
 docker compose exec core php artisan config:cache
 docker compose exec core php artisan route:cache
 docker compose exec core php artisan view:cache
@@ -118,6 +125,13 @@ throwaway Postgres 17 container and writes `../ravisn-backups/ravisn-<date>.sql.
 project so it can never be committed. Run it before every migration (`scripts\dev.ps1 migrate`
 does this automatically) and copy the file somewhere safe, e.g. Google Drive.
 Restore with: `gunzip -c file.sql.gz | psql "<DATABASE_URL>"`.
+
+---
+
+## 4c. Old data
+
+The scheduler deletes raw webhook data after 90 days, voice recordings after 30 and temporary uploads after 7
+(`data:delete-old`, 03:00). Change the first two with `RETENTION_RAW_WEBHOOK_DAYS` and `RETENTION_VOICE_DAYS`; the privacy page follows.
 
 ---
 

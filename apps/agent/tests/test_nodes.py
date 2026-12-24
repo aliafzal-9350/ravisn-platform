@@ -46,5 +46,5 @@ async def test_router_human_trigger():
 @pytest.mark.asyncio
 async def test_meta_client_send_message_structure():
     client = MetaGraphClient()
-    assert client.api_version == "v21.0"
-    assert "v21.0" in client.base_url
+    assert client.api_version == "v25.0"
+    assert "v25.0" in client.base_url

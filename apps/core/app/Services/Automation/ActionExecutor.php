@@ -96,10 +96,8 @@ class ActionExecutor
             return ['status' => 'skipped', 'reason' => 'Group not found in this workspace'];
         }
 
-        $contact = $tenant->contacts()->firstOrCreate(
-            ['phone' => $customerPhone],
-            ['name' => $customerPhone]
-        );
+        $contact = $tenant->contacts()->withPhone($customerPhone)->first()
+            ?? $tenant->contacts()->create(['phone' => $customerPhone, 'phone_number' => $customerPhone, 'name' => $customerPhone]);
         $contact->groups()->syncWithoutDetaching([$group->id]);
 
         return ['status' => 'completed', 'group_id' => $action['group_id']];
@@ -197,10 +195,8 @@ class ActionExecutor
     protected function saveResponse(array $action, Tenant $tenant, string $customerPhone, string $messageText): array
     {
         $responseField = $action['response_field'] ?? 'notes';
-        $contact = $tenant->contacts()->firstOrCreate(
-            ['phone' => $customerPhone],
-            ['name' => $customerPhone]
-        );
+        $contact = $tenant->contacts()->withPhone($customerPhone)->first()
+            ?? $tenant->contacts()->create(['phone' => $customerPhone, 'phone_number' => $customerPhone, 'name' => $customerPhone]);
         $contact->update([
             $responseField => $messageText,
         ]);

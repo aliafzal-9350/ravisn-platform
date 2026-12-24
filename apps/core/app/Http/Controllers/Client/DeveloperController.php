@@ -42,13 +42,13 @@ class DeveloperController extends Controller
 
         $appUrl = config('app.url', url('/'));
         $webhookUrl = config('services.meta.webhook_url', rtrim($appUrl, '/') . '/webhook/meta');
-        $verifyToken = $tenant->webhook_token ?? config('services.meta.verify_token', env('META_VERIFY_TOKEN', ''));
+        $verifyToken = $tenant->webhook_token ?? config('services.meta.webhook_verify_token', '');
 
         $metaWebhook = [
             'ingress_url' => $webhookUrl,
             'url' => $webhookUrl,
             'verify_token' => $verifyToken,
-            'api_version' => 'v21.0',
+            'api_version' => config('services.meta.api_version'),
             'is_active' => true,
             'sla_latency' => '<150ms',
             'signature_verification' => 'Active (X-Hub-Signature-256 HMAC)',

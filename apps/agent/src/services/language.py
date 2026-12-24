@@ -44,8 +44,12 @@ MESSAGES = {
 
 # There are no words to tell the language from, so it is said in both.
 VOICE_NOTE_HANDOFF = (
-    "Sorry, I could not process your voice note. I have passed it to our human support team, who will reply to you here.\n\n"
-    "Maazrat, aap ka voice note samajh nahi aaya. Hamari team ka aik member yahin aap ko jawab dega."
+    "Sorry, I could not process your voice note. I have passed it to our human support team, who will reply to you here. You can also type your message.\n\n"
+    "Maazrat, aap ka voice note samajh nahi aaya. Hamari team ka aik member yahin aap ko jawab dega. Aap apna message likh kar bhi bhej sakte hain."
+)
+VOICE_NOTE_EMPTY = (
+    "Sorry, I could not hear anything in your voice note. Please send it again or type your message.\n\n"
+    "Maazrat, aap ke voice note mein awaz nahi aayi. Dobara bhej dein ya apna message likh dein."
 )
 
 

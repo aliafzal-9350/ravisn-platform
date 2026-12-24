@@ -112,6 +112,7 @@ class KnowledgeController extends Controller
             'answer' => $answer,
             'title' => $question,
             'source' => 'manual_entry',
+            'embedding_model' => $this->embeddingService->model,
         ];
 
         $chunk = KnowledgeChunk::create([
@@ -172,6 +173,7 @@ class KnowledgeController extends Controller
         $meta['answer'] = $answer;
         $meta['title'] = $question;
         $meta['type'] = 'qa';
+        $meta['embedding_model'] = $this->embeddingService->model;
 
         $chunk->update([
             'content' => $content,

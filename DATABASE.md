@@ -80,7 +80,7 @@ CREATE TABLE threads (
 Captures every message exchange with token counts and inference telemetry:
 - `direction`: `inbound` | `outbound`
 - `message_type`: `text` | `audio` | `image` | `document` | `template`
-- `ai_model`: Model provider string (e.g. `llama-3.3-70b-versatile`, `gemini-2.5-flash`)
+- `ai_model`: Model provider string (e.g. `openai/gpt-oss-120b`, `gemini-3.8-flash`)
 - `prompt_tokens`: Input tokens billed
 - `completion_tokens`: Output tokens generated
 - `latency_ms`: Total execution time in milliseconds

@@ -12,7 +12,7 @@ class MetaGraphClient
 
     public function __construct()
     {
-        $this->apiVersion = config('services.meta.api_version', env('META_API_VERSION', 'v21.0'));
+        $this->apiVersion = config('services.meta.api_version');
         $this->baseUrl = "https://graph.facebook.com/{$this->apiVersion}";
     }
 

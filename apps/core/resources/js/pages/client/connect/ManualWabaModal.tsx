@@ -190,7 +190,7 @@ export function ManualWabaModal({ open, onOpenChange, initialData }: ManualWabaM
                                 <Label htmlFor="system_user_token" className="text-xs font-semibold text-foreground">
                                     Permanent System User Access Token <span className="text-rose-500">*</span>
                                 </Label>
-                                <span className="text-[10px] text-muted-foreground">Meta Graph API v21.0</span>
+                                <span className="text-[10px] text-muted-foreground">Meta Graph API</span>
                             </div>
                             <div className="relative">
                                 <Input

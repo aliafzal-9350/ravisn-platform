@@ -47,6 +47,16 @@ DATABASE_ASYNC_URL=postgresql+asyncpg://user:password@127.0.0.1:5432/disposable_
 pytest tests/test_actions_e2e.py -s
 ```
 
+### Crashes and load
+
+The normal suite kills workers at random while 100 messages are answered. The full test uses 1,000 messages and takes about 20 seconds. Only the AI and Meta are stand-ins:
+
+```bash
+TEST_DATABASE_URL=postgresql+asyncpg://user:password@127.0.0.1:5432/ravisn_db python -m loadtest.crash --messages 1000
+```
+
+`loadtest/webhooks.py` sends 200 signed WhatsApp deliveries a second and passes if none is refused and 95% are answered within 150 ms. Its number is only valid on a server like the real one, with cached configuration (DEPLOYMENT.md, step 3). See the top of the file for the command.
+
 ---
 
 ## 4. AI quality

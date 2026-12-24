@@ -41,8 +41,8 @@ interface Group {
 
 interface Contact {
     id: string | number;
-    name: string;
-    phone: string;
+    name: string | null;
+    phone: string | null;
     email: string | null;
     notes: string | null;
     var1: string | null;
@@ -63,8 +63,8 @@ interface PaginatedContacts {
 
 interface MiniContact {
     id: string | number;
-    name: string;
-    phone: string;
+    name: string | null;
+    phone: string | null;
 }
 
 interface ContactsIndexProps {
@@ -168,8 +168,8 @@ export default function ContactsIndex({
     React.useEffect(() => {
         if (editingContact) {
             contactForm.setData({
-                name: editingContact.name,
-                phone: editingContact.phone,
+                name: editingContact.name || '',
+                phone: editingContact.phone || '',
                 email: editingContact.email || '',
                 notes: editingContact.notes || '',
                 var1: editingContact.var1 || '',
@@ -262,7 +262,7 @@ export default function ContactsIndex({
     const handleDeleteContact = (contact: Contact) => {
         if (
             confirm(
-                `Are you sure you want to delete contact "${contact.name}"?`,
+                `Are you sure you want to delete contact "${contact.name || contact.phone || 'No name'}"?`,
             )
         ) {
             router.delete(`/dashboard/contacts/${String(contact.id)}`, {
@@ -367,10 +367,11 @@ export default function ContactsIndex({
 
     const filteredAllContacts = allContacts.filter((contact) => {
         const matchesSearch =
-            contact.name
+            // Contacts from Instagram and Messenger often have no name or number.
+            (contact.name ?? '')
                 .toLowerCase()
                 .includes(addContactSearch.toLowerCase()) ||
-            contact.phone.includes(addContactSearch);
+            (contact.phone ?? '').includes(addContactSearch);
         const alreadyMember = currentGroupMembers.some(
             (m) => String(m.id) === String(contact.id),
         );
@@ -394,7 +395,7 @@ export default function ContactsIndex({
             cell: (row) => (
                 <div className="flex flex-col text-left">
                     <span className="font-semibold text-foreground">
-                        {row.name}
+                        {row.name || 'No name'}
                     </span>
                     {row.email && (
                         <span className="text-xs text-muted-foreground">
@@ -1311,7 +1312,7 @@ export default function ContactsIndex({
                                         >
                                             <div className="flex flex-col truncate text-left">
                                                 <span className="truncate font-medium text-foreground">
-                                                    {member.name}
+                                                    {member.name || member.phone || 'No name'}
                                                 </span>
                                                 <span className="font-mono text-[10px] text-muted-foreground">
                                                     {member.phone}
@@ -1383,7 +1384,7 @@ export default function ContactsIndex({
                                             />
                                             <div className="flex flex-col truncate text-left">
                                                 <span className="truncate font-medium text-foreground">
-                                                    {contact.name}
+                                                    {contact.name || 'No name'}
                                                 </span>
                                                 <span className="font-mono text-[10px] text-muted-foreground">
                                                     {contact.phone}

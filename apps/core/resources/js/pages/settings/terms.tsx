@@ -1,14 +1,10 @@
 import { Head } from '@inertiajs/react';
 import {
-    AlertCircle,
     CheckCircle2,
-    FileText,
-    Globe,
     Lock,
     Mail,
     Scale,
     Shield,
-    UserCheck,
 } from 'lucide-react';
 import * as React from 'react';
 import Heading from '@/components/heading';
@@ -27,14 +23,14 @@ export default function SettingsTerms() {
                     <div>
                         <Heading
                             title="Terms of Service"
-                            description="Platform usage rules, Meta WhatsApp Business Cloud API terms, and service level commitments."
+                            description="Platform usage rules, Meta WhatsApp Business Cloud API terms."
                         />
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Effective Date: July 30, 2026 &bull; Meta WhatsApp Cloud API v21.0 Compliant
+                            Effective Date: July 30, 2026
                         </p>
                     </div>
                     <Badge variant="outline" className="border-blue-500/40 text-blue-600 dark:text-blue-400 text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center w-fit">
-                        Enterprise Terms &bull; Meta SLA
+                        Terms of use
                     </Badge>
                 </div>
 
@@ -57,7 +53,7 @@ export default function SettingsTerms() {
                             <div className="flex items-start gap-2.5">
                                 <CheckCircle2 className="mt-0.5 h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
                                 <div>
-                                    <span className="font-semibold text-foreground">Meta Graph API v21.0 Compliance:</span>{' '}
+                                    <span className="font-semibold text-foreground">Meta’s rules:</span>{' '}
                                     <span className="text-muted-foreground">
                                         All messaging campaigns, interactive template dispatches, and AI agent dialogues must comply strictly with Meta's Commercial Terms, WhatsApp Business Messaging Policy, and opt-in consent regulations.
                                     </span>
@@ -114,12 +110,12 @@ export default function SettingsTerms() {
                             <span>Platform Availability</span>
                         </div>
                         <CardTitle className="text-base font-bold text-foreground">
-                            Service Reliability &amp; Failover Guarantees
+                            Service reliability
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3 text-xs text-muted-foreground leading-relaxed">
                         <p>
-                            RAVISN guarantees enterprise-grade message queuing through our high-speed Redis Stream pipeline. Webhook ingress is architected for &lt;150ms responses to guarantee zero message loss during peak traffic bursts.
+                            Incoming messages wait in a queue, so they are answered after a short interruption instead of being lost. There is no guaranteed availability.
                         </p>
                     </CardContent>
                 </Card>

@@ -18,7 +18,7 @@
 ## 🏗️ System Architecture
 
 ```text
-                                 [ Meta Graph API v21.0 ]
+                                 [ Meta Graph API v25.0 ]
                                              │
                    ┌─────────────────────────┴────────────────────────┐
                    │ (WhatsApp / Messenger / Instagram Webhooks)      │
@@ -84,10 +84,11 @@ No performance or AI-quality figure is published yet. Figures shown here earlier
 git clone https://github.com/your-org/ravisn-platform.git
 cd ravisn-platform
 
-# Copy environment template
-cp apps/core/.env.example apps/core/.env
-cp apps/agent/.env.example apps/agent/.env
+# Docker Compose reads this one file
+cp .env.example .env
 ```
+
+Fill in `.env`: the database, `APP_KEY`, the three generated secrets, and one AI key. A free Gemini key from [Google AI Studio](https://aistudio.google.com/apikey) in `GEMINI_API_KEY` is enough for testing: it writes the answers, transcribes voice notes and indexes documents. Google may use content sent on the free plan, so use a paid key for real customers.
 
 ### 3. Launch Docker Topology
 ```bash
@@ -118,4 +119,5 @@ docker compose exec core php artisan migrate --seed
 - 🧪 [**Testing**](TESTING.md): Pest PHP, Pytest and the end-to-end test.
 - 🚢 [**Deployment & Operations**](DEPLOYMENT.md): Production topology, Nginx, backups, and scaling.
 - 🛠️ [**Troubleshooting**](TROUBLESHOOTING.md): Common error recovery and diagnostics.
+- ⚖️ [**Third-party Licences**](THIRD_PARTY_LICENSES.md): Models and libraries used, with their licences.
 - 📋 [**Project Status**](PROJECT_STATUS.md): What is built, tested and still open.

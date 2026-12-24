@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { SendTestMessage } from '@/components/campaigns/send-test-message';
 import { Button } from '@/components/ui/button';
 import type { Column } from '@/components/ui/data-table';
 import { DataTable } from '@/components/ui/data-table';
@@ -326,6 +327,8 @@ export default function CampaignShow({
                             </p>
                         </div>
                     )}
+
+                {['draft', 'scheduled', 'paused'].includes(campaign.status) && <SendTestMessage campaignId={campaign.id} />}
 
                 {/* Main Progress Bar */}
                 {['processing', 'completed', 'paused'].includes(

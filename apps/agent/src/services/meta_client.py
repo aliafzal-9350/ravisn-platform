@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import httpx
 from typing import Optional, Dict, Any, List
@@ -8,6 +9,10 @@ logger = logging.getLogger(__name__)
 
 class MetaTransientError(Exception):
     """Meta could not take the message right now (network, 5xx, rate limit); retry later."""
+
+
+class MetaUncertainError(Exception):
+    """Meta got the request but its answer was lost: the message may have been delivered."""
 
 
 class MetaGraphClient:
@@ -68,9 +73,11 @@ class MetaGraphClient:
 
             try:
                 response = await client.post(url, json=payload, headers=headers)
+            except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
+                # Meta never got it: worth retrying.
+                raise MetaTransientError(f"Request to Meta failed: {e!r}") from e
             except httpx.HTTPError as e:
-                # Network trouble: worth retrying.
-                raise MetaTransientError(f"Request to Meta failed: {e}") from e
+                raise MetaUncertainError(f"No answer from Meta: {e!r}") from e
 
             if response.status_code == 429 or response.status_code >= 500:
                 raise MetaTransientError(f"Meta returned {response.status_code}: {response.text[:300]}")
@@ -82,13 +89,12 @@ class MetaGraphClient:
             return response.json()
 
     async def fetch_media_bytes(self, media_id: str, access_token: str) -> Optional[bytes]:
-        """Retrieve media buffer from Meta Graph API CDN."""
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            headers = {"Authorization": f"Bearer {access_token}"}
-            try:
+        """Retrieve media buffer from Meta Graph API CDN, within 15 seconds in all."""
+        try:
+            async with asyncio.timeout(15), httpx.AsyncClient(timeout=15.0) as client:
+                headers = {"Authorization": f"Bearer {access_token}"}
                 # 1. Fetch media URL
-                url = f"{self.base_url}/{media_id}"
-                resp = await client.get(url, headers=headers)
+                resp = await client.get(f"{self.base_url}/{media_id}", headers=headers)
                 if resp.status_code != 200:
                     logger.error(f"[MetaGraphClient] Failed to fetch media URL: {resp.text}")
                     return None
@@ -101,7 +107,7 @@ class MetaGraphClient:
                 download_resp = await client.get(media_url, headers=headers)
                 if download_resp.status_code == 200:
                     return download_resp.content
-            except Exception as e:
-                logger.error(f"[MetaGraphClient] Exception downloading media: {str(e)}")
+        except Exception as e:
+            logger.error(f"[MetaGraphClient] Exception downloading media: {e!r}")
 
         return None

@@ -39,7 +39,7 @@ async def search_all(session, question: str, tenant: str) -> Dict[str, Dict[str,
 
     by_meaning, meaning_ms = await timed(Search._dense_vector_search(session, question, tenant, CANDIDATES))
     if not by_meaning:
-        raise SystemExit("The search by meaning found nothing. Is OPENAI_API_KEY set, and are the documents uploaded in this workspace?")
+        raise SystemExit("The search by meaning found nothing. Is GEMINI_API_KEY or OPENAI_API_KEY set, and are the documents uploaded in this workspace?")
     by_words, words_ms = await timed(Search._bm25_search(session, question, tenant, CANDIDATES))
     fused = Search._fuse(by_meaning, by_words)
     scores, rerank_ms = await timed(rerank_scores(question, [item["content"] for item in fused]))

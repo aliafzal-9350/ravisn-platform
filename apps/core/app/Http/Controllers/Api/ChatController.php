@@ -124,7 +124,7 @@ class ChatController extends Controller
             });
         }
 
-        $paginated = $query->orderByDesc('last_message_at')
+        $paginated = $query->urgentFirst()
             ->paginate(30);
 
         $transformedItems = collect($paginated->items())->map(function (Thread $thread) {
@@ -324,10 +324,10 @@ class ChatController extends Controller
         $externalMsgId = null;
         $sendFailed = false;
 
-        // 1. Dispatch outbound reply via Meta Graph API v21.0 if channel token exists (Strictly skipped for internal notes)
+        // 1. Dispatch outbound reply via Meta Graph API if channel token exists (Strictly skipped for internal notes)
         if (! $isNote && $channel && $channel->access_token && $senderId && ! str_contains($channel->access_token, 'sandbox')) {
             try {
-                $apiVersion = config('services.meta.api_version', 'v21.0');
+                $apiVersion = config('services.meta.api_version');
                 $url = $thread->channel_type === 'whatsapp'
                     ? "https://graph.facebook.com/{$apiVersion}/{$channel->external_id}/messages"
                     : "https://graph.facebook.com/{$apiVersion}/me/messages";

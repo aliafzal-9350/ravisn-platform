@@ -2,19 +2,15 @@ import { Head } from '@inertiajs/react';
 import {
     CheckCircle2,
     Database,
-    FileText,
-    Globe,
     Lock,
     Mail,
-    Server,
-    Shield,
     Trash2,
 } from 'lucide-react';
 import * as React from 'react';
 import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DATA_PROTECTION_FACTS } from '@/lib/data-protection';
 
 export default function SettingsPrivacy() {
     return (
@@ -27,15 +23,12 @@ export default function SettingsPrivacy() {
                     <div>
                         <Heading
                             title="Privacy Policy"
-                            description="Customer chat data storage, AES-256 encryption, pgvector isolation, and data governance."
+                            description="How customer messages and contacts are stored, used and deleted."
                         />
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Effective Date: July 30, 2026 &bull; Meta WhatsApp Cloud API v21.0 Compliant
+                            Effective Date: July 30, 2026
                         </p>
                     </div>
-                    <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center w-fit">
-                        GDPR &bull; CCPA &bull; Meta Compliant
-                    </Badge>
                 </div>
 
                 {/* Section 1: Data Security & Encryption Architecture */}
@@ -43,53 +36,26 @@ export default function SettingsPrivacy() {
                     <CardHeader className="pb-3">
                         <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                             <Lock className="h-4 w-4" />
-                            <span>Security &amp; Encryption Standards</span>
+                            <span>Security</span>
                         </div>
                         <CardTitle className="text-base font-bold text-foreground">
-                            Customer Chat Data Encryption &amp; Storage Architecture
+                            How customer data is protected
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            How customer messages, contact profiles, and AI conversation vectors are stored and encrypted.
+                            What is encrypted, who receives it and how long it is kept.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3 text-xs leading-relaxed">
                         <div className="rounded-lg border border-border/60 bg-muted/30 p-3.5 space-y-2">
-                            <div className="flex items-start gap-2.5">
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <div>
-                                    <span className="font-semibold text-foreground">Encryption at Rest (AES-256):</span>{' '}
-                                    <span className="text-muted-foreground">
-                                        All customer chat messages, phone numbers, conversation transcripts, and Meta access tokens are encrypted at rest in PostgreSQL 16 using AES-256 encryption.
-                                    </span>
+                            {DATA_PROTECTION_FACTS.map((fact) => (
+                                <div key={fact.title} className="flex items-start gap-2.5">
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                    <div>
+                                        <span className="font-semibold text-foreground">{fact.title}.</span>{' '}
+                                        <span className="text-muted-foreground">{fact.text}</span>
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="flex items-start gap-2.5">
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <div>
-                                    <span className="font-semibold text-foreground">Encryption in Transit (TLS 1.3):</span>{' '}
-                                    <span className="text-muted-foreground">
-                                        All network traffic between client browsers, our webhook gateways, Meta Graph API v21.0 endpoints, and internal background workers operates exclusively over TLS 1.3 with HMAC SHA-256 signature verification.
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-2.5">
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <div>
-                                    <span className="font-semibold text-foreground">Multi-Tenant Vector Isolation (pgvector):</span>{' '}
-                                    <span className="text-muted-foreground">
-                                        Embeddings generated for RAG knowledge bases are stored in a 1536-dimensional HNSW index (<code className="font-mono text-[11px]">vector_cosine_ops</code>). Queries are strictly scoped to the authenticated tenant ID, ensuring zero cross-tenant vector contamination.
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-2.5">
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <div>
-                                    <span className="font-semibold text-foreground">Zero Third-Party Model Training:</span>{' '}
-                                    <span className="text-muted-foreground">
-                                        Your customer communications and proprietary knowledge documents are processed strictly ephemerally for real-time inference and retrieval. They are never used to train or fine-tune public foundation AI models.
-                                    </span>
-                                </div>
-                            </div>
+                            ))}
                         </div>
                     </CardContent>
                 </Card>
@@ -133,11 +99,10 @@ export default function SettingsPrivacy() {
                     </CardHeader>
                     <CardContent className="space-y-3 text-xs text-muted-foreground leading-relaxed">
                         <p>
-                            In full compliance with Meta Platform Terms, GDPR, and CCPA, you retain full ownership of your data:
+                            You retain full ownership of your data:
                         </p>
                         <ul className="list-disc pl-5 space-y-1.5">
                             <li><strong className="text-foreground">Self-Service Deletion:</strong> You can delete connected phone numbers, contact records, and knowledge base files directly from the dashboard.</li>
-                            <li><strong className="text-foreground">Token Revocation:</strong> Revoked credentials and API tokens are erased from active memory in &lt;48 hours.</li>
                             <li><strong className="text-foreground">Full Account Purge:</strong> Contact our team at <a href="mailto:ravisn.uk@gmail.com" className="text-emerald-600 font-semibold underline">ravisn.uk@gmail.com</a> for complete tenant data purge requests.</li>
                         </ul>
                     </CardContent>

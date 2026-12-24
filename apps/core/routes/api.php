@@ -31,9 +31,7 @@ Route::middleware(['web', 'auth'])->group(function () {
 
     // 3. Customer CRM Contact Update API
     Route::prefix('v1/contacts')->group(function () {
-        Route::put('/{id}', [ContactController::class, 'update'])->name('api.contacts.update');
-        Route::patch('/{id}', [ContactController::class, 'update']);
-        Route::post('/{id}', [ContactController::class, 'update']);
+        Route::match(['put', 'patch', 'post'], '/{id}', [ContactController::class, 'update'])->name('api.contacts.update');
     });
 
     // 4. Chat, Threads & Human Takeover APIs (Backward Compatibility)
@@ -42,8 +40,7 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::get('/{id}', [ChatController::class, 'showThread']);
         Route::get('/{id}/messages', [ChatController::class, 'messages'])->name('api.threads.messages');
         Route::post('/{id}/messages', [ChatController::class, 'sendMessage'])->name('api.threads.send-message');
-        Route::patch('/{id}/toggle-bot', [ChatController::class, 'toggleBot'])->name('api.threads.toggle-bot');
-        Route::post('/{id}/toggle-bot', [ChatController::class, 'toggleBot']);
+        Route::match(['patch', 'post'], '/{id}/toggle-bot', [ChatController::class, 'toggleBot'])->name('api.threads.toggle-bot');
         Route::post('/{id}/resolve', [ChatController::class, 'resolve'])->name('api.threads.resolve');
         Route::post('/{id}/read', [ChatController::class, 'markRead'])->name('api.threads.read');
     });

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\PhoneNumber;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +54,14 @@ class Contact extends Model
     public function getIsOptedOutAttribute(): bool
     {
         return (bool) ($this->opted_out ?? false);
+    }
+
+    /** The contact with this number, whichever way it was written. */
+    public function scopeWithPhone(Builder $query, ?string $phone): Builder
+    {
+        $forms = PhoneNumber::forms(PhoneNumber::normalise($phone) ?? $phone);
+
+        return $query->where(fn (Builder $either) => $either->whereIn('phone', $forms)->orWhereIn('phone_number', $forms));
     }
 
     public function scopeNotOptedOut($query)

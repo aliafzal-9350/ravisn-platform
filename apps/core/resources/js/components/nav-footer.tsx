@@ -25,7 +25,7 @@ export function NavFooter({
             <SidebarGroupContent>
                 <SidebarMenu>
                     {items.map((item) => {
-                        const isExternal = item.href.startsWith('http');
+                        const isExternal = toUrl(item.href).startsWith('http');
 
                         return (
                             <SidebarMenuItem key={item.title}>

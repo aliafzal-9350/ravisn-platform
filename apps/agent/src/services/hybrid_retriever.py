@@ -2,12 +2,12 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
 from src.db.models import KnowledgeChunk
-from src.services.embedding_service import EmbeddingService, EmbeddingUnavailableError
+from src.services.embedding_service import OFFLINE_MODEL, EmbeddingService, EmbeddingUnavailableError
 from src.services.pii import Redactor
 from src.services.reranker import rerank_scores
 
@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 # Reciprocal rank fusion: how quickly a result's worth falls with its rank.
 RRF_K = 60
+LEGACY_EMBEDDING_MODEL = "text-embedding-3-small"
 
 # Okapi BM25 (k1 = 1.2, b = 0.75) over the stored word index, within one tenant.
 _BM25_SQL = text("""
@@ -101,7 +102,11 @@ class HybridRetrieverService:
         distance = KnowledgeChunk.embedding.cosine_distance(embedding)
         rows = (await session.execute(
             select(KnowledgeChunk.id, KnowledgeChunk.content, KnowledgeChunk.metadata_, (1 - distance).label("similarity"))
-            .where(KnowledgeChunk.tenant_id == tenant_id, KnowledgeChunk.embedding.isnot(None))
+            .where(
+                KnowledgeChunk.tenant_id == tenant_id, KnowledgeChunk.embedding.isnot(None),
+                # Passages from before the model was stored came from OpenAI.
+                func.coalesce(KnowledgeChunk.metadata_["embedding_model"].astext, LEGACY_EMBEDDING_MODEL) == EmbeddingService.model(),
+            )
             .order_by(distance)
             .limit(limit)
         )).all()
@@ -143,11 +148,14 @@ class HybridRetrieverService:
 
         Similarities of text-embedding-3-small are low (unrelated texts score
         around 0.15, clear matches from 0.5), so they are stretched to 0..1
-        before the shared words are mixed in.
+        before the shared words are mixed in. Other models have other scales that
+        nobody measured, so there only the shared words count.
         """
         meaning = min(max((item.get("vector_score", 0.0) - 0.15) / 0.35, 0.0), 1.0)
         asked = _words(query)
         overlap = len(asked & _words(item["content"])) / len(asked) if asked else 0.0
+        if EmbeddingService.model() not in (LEGACY_EMBEDDING_MODEL, OFFLINE_MODEL):
+            return overlap
         return 0.7 * meaning + 0.3 * overlap
 
     @classmethod

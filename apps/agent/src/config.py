@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     META_APP_ID: Optional[str] = None
     META_APP_SECRET: Optional[str] = None
     META_WEBHOOK_VERIFY_TOKEN: Optional[str] = None
-    META_API_VERSION: str = "v21.0"
+    META_API_VERSION: str = "v25.0"
     WHATSAPP_PHONE_NUMBER_ID: Optional[str] = None
     WHATSAPP_BUSINESS_ACCOUNT_ID: Optional[str] = None
     WHATSAPP_SYSTEM_USER_ACCESS_TOKEN: Optional[str] = None
@@ -52,22 +52,27 @@ class Settings(BaseSettings):
     # AI Models & Multi-Provider Priority Cascade
     # 1. Primary: Groq
     GROQ_API_KEY: Optional[str] = None
-    GROQ_CHAT_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_CHAT_MODEL: str = "openai/gpt-oss-120b"
     GROQ_WHISPER_MODEL: str = "whisper-large-v3"
 
     # 2. Secondary: Google Gemini
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_CHAT_MODEL: str = "gemini-2.5-flash"
+    GEMINI_CHAT_MODEL: str = "gemini-3.8-flash"
 
     # 3. Tertiary: xAI Grok
     XAI_API_KEY: Optional[str] = None
-    XAI_CHAT_MODEL: str = "grok-3-mini"
+    XAI_CHAT_MODEL: str = "grok-4.3"
 
     # 4. Quaternary: OpenAI
     OPENAI_API_KEY: Optional[str] = None
-    OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
+    OPENAI_CHAT_MODEL: str = "gpt-6-luna"
+    OPENAI_TRANSCRIBE_MODEL: str = "gpt-transcribe"
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
     OPENAI_EMBEDDING_DIMENSIONS: int = 1536
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-2"
+    # "openai" or "gemini"; empty = OpenAI if it has a key, else Gemini. After a
+    # change, run `php artisan knowledge:reembed`: their vectors cannot be mixed.
+    EMBEDDING_PROVIDER: str = ""
 
     # Intent and frustration: the team's fine-tuned model, served by Ollama.
     # Empty = not deployed; a hosted model and then keyword rules are used.

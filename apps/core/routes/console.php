@@ -15,3 +15,9 @@ Schedule::command('campaigns:dispatch-scheduled')
 Schedule::command('follow-ups:send-due')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+Schedule::command('data:delete-old')->dailyAt('03:00')->withoutOverlapping();
+// Failed jobs hold raw messages too.
+Schedule::command('queue:prune-failed', ['--hours' => 24 * (int) config('retention.raw_webhook_days')])->dailyAt('03:10');
+// Does nothing unless the embedding model was changed.
+Schedule::command('knowledge:reembed')->dailyAt('03:20')->withoutOverlapping();

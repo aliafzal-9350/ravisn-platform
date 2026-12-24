@@ -99,7 +99,7 @@
   "intent": "sales",
   "telemetry": {
     "llm_provider": "groq",
-    "model_name": "llama-3.3-70b-versatile",
+    "model_name": "openai/gpt-oss-120b",
     "generation_latency_ms": 248.5,
     "prompt_tokens": 340,
     "completion_tokens": 42,

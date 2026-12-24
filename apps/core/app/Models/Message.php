@@ -67,6 +67,11 @@ class Message extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public static function voiceDays(): int
+    {
+        return (int) config('retention.voice_days');
+    }
+
     /** What was said in a voice note, if it could be understood. */
     public function spokenText(): ?string
     {
@@ -97,6 +102,8 @@ class Message extends Model
             'telemetry' => $telemetry,
             'rag_chunk' => $telemetry['cited_chunk'] ?? null,
             'campaign_name' => $this->campaign?->name,
+            'media_deleted' => ! $this->media_path && $this->direction === 'inbound' && in_array($this->message_type, ['audio', 'voice'], true)
+                && $this->created_at?->lt(now()->subDays(self::voiceDays())),
             'send_error' => isset($this->raw_payload['send_error']) ? true : null,
         ];
     }

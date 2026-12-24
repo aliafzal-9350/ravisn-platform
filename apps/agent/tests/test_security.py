@@ -34,7 +34,7 @@ async def test_agent_api_rejects_calls_without_the_internal_token(monkeypatch):
 async def test_agent_api_accepts_the_internal_token(monkeypatch):
     monkeypatch.setattr(settings, "INTERNAL_API_TOKEN", "s3cret")
 
-    async def fake_embedding(_text):
+    async def fake_embedding(_text, _kind="query"):
         return [0.0] * 1536
 
     monkeypatch.setattr(
@@ -94,7 +94,7 @@ async def test_retrieval_without_a_tenant_returns_nothing():
 
 @pytest.mark.asyncio
 async def test_retrieval_is_confined_to_the_tenant(monkeypatch):
-    async def fake_embedding(_text):
+    async def fake_embedding(_text, _kind="query"):
         return [0.0] * 1536
 
     monkeypatch.setattr(

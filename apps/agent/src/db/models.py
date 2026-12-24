@@ -116,7 +116,7 @@ class KnowledgeBase(Base):
     tenant_id: Mapped[Optional[str]] = mapped_column(String(255), index=True, nullable=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    embedding_model: Mapped[str] = mapped_column(String(100), default="text-embedding-3-small")
+    embedding_model: Mapped[str] = mapped_column(String(100), default="text-embedding-3-small")  # written explicitly by every caller
     dimension: Mapped[int] = mapped_column(Integer, default=1536)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)

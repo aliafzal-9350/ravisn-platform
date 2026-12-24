@@ -7,6 +7,7 @@ use App\Models\CampaignRecipient;
 use App\Models\Contact;
 use App\Models\SystemNotification;
 use App\Models\WhatsappAccount;
+use App\Services\Campaigns\TemplateComponents;
 use App\Services\Inbox\CampaignChat;
 use App\Services\WhatsApp\WhatsAppCloudApi;
 use App\Support\PhoneNumber;
@@ -170,117 +171,8 @@ class SendCampaignMessage implements ShouldQueue
         }
 
         try {
-            $templateComponents = is_string($template->components)
-                ? json_decode($template->components, true)
-                : ($template->components ?? []);
-
-            $bodyText = '';
-            $hasImageHeader = false;
-
-            foreach ($templateComponents ?: [] as $comp) {
-                $type = strtoupper($comp['type'] ?? '');
-                if ($type === 'BODY') {
-                    $bodyText = $comp['text'] ?? '';
-                } elseif ($type === 'HEADER' && strtoupper($comp['format'] ?? '') === 'IMAGE') {
-                    $hasImageHeader = true;
-                }
-            }
-
-            // Count matches of {{...}} in body text
-            preg_match_all('/\{\{([^}]+)\}\}/', $bodyText, $matches);
-            $expectedBodyParamCount = count($matches[0] ?? []);
-
-            $rawVars = $this->recipient->template_variables 
-                ?? $this->recipient->variables 
-                ?? [];
-            if (is_string($rawVars)) {
-                $rawVars = json_decode($rawVars, true) ?? [];
-            }
-            if (! is_array($rawVars)) {
-                $rawVars = [];
-            }
-
-            $slicedVars = array_slice($rawVars, 0, $expectedBodyParamCount);
-
-            $bodyParameters = [];
-            foreach ($slicedVars as $index => $var) {
-                $param = [
-                    'type' => 'text',
-                    'text' => (string) $var,
-                ];
-                $placeholderName = trim($matches[1][$index] ?? '');
-                if (! empty($placeholderName) && ! ctype_digit($placeholderName)) {
-                    $param['parameter_name'] = $placeholderName;
-                }
-                $bodyParameters[] = $param;
-            }
-
-            $components = [];
-
-            // 1. Header Image (if template has IMAGE header and URL exists)
-            if ($hasImageHeader && ! empty($this->campaign->header_media_url)) {
-                $components[] = [
-                    'type' => 'header',
-                    'parameters' => [
-                        [
-                            'type' => 'image',
-                            'image' => [
-                                'link' => $this->campaign->header_media_url,
-                            ],
-                        ],
-                    ],
-                ];
-            }
-
-            // 2. Body Parameters (only add if template expects > 0 body params)
-            if ($expectedBodyParamCount > 0 && ! empty($bodyParameters)) {
-                $components[] = [
-                    'type' => 'body',
-                    'parameters' => $bodyParameters,
-                ];
-            }
-
-            // 3. Button Parameters (URL buttons with {{1}} placeholders)
-            foreach ($templateComponents ?: [] as $component) {
-                $type = strtoupper($component['type'] ?? '');
-                if ($type !== 'BUTTONS' || empty($component['buttons'])) {
-                    continue;
-                }
-
-                foreach ($component['buttons'] as $buttonIndex => $button) {
-                    $buttonType = strtoupper($button['type'] ?? '');
-                    if ($buttonType !== 'URL') {
-                        continue;
-                    }
-
-                    $url = $button['url'] ?? '';
-                    preg_match_all('/\{\{\s*([^}]+)\s*\}\}/', $url, $urlMatches);
-
-                    if (empty($urlMatches[1])) {
-                        continue;
-                    }
-
-                    $buttonParams = [];
-                    foreach ($urlMatches[1] as $urlParamIndex => $paramName) {
-                        $buttonVarIndex = $expectedBodyParamCount + $urlParamIndex;
-                        if (isset($rawVars[$buttonVarIndex])) {
-                            $buttonParams[] = [
-                                'type' => 'text',
-                                'text' => (string) $rawVars[$buttonVarIndex],
-                            ];
-                        }
-                    }
-
-                    if (! empty($buttonParams)) {
-                        $components[] = [
-                            'type' => 'button',
-                            'sub_type' => 'url',
-                            'index' => (string) $buttonIndex,
-                            'parameters' => $buttonParams,
-                        ];
-                    }
-                }
-            }
+            $rawVars = $this->recipient->template_variables ?? [];
+            $components = TemplateComponents::for($template, $rawVars, $this->campaign->header_media_url);
 
             $response = $whatsAppApi->sendTemplateMessage(
                 $account->phone_number_id,

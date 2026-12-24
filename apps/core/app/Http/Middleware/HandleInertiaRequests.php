@@ -85,6 +85,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'metaApiVersion' => config('whatsapp.api_version'),
             'auth' => [
                 'user' => $user,
                 'role' => $user?->workspaceRole(),

@@ -1,90 +1,103 @@
-import math
 import hashlib
 import logging
-from typing import List, Optional
+import math
+from typing import List, Literal
+
+import httpx
+
 from src.config import settings
 
 logger = logging.getLogger(__name__)
 
+DIMENSIONS = 1536
+OFFLINE_MODEL = "offline-test"
+Kind = Literal["query", "document"]
+
 
 class EmbeddingUnavailableError(Exception):
-    """Raised when a real embedding was expected (an API key is configured)
-    but the provider call failed, so callers can fail loudly instead of
-    silently indexing a non-semantic placeholder vector."""
+    """A real embedding was expected (an API key is configured) but the provider
+    failed, so callers fail loudly instead of indexing a meaningless vector."""
 
 
-def _pseudo_embedding(text: str, dim: int = 1536) -> List[float]:
-    """Generate a deterministic 1536-dimensional normalized vector for offline/testing RAG."""
+def _pseudo_embedding(text: str, dim: int = DIMENSIONS) -> List[float]:
+    """Deterministic vector from word hashes, for development without any key."""
     vec = [0.0] * dim
-    words = text.lower().split()
-    for word in words:
-        h = int(hashlib.md5(word.encode("utf-8")).hexdigest(), 16)
-        idx = h % dim
-        vec[idx] += 1.0
-
-    # L2 normalize
+    for word in text.lower().split():
+        vec[int(hashlib.md5(word.encode("utf-8")).hexdigest(), 16) % dim] += 1.0
     norm = math.sqrt(sum(x * x for x in vec))
-    if norm > 0:
-        vec = [x / norm for x in vec]
-    else:
-        vec[0] = 1.0
-    return vec
+    if norm == 0:
+        return [1.0] + [0.0] * (dim - 1)
+    return [x / norm for x in vec]
 
 
 class EmbeddingService:
+    """Texts as vectors, from OpenAI or Google.
+
+    Vectors of two models cannot be compared, so every stored passage keeps the
+    name of its model and a search only looks at passages of the current one.
+    """
+
     @staticmethod
-    async def generate_embedding(text: str) -> List[float]:
-        """
-        Generate a text embedding vector using OpenAI text-embedding-3-small.
+    def provider() -> str:
+        chosen = settings.EMBEDDING_PROVIDER.strip().lower()
+        if chosen:
+            return chosen
+        if settings.OPENAI_API_KEY:
+            return "openai"
+        return "gemini" if settings.GEMINI_API_KEY else "offline"
 
-        The deterministic pseudo-embedding is only used when no OPENAI_API_KEY
-        is configured at all (an explicit offline/dev mode). If a key IS
-        configured but the real call fails (quota exhausted, network error,
-        etc.), this raises EmbeddingUnavailableError instead of silently
-        falling back — a real provider outage must surface as a failure, not
-        a non-semantic vector masquerading as a successful embedding.
-        """
-        if not text:
-            text = "empty"
+    @classmethod
+    def model(cls) -> str:
+        """Name stored with every passage."""
+        return {"openai": settings.OPENAI_EMBEDDING_MODEL, "gemini": settings.GEMINI_EMBEDDING_MODEL}.get(cls.provider(), OFFLINE_MODEL)
 
-        if not settings.OPENAI_API_KEY:
-            return _pseudo_embedding(text)
+    @classmethod
+    async def generate_embedding(cls, text: str, kind: Kind = "query") -> List[float]:
+        # A customer is waiting for a query; a document is indexed in the background.
+        return (await cls._embed([text or "empty"], kind, timeout=4.0 if kind == "query" else 15.0))[0]
 
+    @classmethod
+    async def generate_batch_embeddings(cls, texts: List[str], kind: Kind = "document") -> List[List[float]]:
+        return await cls._embed(texts, kind, timeout=15.0) if texts else []
+
+    @classmethod
+    async def _embed(cls, texts: List[str], kind: Kind, timeout: float) -> List[List[float]]:
+        provider = cls.provider()
+        if provider == "offline":
+            return [_pseudo_embedding(text) for text in texts]
+        embed = {"openai": cls._openai, "gemini": cls._gemini}.get(provider)
         try:
-            from openai import AsyncOpenAI
-            client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY, max_retries=0, timeout=4.0)
-
-            response = await client.embeddings.create(
-                model=settings.OPENAI_EMBEDDING_MODEL,
-                input=text.replace("\n", " "),
-                dimensions=settings.OPENAI_EMBEDDING_DIMENSIONS,
-            )
-            return response.data[0].embedding
+            if embed is None:
+                raise ValueError(f"EMBEDDING_PROVIDER must be openai or gemini, not {provider!r}")
+            vectors = await embed([text.replace("\n", " ") for text in texts], kind, timeout)
+            if len(vectors) != len(texts) or any(len(vector) != DIMENSIONS for vector in vectors):
+                raise ValueError("the provider returned a wrong number or size of vectors")
+            return vectors
         except Exception as e:
-            logger.error(f"[EmbeddingService] OpenAI embedding failed: {e}")
+            logger.error(f"[EmbeddingService] {provider} failed: {e}")
             raise EmbeddingUnavailableError(str(e)) from e
 
     @staticmethod
-    async def generate_batch_embeddings(texts: List[str]) -> List[List[float]]:
-        """Batch embedding generation. See generate_embedding() for the
-        offline-mode-vs-real-outage distinction."""
-        if not texts:
-            return []
+    async def _openai(texts: List[str], kind: Kind, timeout: float) -> List[List[float]]:
+        from openai import AsyncOpenAI
 
-        if not settings.OPENAI_API_KEY:
-            return [_pseudo_embedding(t, settings.OPENAI_EMBEDDING_DIMENSIONS) for t in texts]
+        client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY, max_retries=0, timeout=timeout)
+        response = await client.embeddings.create(model=settings.OPENAI_EMBEDDING_MODEL, input=texts, dimensions=DIMENSIONS)
+        return [item.embedding for item in response.data]
 
-        try:
-            from openai import AsyncOpenAI
-            client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY, max_retries=0, timeout=30.0)
-
-            cleaned_texts = [t.replace("\n", " ") for t in texts]
-            response = await client.embeddings.create(
-                model=settings.OPENAI_EMBEDDING_MODEL,
-                input=cleaned_texts,
-                dimensions=settings.OPENAI_EMBEDDING_DIMENSIONS,
+    @staticmethod
+    async def _gemini(texts: List[str], kind: Kind, timeout: float) -> List[List[float]]:
+        model = f"models/{settings.GEMINI_EMBEDDING_MODEL}"
+        # Google's format for a search: the task is part of the text.
+        prefix = "task: search result | query: " if kind == "query" else "title: none | text: "
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/{model}:batchEmbedContents",
+                headers={"x-goog-api-key": settings.GEMINI_API_KEY or ""},
+                json={"requests": [
+                    {"model": model, "content": {"parts": [{"text": prefix + text}]}, "outputDimensionality": DIMENSIONS} for text in texts
+                ]},
             )
-            return [item.embedding for item in response.data]
-        except Exception as e:
-            logger.error(f"[EmbeddingService] OpenAI batch embedding failed: {e}")
-            raise EmbeddingUnavailableError(str(e)) from e
+        if response.status_code != 200:
+            raise ValueError(f"HTTP {response.status_code}: {response.text[:200]}")
+        return [item["values"] for item in response.json()["embeddings"]]

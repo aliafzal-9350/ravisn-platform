@@ -1,6 +1,7 @@
 import logging
 from src.graph.state import AgentState
 from src.services.meta_client import MetaGraphClient
+from src.services import language
 from src.services.audio_service import AudioService
 
 logger = logging.getLogger(__name__)
@@ -14,8 +15,7 @@ def _needs_person(state: AgentState, reason: str) -> AgentState:
     """
     logger.warning(f"[AudioTranscriberNode] Voice note not transcribed ({reason}); handing over to a person.")
     state["raw_content"] = None
-    state["telemetry"]["transcribed"] = False
-    state["telemetry"]["transcription_error"] = reason
+    state["telemetry"].update(transcribed=False, transcription_error=reason, clarification_needed=True)
     return state
 
 
@@ -33,13 +33,19 @@ async def audio_transcriber_node(state: AgentState) -> AgentState:
     if not audio_bytes:
         return _needs_person(state, "download_failed")
 
-    transcript, confidence, metrics = await AudioService.transcribe_audio(audio_bytes, f"{media_id}.ogg")
+    transcript, confidence, metrics = await AudioService.transcribe_audio(audio_bytes, f"{media_id}.ogg", state.get("mime_type"))
     state["telemetry"].update(metrics)
+    if metrics.get("no_speech"):
+        # Nothing for a person to listen to either: the customer is asked to say it again.
+        state["telemetry"].update(transcribed=False, transcription_error="no_speech", clarification_needed=True, model="rules:no_speech")
+        state["final_response"] = language.VOICE_NOTE_EMPTY
+        state["decision"] = "reply"
+        return state
     if not transcript:
         return _needs_person(state, "transcription_failed")
 
     state["raw_content"] = transcript
     state["telemetry"]["transcribed"] = True
     state["telemetry"]["transcription_confidence"] = confidence
-    logger.info(f"[AudioTranscriberNode] Transcription success ({metrics.get('asr_latency_ms')}ms): {transcript}")
+    logger.info(f"[AudioTranscriberNode] Transcription success ({metrics.get('asr_latency_ms')}ms)")
     return state

@@ -9,7 +9,7 @@ import pytest_asyncio
 from src.db.models import KnowledgeBase, KnowledgeChunk
 from src.graph.nodes import rag_retriever_node as node
 from src.services import hybrid_retriever, reranker
-from src.services.embedding_service import EmbeddingService, EmbeddingUnavailableError, _pseudo_embedding
+from src.services.embedding_service import OFFLINE_MODEL, EmbeddingService, EmbeddingUnavailableError, _pseudo_embedding
 from src.services.hybrid_retriever import HybridRetrieverService
 from src.services.llm_factory import LLMFactory
 
@@ -28,7 +28,7 @@ async def documents(db):
             base = KnowledgeBase(id=uuid.uuid4(), tenant_id=tenant, name="KB")
             session.add(base)
             await session.flush()
-            session.add_all([KnowledgeChunk(knowledge_base_id=base.id, tenant_id=tenant, content=text, metadata_={"title": text[:12]},
+            session.add_all([KnowledgeChunk(knowledge_base_id=base.id, tenant_id=tenant, content=text, metadata_={"title": text[:12], "embedding_model": OFFLINE_MODEL},
                                             embedding=_pseudo_embedding(text)) for text in texts])
         await session.commit()
 

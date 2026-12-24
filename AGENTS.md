@@ -17,7 +17,7 @@ RAVISN is an enterprise-grade omnichannel autonomous AI agent and outreach CRM p
 
 ### Rule 1: Official Meta APIs Only
 - **Strictly prohibited:** Baileys, WhatsApp Web scraping, puppeteer/selenium automation, QR-code authentication, or unofficial WhatsApp protocols.
-- **Mandatory:** Official Meta Graph API v21.0 (WhatsApp Cloud API, Facebook Messenger API, Instagram Direct Messaging API).
+- **Mandatory:** Official Meta Graph API v25.0 (WhatsApp Cloud API, Facebook Messenger API, Instagram Direct Messaging API).
 
 ### Rule 2: Non-Blocking Webhook Processing
 - Webhook endpoints in `apps/core` (`POST /webhooks/meta`) must validate HMAC SHA-256 signatures and return `HTTP 200` in $<150\text{ms}$.
@@ -47,7 +47,7 @@ RAVISN is an enterprise-grade omnichannel autonomous AI agent and outreach CRM p
 | **LangGraph Machine**| `apps/agent/src/graph/graph.py` | Compiled StateGraph reasoning pipeline |
 | **Multi-AI Cascade**| `apps/agent/src/services/llm_factory.py` | Priority provider failover engine |
 | **Hybrid RAG** | `apps/agent/src/services/hybrid_retriever.py` | pgvector dense + FTS sparse + Reranker + CRAG |
-| **Audio ASR** | `apps/agent/src/services/audio_service.py` | Groq Whisper / Faster-Whisper audio transcription |
+| **Audio ASR** | `apps/agent/src/services/audio_service.py` | Voice note transcription: Groq Whisper, Gemini, OpenAI |
 | **Lead Scoring** | `apps/agent/src/scoring/lead_scorer.py` | Rule-based lead classification engine |
 | **Redis Stream** | `apps/agent/src/workers/redis_consumer.py` | Inbound job worker consuming `inbound_ai_jobs` |
 

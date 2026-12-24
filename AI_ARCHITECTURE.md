@@ -2,26 +2,26 @@
 
 ## 1. Multi-AI Provider Cascade Priority
 
-The RAVISN intelligence tier tries four AI providers in order. Phone numbers, e-mail addresses and CNICs are masked before a provider sees them:
+The RAVISN intelligence tier tries up to four AI providers in order. A provider without an API key is skipped, so **one key is enough**: with only `GEMINI_API_KEY` (from [Google AI Studio](https://aistudio.google.com/apikey)) Gemini writes the answers, transcribes voice notes and indexes documents. On Google's free plan the content may be used to improve Google's products, so use it for testing only and a paid key for real customers. Phone numbers, e-mail addresses and CNICs are masked before a provider sees them:
 
 ```text
   [ Primary: Groq Cloud ]
-  - Model: llama-3.3-70b-versatile
+  - Model: openai/gpt-oss-120b
   - Temperature: 0.3 | Max Retries: 1
             │
             ▼ (On Timeout / 429 Rate Limit / 5xx Error)
   [ Fallback 1: Google Gemini ]
-  - Model: gemini-2.5-flash
+  - Model: gemini-3.8-flash
   - Temperature: 0.3
             │
             ▼ (On Failure)
   [ Fallback 2: xAI Grok ]
-  - Model: grok-3-mini
+  - Model: grok-4.3
   - Temperature: 0.3
             │
             ▼ (On Failure)
   [ Fallback 3: OpenAI ]
-  - Model: gpt-4o-mini / gpt-4o
+  - Model: gpt-6-luna
             │
             ▼ (On Quota / Network Depletion)
   [ Nobody answers: the conversation is handed to a person ]
@@ -32,9 +32,9 @@ The RAVISN intelligence tier tries four AI providers in order. Phone numbers, e-
 ## 2. Audio & Speech Processing (Voice Notes)
 
 Voice notes from WhatsApp and Instagram are transcribed automatically via `AudioService`:
-- **Primary Provider:** Groq Whisper (`whisper-large-v3`).
-- **Secondary Provider:** Local / containerized Faster-Whisper CPU/GPU fallback.
-- **Telemetry Ingestion:** `asr_latency_ms` and `asr_provider` attached to conversation state.
+- **Silence check:** a recording without speech is not transcribed (a speech model would invent words); the customer is asked to send it again.
+- **Order of providers:** Groq Whisper (`whisper-large-v3`), then Gemini, then OpenAI (`gpt-transcribe`). A provider without a key is skipped.
+- **Telemetry Ingestion:** `asr_latency_ms` and `asr_provider` attached to conversation state. Every reply also records the time of each step, the tokens and the estimated cost of its text-model calls; the inbox shows them under the message.
 - **Failure:** a voice note that cannot be downloaded or transcribed is never given stand-in text; the conversation is handed to a person.
 
 ---

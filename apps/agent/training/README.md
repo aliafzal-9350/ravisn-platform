@@ -9,7 +9,7 @@ Run all commands from `apps/agent`.
 | Check the dataset | `python -m training.dataset training/data` | Labelled messages |
 | Train | `python -m training.train_lora training/data` | A GPU |
 | Compare classifiers (Table 37) | `python -m training.evaluate_intents training/data` | API keys, the served model |
-| Compare search methods (Table 36) | `python -m training.evaluate_retrieval training/data/questions.jsonl --tenant 1` | Uploaded documents, OpenAI key |
+| Compare search methods (Table 36) | `python -m training.evaluate_retrieval training/data/questions.jsonl --tenant 1` | Uploaded documents, Gemini or OpenAI key |
 | Judge the answers (Table 38) | `python -m training.evaluate_answers training/data/questions.jsonl --tenant 1` | Same, and `pip install -r training/requirements.txt` |
 
 Results are saved in `training/results/` with the date and a fingerprint of the test file. The report asks for the average of three runs.

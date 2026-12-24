@@ -18,6 +18,7 @@ graph TD
 ```
 
 - **Upload:** PDF, DOCX, TXT and CSV. Text is split into 600 characters with 80 overlap; each question and answer row of a CSV is one passage. Uploading a document with the same title replaces its old passages in one step; if embedding fails, the old version stays.
+- **Embedding model:** OpenAI `text-embedding-3-small` or Google `gemini-embedding-2`, both with 1,536 numbers. Vectors of two models cannot be compared, so each passage remembers its model and a search only uses passages of the current one. After changing it, run `php artisan knowledge:reembed`; it also runs every night.
 - **BM25** is computed in SQL over the generated `tsv_content` column (GIN index), with k1 = 1.2 and b = 0.75.
 - **Business isolation:** every search is limited to one `tenant_id`; without one it returns nothing.
 - **Prompt safety:** passages are given to the model inside `<knowledge>` tags as data, and the IDs used are saved with the reply (inbox, "AI Reasoning").

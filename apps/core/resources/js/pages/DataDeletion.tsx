@@ -1,7 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     Shield,
-    Trash2,
     ArrowLeft,
     Mail,
     CheckCircle2,
@@ -9,7 +8,6 @@ import {
     Clock,
     AlertCircle,
     UserCheck,
-    Settings,
     FileCheck,
     ExternalLink,
     Globe,
@@ -93,7 +91,7 @@ export default function DataDeletion() {
                             </div>
                             <div className="mt-4 space-y-3 leading-relaxed text-sm">
                                 <p>
-                                    At <strong>RAVISN</strong>, we respect your right to privacy and data sovereignty. In full compliance with Meta Developer Policies, GDPR, CCPA, and international data protection laws, RAVISN provides all registered users with complete control over their personal information and Meta WhatsApp Business Account (WABA) data.
+                                    At <strong>RAVISN</strong>, we respect your right to privacy and data sovereignty. Under Meta Developer Policies and international data protection laws, RAVISN provides all registered users with complete control over their personal information and Meta WhatsApp Business Account (WABA) data.
                                 </p>
                                 <p>
                                     You have the right to request or execute the total deletion of your account, associated WhatsApp integration tokens, customer contact lists, automation workflows, and stored communication histories at any time.
@@ -262,7 +260,7 @@ export default function DataDeletion() {
                                     <div className="text-xs sm:text-sm">
                                         <p className="font-semibold">30-Day Completion Guarantee</p>
                                         <p className="mt-1 leading-relaxed">
-                                            In compliance with Meta Developer Policies and GDPR standards, all valid data deletion requests submitted via dashboard self-service or email are acknowledged within 48 hours and fully executed across all primary and secondary storage systems within <strong>30 days</strong>.
+                                            All valid data deletion requests submitted via dashboard self-service or email are acknowledged within 48 hours and fully executed across all primary and secondary storage systems within <strong>30 days</strong>.
                                         </p>
                                     </div>
                                 </div>

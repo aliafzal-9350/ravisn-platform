@@ -44,7 +44,7 @@ async def test_returns_only_the_first_tool_call(providers, monkeypatch):
 
     result = await LLMFactory.chat_with_tools([], [])
 
-    assert result["tool_call"] == {"id": "c0", "name": "propose_order", "arguments": "{}"}
+    assert result["tool_call"] == {"id": "c0", "name": "propose_order", "arguments": "{}", "extra_content": None}
 
 
 async def test_the_next_provider_is_asked_when_one_fails(providers, monkeypatch):
