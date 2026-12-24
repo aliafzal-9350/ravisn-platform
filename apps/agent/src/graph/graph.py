@@ -1,5 +1,6 @@
 from langgraph.graph import StateGraph, END
 from src.graph.state import AgentState
+from src.graph.nodes.action_nodes import act_node, settle_proposal_node
 from src.graph.nodes.audio_transcriber_node import audio_transcriber_node
 from src.graph.nodes.router_node import router_node
 from src.graph.nodes.rag_retriever_node import rag_retriever_node
@@ -13,9 +14,11 @@ workflow = StateGraph(AgentState)
 
 # 1. Add Processing Nodes
 workflow.add_node("transcribe_audio", audio_transcriber_node)
+workflow.add_node("settle_proposal", settle_proposal_node)
 workflow.add_node("route_intent", router_node)
 workflow.add_node("retrieve_rag", rag_retriever_node)
 workflow.add_node("check_guardrails", guardrail_node)
+workflow.add_node("act", act_node)
 workflow.add_node("generate_response", response_generator_node)
 workflow.add_node("score_lead", lead_scoring_node)
 workflow.add_node("human_handoff", human_handoff_node)
@@ -28,7 +31,7 @@ def transcription_condition(state: AgentState) -> str:
     """A voice note that could not be transcribed goes straight to a person."""
     if state["telemetry"].get("transcribed") is False:
         return "human_handoff"
-    return "route_intent"
+    return "settle_proposal"
 
 
 workflow.add_conditional_edges(
@@ -36,9 +39,19 @@ workflow.add_conditional_edges(
     transcription_condition,
     {
         "human_handoff": "human_handoff",
-        "route_intent": "route_intent",
+        "settle_proposal": "settle_proposal",
     }
 )
+
+
+def after_settling(state: AgentState) -> str:
+    """A settled proposal already has its answer; everything else is routed."""
+    if state.get("final_response"):
+        return "score_lead"
+    return "human_handoff" if state.get("decision") == "handoff" else "route_intent"
+
+
+workflow.add_conditional_edges("settle_proposal", after_settling, ["score_lead", "human_handoff", "route_intent"])
 
 
 def intent_router_condition(state: AgentState) -> str:
@@ -58,7 +71,15 @@ workflow.add_conditional_edges(
 )
 
 workflow.add_edge("retrieve_rag", "check_guardrails")
-workflow.add_edge("check_guardrails", "generate_response")
+workflow.add_edge("check_guardrails", "act")
+
+
+def after_acting(state: AgentState) -> str:
+    """generate_response keeps an answer that is already there."""
+    return "human_handoff" if state.get("decision") == "handoff" else "generate_response"
+
+
+workflow.add_conditional_edges("act", after_acting, ["human_handoff", "generate_response"])
 workflow.add_edge("generate_response", "score_lead")
 workflow.add_edge("score_lead", END)
 workflow.add_edge("human_handoff", END)

@@ -34,6 +34,48 @@ class LLMFactory:
         contents.append({"role": "user", "parts": [{"text": f"System Context:\n{system_prompt}\n\nUser Query:\n{user_query}"}]})
         return contents
 
+    @staticmethod
+    async def chat_with_tools(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]], temperature: float = 0.2) -> Optional[Dict[str, Any]]:
+        """A reply or one tool call, from the first provider that answers.
+
+        All four providers speak OpenAI's chat format. Models sometimes write a
+        malformed tool call, which the provider rejects, so the cascade runs
+        twice. Returns None when nobody answered; there is no canned reply here.
+        """
+        from openai import AsyncOpenAI
+
+        providers = [
+            ("groq", settings.GROQ_API_KEY, settings.GROQ_CHAT_MODEL, "https://api.groq.com/openai/v1"),
+            ("gemini", settings.GEMINI_API_KEY, settings.GEMINI_CHAT_MODEL, "https://generativelanguage.googleapis.com/v1beta/openai/"),
+            ("xai", settings.XAI_API_KEY, settings.XAI_CHAT_MODEL, "https://api.x.ai/v1"),
+            ("openai", settings.OPENAI_API_KEY, settings.OPENAI_CHAT_MODEL, None),
+        ]
+        for name, api_key, model, base_url in [p for p in providers if p[1]] * 2:
+            try:
+                client = AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=20.0, max_retries=0)
+                resp = await client.chat.completions.create(
+                    model=model, messages=messages, tools=tools, tool_choice="auto", temperature=temperature, max_tokens=800,
+                )
+                message = resp.choices[0].message
+                content = (message.content or "").strip()
+                calls = message.tool_calls or []
+                if not content and not calls:
+                    raise ValueError("empty answer")
+                return {
+                    "content": content,
+                    # One step at a time: a second call would act on details the first may change.
+                    "tool_call": {
+                        "id": calls[0].id, "name": calls[0].function.name, "arguments": calls[0].function.arguments,
+                    } if calls else None,
+                    "model": f"{name}:{model}",
+                    "prompt_tokens": resp.usage.prompt_tokens if resp.usage else 0,
+                    "completion_tokens": resp.usage.completion_tokens if resp.usage else 0,
+                }
+            except Exception as e:
+                logger.warning(f"[LLMFactory] {name} did not answer with tools: {e}")
+
+        return None
+
     @classmethod
     async def generate_response(
         cls,

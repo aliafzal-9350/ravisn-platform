@@ -37,6 +37,18 @@ docker compose exec agent pytest tests/ --cov=src --cov-report=term-missing
 
 ---
 
+### AI actions, end to end
+
+`tests/test_actions_e2e.py` runs one whole conversation (booking, order, follow-up, handover) through the real graph, Laravel and database. The model's choices and Meta are scripted. It is skipped unless you point it at a running Laravel and a **disposable** database:
+
+```bash
+CORE_E2E=1 CORE_INTERNAL_URL=http://127.0.0.1:8099 INTERNAL_API_TOKEN=<AGENT_INTERNAL_TOKEN> \
+DATABASE_ASYNC_URL=postgresql+asyncpg://user:password@127.0.0.1:5432/disposable_db \
+pytest tests/test_actions_e2e.py -s
+```
+
+---
+
 ## 4. Performance & SLA Benchmarks
 
 To execute the automated benchmark suite:

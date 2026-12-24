@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     # Shared secret Laravel sends as X-Internal-Token on every agent API call.
     # Required in production; the API refuses to serve without it.
     INTERNAL_API_TOKEN: Optional[str] = None
+    # Laravel, reached over the internal network with the same shared token.
+    CORE_INTERNAL_URL: str = "http://core"
     # Laravel's APP_KEY, used to decrypt channel access tokens stored with
     # Laravel's `encrypted` cast in the shared database.
     APP_KEY: Optional[str] = None

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\MessageApiController;
+use App\Http\Controllers\Internal\AiActionController;
 use App\Http\Controllers\Webhooks\MetaWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,4 +61,13 @@ Route::middleware(['auth.api'])
     ->group(function () {
         Route::post('messages/send-text', [MessageApiController::class, 'sendText']);
         Route::post('messages/send-template', [MessageApiController::class, 'sendTemplate']);
+    });
+
+// 7. Internal API for the Python agent (shared token; nginx never routes it publicly)
+Route::middleware('internal')
+    ->prefix('internal/ai-actions')
+    ->group(function () {
+        Route::post('turn', [AiActionController::class, 'turn']);
+        Route::post('propose', [AiActionController::class, 'propose']);
+        Route::post('handoff', [AiActionController::class, 'handoff']);
     });
