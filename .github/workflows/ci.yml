@@ -132,6 +132,10 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
+      # The Docker image has it too: it reads voice notes to find silent ones.
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
       - name: Install Python Dependencies
         working-directory: apps/agent
         run: |

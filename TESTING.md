@@ -27,6 +27,8 @@ docker compose exec core php artisan test tests/Feature/RavisnAiAutomationTest.p
 
 ## 3. Running FastAPI Agent Tests
 
+Outside Docker, install `ffmpeg` first; the voice note tests need it.
+
 ```bash
 # Execute Pytest suite in Docker
 docker compose exec agent pytest tests/ -v
